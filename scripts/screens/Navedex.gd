@@ -2,8 +2,8 @@ class_name Navedex
 extends Control
 ## Archivo del menú, dentro de la tablet de la oficina (MainMenu se acerca a ella y esto aparece encima):
 ## el terminal de frente con sus botones físicos NAVES / TORRETAS / Volver. En la pantalla, lo elegido
-## manda: arriba la vitrina con su escena en vivo (NavedexShowcase), debajo nombre, descripción y stats
-## con barra, y abajo un carrusel para elegir. Los que aún no han salido en una partida se ven en
+## manda: arriba la vitrina con su escena en vivo (NavedexShowcase), debajo nombre, versiones, descripción
+## y stats con barra en una columna, y abajo un carrusel para elegir. Los que aún no han salido en una partida se ven en
 ## silueta y con "???".
 
 signal back_pressed
@@ -45,16 +45,19 @@ const SCREEN_RECT: Rect2i = Rect2i(15, 17, 117, 132)
 const BUTTON_LEDS: Array[int] = [32, 74, 115]
 const LIGHT_STRIP_Y: int = 153
 const BAR_HEIGHT: int = 3
+# Lado de cada punto de versión de torreta.
+const PIP_SIZE: int = 6
 
 @onready var tablet: Control = %Tablet
 @onready var showcase: NavedexShowcase = %Showcase
-@onready var spacer: Control = %Spacer
 @onready var ships_button: Button = %ShipsButton
 @onready var turrets_button: Button = %TurretsButton
+@onready var version_row: HBoxContainer = %VersionRow
+@onready var version_pips: HBoxContainer = %VersionPips
 @onready var fusion_label: Label = %FusionLabel
 @onready var name_label: Label = %NameLabel
 @onready var description_label: Label = %DescriptionLabel
-@onready var stat_rows: GridContainer = %StatRows
+@onready var stat_rows: VBoxContainer = %StatRows
 @onready var prev_button: Button = %PrevButton
 @onready var next_button: Button = %NextButton
 @onready var carousel: HBoxContainer = %Carousel
@@ -176,10 +179,12 @@ func _open_tab(tab: int) -> void:
 	_entries.clear()
 	_stat_max.clear()
 	var enemies: bool = tab == TAB_ENEMIES
-	# Naves: la vitrina crece con el hueco. Torretas: alto fijo y el hueco va entre los stats y el carrusel.
+	# Naves: la vitrina crece con el hueco. Torretas: alto fijo y los stats se reparten el hueco.
 	showcase.custom_minimum_size.y = SHIP_SHOWCASE_MIN_HEIGHT if enemies else TURRET_SHOWCASE_HEIGHT
 	showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL if enemies else Control.SIZE_FILL
-	spacer.size_flags_vertical = Control.SIZE_FILL if enemies else Control.SIZE_EXPAND_FILL
+	stat_rows.size_flags_vertical = Control.SIZE_FILL if enemies else Control.SIZE_EXPAND_FILL
+	# Las naves no tienen versiones: la fila se oculta y su hueco va a la vitrina.
+	version_row.visible = not enemies
 	for file: String in (ENEMY_FILES if enemies else TURRET_FILES):
 		var data: InspectableData = load((ENEMY_DIR if enemies else TURRET_DIR) + file + ".tres") as InspectableData
 		_entries.append(data)
@@ -244,6 +249,7 @@ func _show_entry(data: InspectableData) -> void:
 	fusion_label.visible = turret != null and turret.fusion != null
 	if fusion_label.visible:
 		fusion_label.text = tr("NAVEDEX_UPGRADE") % turret.fusion.get_inspect_name().to_upper()
+	_update_pips()
 	showcase.show_data(data, seen)
 	name_label.text = data.get_inspect_name().to_upper() if seen else UNKNOWN_TEXT
 	description_label.text = data.get_inspect_description() if seen else ""
@@ -255,14 +261,25 @@ func _show_entry(data: InspectableData) -> void:
 		for i: int in stats.size():
 			stat_rows.add_child(_make_stat_row(stats[i], i))
 
+# Un punto por versión de la torreta; encendido el de la que se ve.
+func _update_pips() -> void:
+	for pip: Node in version_pips.get_children():
+		version_pips.remove_child(pip)
+		pip.queue_free()
+	for i: int in _versions.size():
+		var pip: ColorRect = ColorRect.new()
+		pip.custom_minimum_size = Vector2(PIP_SIZE, PIP_SIZE)
+		pip.color = OfficePaint.CYAN if i == _version_index else OfficePaint.SCREEN_LINE
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		version_pips.add_child(pip)
+
 # Fila del stat con una barra debajo: su valor frente al más alto de la pestaña (si no es un número, vacía).
 func _make_stat_row(entry: StatEntry, index: int) -> Control:
 	var box: VBoxContainer = VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Cada fila se queda en el centro de su parte del hueco, así que se reparten por igual.
+	box.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	box.add_theme_constant_override("separation", 1)
-	# Dos columnas: el fondo alterno va por filas, no por stat.
-	@warning_ignore("integer_division")
-	box.add_child(StatRow.create(entry, index / 2))
+	box.add_child(StatRow.create(entry, index))
 	var bar: ColorRect = ColorRect.new()
 	bar.color = OfficePaint.SCREEN_LINE
 	bar.custom_minimum_size.y = BAR_HEIGHT
