@@ -27,6 +27,9 @@ const FADER_GAP: int = 24
 const CHANNEL_WIDTH: int = METER_WIDTH + FADER_GAP + CAP_SIZE.x
 const CHANNEL_GAP: int = 80
 const VOLUME_STEP: float = 0.05
+# Cada cuánto (s) falla la pantallita sin nada bajo el ratón y cuánto dura el fallo.
+const GLITCH_PERIOD: float = 9.0
+const GLITCH_TIME: float = 0.5
 # Palancas: alto de la palanca dentro de su ranura.
 const LEVER_HEIGHT: int = 32
 
@@ -273,6 +276,9 @@ func _draw_lcd() -> void:
 	if _hovered >= 0:
 		var key: StringName = _controls[_hovered].key
 		text = tr("BTN_BACK") if key == &"" else "%s %s" % [tr(NAMES[key]), _value_text(Settings.get_value(key))]
+	elif fmod(_time, GLITCH_PERIOD) < GLITCH_TIME:
+		# Fallo de la pantallita de vez en cuando: la pista de un código del panel de acceso.
+		text = AccessCloseUp.CODE_HACKER
 	elif fmod(_time, 1.0) < 0.5:
 		text += "_"
 	@warning_ignore("integer_division")
