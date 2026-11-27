@@ -8,7 +8,9 @@ extends Control
 # CODE_LENGTH), con un pitido por tecla. Al aceptar, un código de CODES da "ACCESO CONCEDIDO" en verde
 # y emite code_accepted (MainMenu hace su efecto y, con show_result, dice cuál ha sido, que sale
 # después en la pantallita); otro, "DENEGADO" en rojo parpadeando, y se borra.
-# Escape (lo lleva MainMenu) o un clic fuera del panel emiten back_pressed.
+# Escape (lo lleva MainMenu) o un clic fuera del panel emiten back_pressed. La pantallita del panel de
+# la oficina (AccessPanel) pinta lo mismo (draw_screen) a escala 1 / BODY_SCALE, así que lo tecleado y
+# los mensajes siguen ahí al alejarse y el zoom encaja sin saltos.
 
 signal back_pressed
 ## Se ha aceptado un código de CODES (cada vez, aunque ya se hubiera usado).
@@ -88,17 +90,13 @@ func _ready() -> void:
 func get_body_rect() -> Rect2:
 	return Rect2(_body)
 
-# Al irse se borra lo tecleado: cada vez que se acerca, la pantalla está vacía.
+# Al irse ninguna tecla queda marcada; lo tecleado y los mensajes siguen (se ven de lejos).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
-		_entered = ""
-		_message = ""
-		_result = ""
 		_hovered_key = -1
 
+# Los mensajes corren también de lejos, con el panel cerrado.
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
-		return
 	_time += delta
 	_pressed_left -= delta
 	if _message != "":
@@ -110,7 +108,8 @@ func _process(delta: float) -> void:
 		elif _message_left <= 0.0:
 			_message = ""
 			_entered = ""
-	queue_redraw()
+	if is_visible_in_tree():
+		queue_redraw()
 
 # Teclado: números (también los del teclado numérico), Retroceso borra e Intro acepta. Solo con el
 # panel ya del todo encima (no a mitad del zoom).
@@ -201,19 +200,23 @@ func _draw() -> void:
 		var r: Rect2i = Rect2i(led.x, led.y, led.w, led.h)
 		if _panel.encloses(r):
 			OfficePaint.rect(self, _to_body(r), OfficeLights._palette(led.c))
-	_draw_screen()
+	draw_screen(self, Vector2(_screen.position), 1.0)
 	for i: int in _keys.size():
 		_draw_key(i)
 
-# Pantallita: fondo verde con líneas (roja al parpadear "DENEGADO") y lo tecleado o el mensaje.
-func _draw_screen() -> void:
+## Pantallita: fondo verde con líneas (roja al parpadear "DENEGADO") y lo tecleado o el mensaje. Se
+## pinta en `item` con la esquina de arriba en `origin` y a escala `scale` (1 de cerca; AccessPanel la
+## pinta de lejos a 1 / BODY_SCALE).
+func draw_screen(item: CanvasItem, origin: Vector2, scale: float) -> void:
+	item.draw_set_transform(origin, 0.0, Vector2.ONE * scale)
+	var screen: Rect2i = Rect2i(Vector2i.ZERO, _screen.size)
 	var blink_on: bool = fmod(MESSAGE_TIME - _message_left, BLINK_PERIOD * 2.0) < BLINK_PERIOD
 	var red: bool = _message != "" and _denied and blink_on
-	OfficePaint.rect(self, _screen, OfficePaint.RED_DARK if red else SCREEN_BACK)
-	for y: int in range(_screen.position.y + BODY_SCALE, _screen.end.y, BODY_SCALE * 2):
-		OfficePaint.rect(self, Rect2i(_screen.position.x, y, _screen.size.x, BODY_SCALE),
+	OfficePaint.rect(item, screen, OfficePaint.RED_DARK if red else SCREEN_BACK)
+	for y: int in range(BODY_SCALE, screen.end.y, BODY_SCALE * 2):
+		OfficePaint.rect(item, Rect2i(0, y, screen.size.x, BODY_SCALE),
 				OfficePaint.RED_DARK.darkened(0.3) if red else SCREEN_LINE)
-	var center_x: int = _screen.get_center().x
+	var center_x: int = screen.get_center().x
 	if _message != "":
 		var color: Color = OfficePaint.RED_LIGHT if _denied else OfficePaint.GREEN_LIGHT
 		if _denied and not blink_on:
@@ -222,23 +225,24 @@ func _draw_screen() -> void:
 		var size: int = MESSAGE_SIZE
 		var lines: PackedStringArray = _wrap(tr(_message), size)
 		var line: int = int(OfficePaint.FONT.get_height(size))
-		if line * lines.size() > _screen.size.y:
+		if line * lines.size() > screen.size.y:
 			size = SMALL_MESSAGE_SIZE
 			lines = _wrap(tr(_message), size)
 			line = int(OfficePaint.FONT.get_height(size))
 		@warning_ignore("integer_division")
-		var top: int = _screen.get_center().y - line * lines.size() / 2
+		var top: int = screen.get_center().y - line * lines.size() / 2
 		for i: int in lines.size():
-			OfficePaint.text_centered(self, center_x, top + i * line, lines[i], color, size)
-		return
-	# Lo tecleado y, detrás, guiones por las cifras que faltan; el cursor parpadea.
-	var shown: String = _entered
-	if _entered.length() < CODE_LENGTH:
-		shown += "_" if fmod(_time, 1.0) < 0.5 else " "
-	shown = shown.rpad(CODE_LENGTH, "-")
-	@warning_ignore("integer_division")
-	var y: int = _screen.get_center().y - int(OfficePaint.FONT.get_height(DIGIT_SIZE)) / 2
-	OfficePaint.text_centered(self, center_x, y, shown, OfficePaint.GREEN_LIGHT, DIGIT_SIZE)
+			OfficePaint.text_centered(item, center_x, top + i * line, lines[i], color, size)
+	else:
+		# Lo tecleado y, detrás, guiones por las cifras que faltan; el cursor parpadea.
+		var shown: String = _entered
+		if _entered.length() < CODE_LENGTH:
+			shown += "_" if fmod(_time, 1.0) < 0.5 else " "
+		shown = shown.rpad(CODE_LENGTH, "-")
+		@warning_ignore("integer_division")
+		var y: int = screen.get_center().y - int(OfficePaint.FONT.get_height(DIGIT_SIZE)) / 2
+		OfficePaint.text_centered(item, center_x, y, shown, OfficePaint.GREEN_LIGHT, DIGIT_SIZE)
+	item.draw_set_transform(Vector2.ZERO)
 
 # Parte `value` en líneas que caben en el ancho de la pantallita, por palabras.
 func _wrap(value: String, size: int) -> PackedStringArray:

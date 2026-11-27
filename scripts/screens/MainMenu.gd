@@ -36,8 +36,8 @@ const CLOSE_UP_FADE_START: float = 0.85
 const SECTORS_HINT_MARGIN: float = 16.0
 # Código de las luces del panel de acceso: cuánto duran las luces de colores y cuánto se queda
 # entreabierta la puerta después de alejarse.
-const LIGHT_SHOW_TIME: float = 6.0
-const LIGHT_SHOW_TURNS: float = 4.0
+const LIGHT_SHOW_TIME: float = 15.0
+const LIGHT_SHOW_TURNS: float = 10.0
 const DOOR_OPEN_TIME: float = 2.5
 # Dinero extra del código de ventaja, al empezar el siguiente nivel.
 const CODE_BONUS_MONEY: int = 100
@@ -60,8 +60,9 @@ const CODE_BONUS_MONEY: int = 100
 @onready var sectors_esc_hint: Label = $SectorsEscHint
 @onready var combat_scoreboard: CombatScoreboard = $Office/Views/LeftView/CombatScoreboard
 @onready var stats_close_up: StatsCloseUp = $StatsCloseUp
-@onready var access_panel: OfficeObject = $Office/Views/LeftView/AccessPanel
+@onready var access_panel: AccessPanel = $Office/Views/LeftView/AccessPanel
 @onready var access_close_up: AccessCloseUp = $AccessCloseUp
+@onready var disco_ball: DiscoBall = $DiscoBall
 @onready var navedex: Navedex = $Navedex
 @onready var archive_tablet: ArchiveTablet = $Office/Views/CenterView/ArchiveTablet
 @onready var options_console: OptionsConsole = $Office/Views/CenterView/OptionsConsole
@@ -80,6 +81,7 @@ var _leaving: bool = false
 # Zoom a un objeto de la oficina: mientras dura no se gira ni se pulsa nada.
 var _zooming: bool = false
 var _zoom_tween: Tween
+var _light_tween: Tween
 # Sitio de la pantalla de Sectores entre los hijos del menú (para volver a ponerla en su capa).
 var _sectors_index: int
 # Parte de la pantalla de Sectores que enseña la mesa: su contenido más SCREEN_MARGIN (en píxeles
@@ -92,6 +94,7 @@ func _ready() -> void:
 	turn_edges.turn_requested.connect(_turn)
 	_update_edges()
 	stats_close_up.painter = combat_scoreboard.painter
+	access_panel.close_up = access_close_up
 	var quit_button: Button = %QuitButton
 	quit_button.add_theme_stylebox_override(&"hover_pressed", quit_button.get_theme_stylebox(&"hover"))
 	quit_button.add_theme_color_override(&"font_hover_pressed_color", quit_button.get_theme_color(&"font_hover_color"))
@@ -392,13 +395,13 @@ func _set_access_zoom(amount: float) -> void:
 func _on_access_code_accepted(code: String) -> void:
 	match code:
 		AccessCloseUp.CODE_LIGHTS:
-			_light_show()
 			access_close_up.show_result("ACCESS_RESULT_LIGHTS")
-			# Se dejan leer los mensajes y se aleja para ver la oficina y la puerta.
+			# Se dejan leer los mensajes, se aleja para ver la oficina y empieza la fiesta.
 			await get_tree().create_timer(AccessCloseUp.MESSAGE_TIME + AccessCloseUp.RESULT_TIME).timeout
 			if _panel == access_close_up and not _zooming:
 				_close_panel()
-				exit_door.open_for(ZOOM_TIME + DOOR_OPEN_TIME)
+			_light_show()
+			exit_door.open_for(ZOOM_TIME + DOOR_OPEN_TIME)
 		AccessCloseUp.CODE_MONEY:
 			if GameState.use_code(code):
 				GameState.add_bonus_money(CODE_BONUS_MONEY)
@@ -409,16 +412,21 @@ func _on_access_code_accepted(code: String) -> void:
 			GameState.unlock_hacker()
 			access_close_up.show_result("ACCESS_RESULT_HACKER")
 
-# Las luces de la oficina cambian de color un rato: los pilotos pasan por el arcoíris y la oficina
-# entera se tiñe, y al acabar vuelve a su color.
+# Modo fiesta: baja la bola de discoteca, los pilotos pasan por el arcoíris y la oficina entera se
+# tiñe; al acabar todo vuelve a su color.
 func _light_show() -> void:
 	OfficeLights.party_until_msec = Time.get_ticks_msec() + roundi(LIGHT_SHOW_TIME * 1000.0)
-	create_tween().tween_method(_tint_office, 0.0, 1.0, LIGHT_SHOW_TIME)
+	disco_ball.play(LIGHT_SHOW_TIME)
+	if _light_tween:
+		_light_tween.kill()
+	_light_tween = create_tween()
+	_light_tween.tween_method(_tint_office, 0.0, 1.0, LIGHT_SHOW_TIME)
 
-# Tinte de la oficina en el espectáculo de luces (t de 0 a 1): da vueltas al arcoíris, más fuerte en medio.
+# Tinte de la oficina en el modo fiesta (t de 0 a 1): da vueltas al arcoíris; entra y sale en el
+# primer y el último 10 %.
 func _tint_office(t: float) -> void:
 	var hue: Color = Color.from_hsv(fmod(t * LIGHT_SHOW_TURNS, 1.0), 0.6, 1.0)
-	office.modulate = Color.WHITE.lerp(hue, sin(t * PI) * 0.6)
+	office.modulate = Color.WHITE.lerp(hue, minf(smoothstep(0.0, 0.1, t), smoothstep(1.0, 0.9, t)) * 0.6)
 
 # --- Tablet del archivo --------------------------------------------------------------------
 
