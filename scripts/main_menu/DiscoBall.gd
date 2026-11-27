@@ -1,42 +1,61 @@
 class_name DiscoBall
 extends Control
 
-# Bola de discoteca del código de las luces del panel de acceso (MainMenu._light_show): baja del techo
-# colgada de su cable, gira con los espejitos destellando y llena la vista de puntos de luz de colores
-# que dan vueltas por la oficina; al acabar vuelve a subir. Se pinta en código, en píxeles enteros,
-# encima de la oficina, y no recibe el ratón.
+# Bola de discoteca del modo fiesta (código de las luces del panel de acceso, MainMenu._light_show):
+# baja del techo colgada de su cable, gira y al acabar vuelve a subir. Se pinta en código, en píxeles
+# enteros, encima de la oficina, y no recibe el ratón. Los espejitos están repartidos por una esfera
+# (MIRRORS_AROUND por vuelta y MIRROR_ROWS de polo a polo), así que al girar se estrechan hacia los
+# bordes; cada uno tiene un solo tono según la luz (de arriba a la izquierda), con juntas oscuras de
+# 1 px, alguno que refleja un color de la sala y destellos en estrella que salen y se apagan.
 
-const RADIUS: int = 22
-const TILE: int = 4
+const RADIUS: int = 26
+const MIRRORS_AROUND: int = 28
+const MIRROR_ROWS: int = 18
+# Vueltas por segundo.
+const SPIN_SPEED: float = 0.12
 # Altura del centro de la bola colgada y segundos que tarda en bajar (y en subir al final).
-const HANG_Y: int = 112
+const HANG_Y: int = 120
 const DROP_TIME: float = 1.5
-# Píxeles de espejitos que pasan por segundo al girar y cuántas veces por segundo cambian los destellos.
-const SPIN_SPEED: float = 8.0
-const FLASH_RATE: float = 6.0
-const SPOT_COUNT: int = 40
-const SPOT_SIZE: int = 4
-const SPOT_SPEED: float = 0.45
-const SPOT_ALPHA: float = 0.6
-# Uno de cada tantos puntos lleva un rayo tenue desde la bola.
-const BEAM_EVERY: int = 5
-const BEAM_ALPHA: float = 0.12
-const SHADES: Array[Color] = [OfficePaint.METAL_DARK, OfficePaint.METAL, OfficePaint.METAL_LIGHT, OfficePaint.METAL_SHINE]
+const LIGHT: Vector3 = Vector3(-0.5, -0.55, 0.67)
+const SHADES: Array[Color] = [OfficePaint.WALL_LIGHT, OfficePaint.METAL_DARK, OfficePaint.METAL,
+		OfficePaint.METAL_LIGHT, OfficePaint.METAL_SHINE]
+# Colores de la sala que reflejan algunos espejitos (uno de cada TINT_EVERY).
+const TINTS: Array[Color] = [Color("#ff7eb6"), OfficePaint.CYAN, OfficePaint.AMBER_LIGHT, Color("#b48cff")]
+const TINT_EVERY: int = 19
+# Destellos: cuántos, cada cuánto (s) sale cada uno y qué parte de ese tiempo dura.
+const SPARKLES: int = 3
+const SPARKLE_PERIOD: float = 1.3
+const SPARKLE_PART: float = 0.3
 
 var _time: float = 0.0
 var _duration: float = 0.0
 var _left: float = 0.0
-# Cada punto de luz: ángulo inicial, distancia (de 0 a 1) y matiz.
-var _spots: Array[Vector3] = []
+# Por cada píxel del cuadrado de la bola (lado 2 * RADIUS): su longitud en la esfera (sin girar) y su
+# fila de espejitos (-1 fuera de la bola). Solo cambia el giro, así que se calcula una vez.
+var _longitude: PackedFloat32Array = PackedFloat32Array()
+var _rows: PackedInt32Array = PackedInt32Array()
+# Píxeles del contorno, respecto al centro.
+var _outline: Array[Vector2i] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
-	# Semilla fija: los puntos salen siempre igual repartidos.
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 1337
-	for i: int in SPOT_COUNT:
-		_spots.append(Vector3(rng.randf() * TAU, rng.randf_range(0.2, 1.0), rng.randf()))
+	var side: int = RADIUS * 2
+	_longitude.resize(side * side)
+	_rows.resize(side * side)
+	for y: int in range(-RADIUS, RADIUS):
+		for x: int in range(-RADIUS, RADIUS):
+			var i: int = _index(x, y)
+			var normal: Vector2 = (Vector2(x, y) + Vector2.ONE * 0.5) / RADIUS
+			if normal.length_squared() > 1.0:
+				_rows[i] = -1
+				continue
+			_longitude[i] = atan2(normal.x, sqrt(1.0 - normal.length_squared()))
+			_rows[i] = floori((asin(normal.y) / PI + 0.5) * MIRROR_ROWS)
+	for y: int in range(-RADIUS - 1, RADIUS + 1):
+		for x: int in range(-RADIUS - 1, RADIUS + 1):
+			if not _inside(x, y) and (_inside(x + 1, y) or _inside(x - 1, y) or _inside(x, y + 1) or _inside(x, y - 1)):
+				_outline.append(Vector2i(x, y))
 
 ## Baja, gira `duration` segundos (contando la bajada y la subida) y vuelve a subir.
 func play(duration: float) -> void:
@@ -57,43 +76,78 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	# 0 arriba, fuera de la vista; 1 colgada. Baja al empezar y sube al acabar.
 	var drop: float = smoothstep(0.0, DROP_TIME, minf(_duration - _left, _left))
-	var center: Vector2i = Vector2i(roundi(size.x / 2.0), roundi(lerpf(-RADIUS - 2.0, HANG_Y, drop)))
-	_draw_spots(center, drop)
-	OfficePaint.rect(self, Rect2i(center.x, 0, 1, maxi(center.y - RADIUS, 0)), OfficePaint.METAL_DARK)
-	OfficePaint.disc(self, center, RADIUS + 1, OfficePaint.OUTLINE)
+	var center: Vector2i = Vector2i(roundi(size.x / 2.0), roundi(lerpf(-RADIUS - 6.0, HANG_Y, drop)))
+	var top: int = center.y - RADIUS
+	# Cable y enganche.
+	OfficePaint.rect(self, Rect2i(center.x, 0, 1, maxi(top - 3, 0)), OfficePaint.METAL_DARK)
+	OfficePaint.rect(self, Rect2i(center.x - 4, top - 4, 8, 4), OfficePaint.OUTLINE)
+	OfficePaint.rect(self, Rect2i(center.x - 3, top - 3, 6, 3), OfficePaint.METAL)
+	OfficePaint.rect(self, Rect2i(center.x - 3, top - 3, 6, 1), OfficePaint.METAL_LIGHT)
+	for point: Vector2i in _outline:
+		OfficePaint.rect(self, Rect2i(center + point, Vector2i.ONE), OfficePaint.OUTLINE)
 	_draw_mirrors(center)
-	OfficePaint.rect(self, Rect2i(center.x - 3, center.y - RADIUS - 3, 7, 3), OfficePaint.METAL)
+	_draw_sparkles(center)
 
-# Puntos de luz que dan vueltas por toda la vista, con algún rayo tenue desde la bola.
-func _draw_spots(center: Vector2i, drop: float) -> void:
-	for i: int in _spots.size():
-		var spot: Vector3 = _spots[i]
-		var angle: float = spot.x + _time * SPOT_SPEED
-		var at: Vector2i = Vector2i(roundi(size.x / 2.0 + cos(angle) * spot.y * size.x * 0.55),
-				roundi(size.y * 0.55 + sin(angle) * spot.y * size.y * 0.5))
-		var color: Color = Color.from_hsv(fmod(spot.z + _time * 0.2, 1.0), 0.7, 1.0, SPOT_ALPHA * drop)
-		if i % BEAM_EVERY == 0:
-			draw_line(Vector2(center), Vector2(at), Color(color, BEAM_ALPHA * drop), 1.0)
-		OfficePaint.rect(self, Rect2i(at - Vector2i.ONE * (SPOT_SIZE >> 1), Vector2i.ONE * SPOT_SIZE), color)
-
-# Espejitos: cuadros de TILE px que se desplazan al girar, más claros arriba a la izquierda (de donde
-# viene la luz), con juntas oscuras y alguno destellando.
+# Fila a fila, en tramos del mismo color: cada píxel toma el tono de su espejito, o la junta si el de
+# la derecha o el de debajo es de otro espejito. El espejito de cada píxel y el tono de cada espejito
+# se calculan una vez por fotograma.
 func _draw_mirrors(center: Vector2i) -> void:
-	var offset: int = int(_time * SPIN_SPEED) % TILE
-	var flash: int = int(_time * FLASH_RATE)
-	for dy: int in range(-RADIUS, RADIUS + 1):
-		var half: int = floori(sqrt(float(RADIUS * RADIUS - dy * dy)))
-		var row: int = floori(float(dy + RADIUS) / TILE)
-		var x: int = -half
-		while x <= half:
-			var column: int = floori(float(x - offset) / TILE)
-			var end: int = mini(half, (column + 1) * TILE + offset - 1)
-			var color: Color = OfficePaint.METAL_DARK
-			if (dy + RADIUS) % TILE != 0:
-				var light: float = 1.0 - Vector2(x + RADIUS * 0.4, dy + RADIUS * 0.4).length() / (RADIUS * 2.0)
-				var hash_value: int = absi(column * 7 + row * 13 + flash)
-				color = SHADES[clampi(int(light * 4.0) + (1 if hash_value % 3 == 0 else 0), 0, SHADES.size() - 1)]
-				if hash_value % 17 == 0:
-					color = OfficePaint.CYAN_LIGHT
-			OfficePaint.rect(self, Rect2i(center.x + x, center.y + dy, end - x + 1, 1), color)
-			x = end + 1
+	var spin: float = _time * SPIN_SPEED * TAU
+	var side: int = RADIUS * 2
+	var ids: PackedInt32Array = PackedInt32Array()
+	ids.resize(side * side)
+	for i: int in ids.size():
+		ids[i] = -1 if _rows[i] < 0 else 				posmod(floori((_longitude[i] + spin) / TAU * MIRRORS_AROUND), MIRRORS_AROUND) + _rows[i] * MIRRORS_AROUND
+	var colors: Array[Color] = []
+	for id: int in MIRRORS_AROUND * MIRROR_ROWS:
+		@warning_ignore("integer_division")
+		colors.append(_mirror_color(Vector2i(id % MIRRORS_AROUND, id / MIRRORS_AROUND), spin))
+	for y: int in side:
+		var run_start: int = 0
+		var run_color: Color = Color.TRANSPARENT
+		for x: int in side + 1:
+			var color: Color = Color.TRANSPARENT
+			var id: int = ids[y * side + x] if x < side else -1
+			if id >= 0:
+				var right: int = ids[y * side + x + 1] if x + 1 < side else -1
+				var below: int = ids[(y + 1) * side + x] if y + 1 < side else -1
+				color = OfficePaint.OUTLINE if right != id or below != id else colors[id]
+			if color != run_color:
+				if run_color.a > 0.0:
+					OfficePaint.rect(self, Rect2i(center.x - RADIUS + run_start, center.y - RADIUS + y, x - run_start, 1), run_color)
+				run_start = x
+				run_color = color
+
+# Tono del espejito: la luz en su centro (cada uno algo inclinado al azar), blanco donde da de lleno
+# y, alguno, el color de la sala que refleja.
+func _mirror_color(mirror: Vector2i, spin: float) -> Color:
+	var longitude: float = (mirror.x + 0.5) / MIRRORS_AROUND * TAU - spin
+	var latitude: float = ((mirror.y + 0.5) / MIRROR_ROWS - 0.5) * PI
+	var normal: Vector3 = Vector3(sin(longitude) * cos(latitude), sin(latitude), cos(longitude) * cos(latitude))
+	var hash_value: int = (mirror.x * 73856093) ^ (mirror.y * 19349663) ^ (mirror.x * mirror.y * 83492791)
+	hash_value &= 0xffff
+	var light: float = normal.dot(LIGHT.normalized()) * 0.8 + 0.15 + (hash_value % 5 - 2) * 0.08
+	if light > 0.93:
+		return Color.WHITE
+	var shade: int = clampi(int(light * SHADES.size()), 0, SHADES.size() - 1)
+	if hash_value % TINT_EVERY == 0 and shade >= 2:
+		return TINTS[hash_value % TINTS.size()]
+	return SHADES[shade]
+
+# Destellos en estrella de cuatro puntas en sitios fijos de la bola, que crecen y se apagan.
+func _draw_sparkles(center: Vector2i) -> void:
+	for i: int in SPARKLES:
+		var phase: float = fmod(_time / SPARKLE_PERIOD + i * 0.37, 1.0)
+		if phase >= SPARKLE_PART:
+			continue
+		var angle: float = i * 2.1 + 1.0
+		var at: Vector2i = center + Vector2i(roundi(cos(angle) * RADIUS * 0.55), roundi(sin(angle) * RADIUS * 0.55))
+		var arm: int = 1 + roundi((SPARKLE_PART / 2.0 - absf(phase - SPARKLE_PART / 2.0)) * 20.0)
+		OfficePaint.rect(self, Rect2i(at.x - arm, at.y, arm * 2 + 1, 1), Color.WHITE)
+		OfficePaint.rect(self, Rect2i(at.x, at.y - arm, 1, arm * 2 + 1), Color.WHITE)
+
+func _inside(x: int, y: int) -> bool:
+	return x >= -RADIUS and x < RADIUS and y >= -RADIUS and y < RADIUS and _rows[_index(x, y)] >= 0
+
+func _index(x: int, y: int) -> int:
+	return (y + RADIUS) * RADIUS * 2 + x + RADIUS
