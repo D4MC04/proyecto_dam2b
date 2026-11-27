@@ -34,11 +34,11 @@ const ZOOM_TIME: float = 0.7
 const CLOSE_UP_FADE_START: float = 0.85
 # Hueco entre la ficha del sector y la pista "ESC para volver" de debajo.
 const SECTORS_HINT_MARGIN: float = 16.0
-# Código de las luces del panel de acceso: cuánto duran las luces de colores y cuánto se queda
-# entreabierta la puerta después de alejarse.
-const LIGHT_SHOW_TIME: float = 15.0
-const LIGHT_SHOW_TURNS: float = 10.0
-const DOOR_OPEN_TIME: float = 2.5
+# Modo fiesta (código de las luces del panel de acceso): cuánto dura, cuántas vueltas da el tinte al
+# arcoíris y cuánto hay que esperar para volver a ponerlo.
+const LIGHT_SHOW_TIME: float = 5.0
+const LIGHT_SHOW_TURNS: float = 3.0
+const LIGHT_SHOW_COOLDOWN: float = 60.0
 # Dinero extra del código de ventaja, al empezar el siguiente nivel.
 const CODE_BONUS_MONEY: int = 100
 
@@ -62,7 +62,7 @@ const CODE_BONUS_MONEY: int = 100
 @onready var stats_close_up: StatsCloseUp = $StatsCloseUp
 @onready var access_panel: AccessPanel = $Office/Views/LeftView/AccessPanel
 @onready var access_close_up: AccessCloseUp = $AccessCloseUp
-@onready var disco_ball: DiscoBall = $DiscoBall
+@onready var disco_ball: DiscoBall = $Office/DiscoBall
 @onready var navedex: Navedex = $Navedex
 @onready var archive_tablet: ArchiveTablet = $Office/Views/CenterView/ArchiveTablet
 @onready var options_console: OptionsConsole = $Office/Views/CenterView/OptionsConsole
@@ -82,6 +82,10 @@ var _leaving: bool = false
 var _zooming: bool = false
 var _zoom_tween: Tween
 var _light_tween: Tween
+# El modo fiesta está puesto y empieza al alejarse del panel de acceso.
+var _party_pending: bool = false
+# Hasta este Time.get_ticks_msec() el modo fiesta no se puede volver a poner.
+var _party_ready_msec: int = 0
 # Sitio de la pantalla de Sectores entre los hijos del menú (para volver a ponerla en su capa).
 var _sectors_index: int
 # Parte de la pantalla de Sectores que enseña la mesa: su contenido más SCREEN_MARGIN (en píxeles
@@ -202,7 +206,7 @@ func _close_panel() -> void:
 		_zoom_out(_set_stats_zoom)
 		return
 	if _panel == access_close_up:
-		_zoom_out(_set_access_zoom)
+		_close_access()
 		return
 	if _panel == navedex:
 		archive_tablet.held = false
@@ -395,13 +399,13 @@ func _set_access_zoom(amount: float) -> void:
 func _on_access_code_accepted(code: String) -> void:
 	match code:
 		AccessCloseUp.CODE_LIGHTS:
-			access_close_up.show_result("ACCESS_RESULT_LIGHTS")
-			# Se dejan leer los mensajes, se aleja para ver la oficina y empieza la fiesta.
-			await get_tree().create_timer(AccessCloseUp.MESSAGE_TIME + AccessCloseUp.RESULT_TIME).timeout
-			if _panel == access_close_up and not _zooming:
-				_close_panel()
-			_light_show()
-			exit_door.open_for(ZOOM_TIME + DOOR_OPEN_TIME)
+			# No se puede repetir seguido: hay que esperar LIGHT_SHOW_COOLDOWN.
+			if Time.get_ticks_msec() < _party_ready_msec:
+				access_close_up.show_result("ACCESS_RESULT_COOLDOWN")
+			else:
+				_party_ready_msec = Time.get_ticks_msec() + roundi(LIGHT_SHOW_COOLDOWN * 1000.0)
+				_party_pending = true
+				access_close_up.show_result("ACCESS_RESULT_LIGHTS")
 		AccessCloseUp.CODE_MONEY:
 			if GameState.use_code(code):
 				GameState.add_bonus_money(CODE_BONUS_MONEY)
@@ -411,6 +415,13 @@ func _on_access_code_accepted(code: String) -> void:
 		AccessCloseUp.CODE_HACKER:
 			GameState.unlock_hacker()
 			access_close_up.show_result("ACCESS_RESULT_HACKER")
+
+# Se aleja del panel de acceso y, si se ha puesto el modo fiesta, empieza ahora, que ya se ve la oficina.
+func _close_access() -> void:
+	await _zoom_out(_set_access_zoom)
+	if _party_pending:
+		_party_pending = false
+		_light_show()
 
 # Modo fiesta: baja la bola de discoteca, los pilotos pasan por el arcoíris y la oficina entera se
 # tiñe; al acabar todo vuelve a su color.

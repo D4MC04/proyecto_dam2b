@@ -2,8 +2,9 @@ class_name DiscoBall
 extends Control
 
 # Bola de discoteca del modo fiesta (código de las luces del panel de acceso, MainMenu._light_show):
-# baja del techo colgada de su cable, gira y al acabar vuelve a subir. Se pinta en código, en píxeles
-# enteros, encima de la oficina, y no recibe el ratón. Los espejitos están repartidos por una esfera
+# baja del techo colgada de su cable, gira lanzando haces de luz de colores que dan vueltas con ella y
+# al acabar vuelve a subir. Va dentro de Office (encima de las vistas), así que se acerca con el zoom
+# como el resto de la oficina, y no recibe el ratón. Se pinta en código, en píxeles enteros. Los espejitos están repartidos por una esfera
 # (MIRRORS_AROUND por vuelta y MIRROR_ROWS de polo a polo), así que al girar se estrechan hacia los
 # bordes; cada uno tiene un solo tono según la luz (de arriba a la izquierda), con juntas oscuras de
 # 1 px, alguno que refleja un color de la sala y destellos en estrella que salen y se apagan.
@@ -15,7 +16,7 @@ const MIRROR_ROWS: int = 18
 const SPIN_SPEED: float = 0.12
 # Altura del centro de la bola colgada y segundos que tarda en bajar (y en subir al final).
 const HANG_Y: int = 120
-const DROP_TIME: float = 1.5
+const DROP_TIME: float = 1.0
 const LIGHT: Vector3 = Vector3(-0.5, -0.55, 0.67)
 const SHADES: Array[Color] = [OfficePaint.WALL_LIGHT, OfficePaint.METAL_DARK, OfficePaint.METAL,
 		OfficePaint.METAL_LIGHT, OfficePaint.METAL_SHINE]
@@ -26,6 +27,14 @@ const TINT_EVERY: int = 19
 const SPARKLES: int = 3
 const SPARKLE_PERIOD: float = 1.3
 const SPARKLE_PART: float = 0.3
+
+# Haces de luz: cuántos, largo, medio ancho en la punta, opacidad junto a la bola y giro (rad/s). Se
+# desvanecen hacia la punta.
+const BEAMS: int = 8
+const BEAM_LENGTH: float = 620.0
+const BEAM_HALF_WIDTH: float = 26.0
+const BEAM_ALPHA: float = 0.28
+const BEAM_SPIN: float = 0.5
 
 var _time: float = 0.0
 var _duration: float = 0.0
@@ -78,6 +87,7 @@ func _draw() -> void:
 	var drop: float = smoothstep(0.0, DROP_TIME, minf(_duration - _left, _left))
 	var center: Vector2i = Vector2i(roundi(size.x / 2.0), roundi(lerpf(-RADIUS - 6.0, HANG_Y, drop)))
 	var top: int = center.y - RADIUS
+	_draw_beams(Vector2(center), drop)
 	# Cable y enganche.
 	OfficePaint.rect(self, Rect2i(center.x, 0, 1, maxi(top - 3, 0)), OfficePaint.METAL_DARK)
 	OfficePaint.rect(self, Rect2i(center.x - 4, top - 4, 8, 4), OfficePaint.OUTLINE)
@@ -87,6 +97,16 @@ func _draw() -> void:
 		OfficePaint.rect(self, Rect2i(center + point, Vector2i.ONE), OfficePaint.OUTLINE)
 	_draw_mirrors(center)
 	_draw_sparkles(center)
+
+# Haces de luz de colores desde el centro de la bola, que giran y se desvanecen hacia la punta.
+func _draw_beams(center: Vector2, drop: float) -> void:
+	for i: int in BEAMS:
+		var direction: Vector2 = Vector2.from_angle(i * TAU / BEAMS + _time * BEAM_SPIN)
+		var tip: Vector2 = center + direction * BEAM_LENGTH
+		var side: Vector2 = direction.orthogonal() * BEAM_HALF_WIDTH
+		var color: Color = Color.from_hsv(fmod(float(i) / BEAMS + _time * 0.15, 1.0), 0.6, 1.0, BEAM_ALPHA * drop)
+		var faded: Color = Color(color, 0.0)
+		draw_polygon(PackedVector2Array([center, tip + side, tip - side]), PackedColorArray([color, faded, faded]))
 
 # Fila a fila, en tramos del mismo color: cada píxel toma el tono de su espejito, o la junta si el de
 # la derecha o el de debajo es de otro espejito. El espejito de cada píxel y el tono de cada espejito
