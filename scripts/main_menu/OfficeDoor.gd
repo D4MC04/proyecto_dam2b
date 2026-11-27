@@ -32,6 +32,8 @@ var held: bool = false
 var _open: float = 0.0
 var _leaving: bool = false
 var _opened: bool = false
+# Hasta este `time` se queda entreabierta (open_for).
+var _open_until: float = 0.0
 var _door: Dictionary
 
 func _ready() -> void:
@@ -43,7 +45,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
-	var target: float = 1.0 if (_leaving or hovered or held) else 0.0
+	var target: float = 1.0 if (_leaving or hovered or held or time < _open_until) else 0.0
 	_open = move_toward(_open, target, delta / OPEN_TIME)
 	var slide: int = roundi(_open * float(_door.slide))
 	leaf_left.position.x = -slide
@@ -57,6 +59,10 @@ func _process(delta: float) -> void:
 	if _leaving and not _opened and _open >= 1.0:
 		_opened = true
 		opened.emit()
+
+## Entreabre la puerta `seconds` segundos y se vuelve a cerrar (código de las luces del panel de acceso).
+func open_for(seconds: float) -> void:
+	_open_until = time + seconds
 
 ## Entreabre la puerta; al acabar emite `opened`.
 func open_fully() -> void:

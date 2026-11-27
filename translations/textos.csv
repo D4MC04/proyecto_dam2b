@@ -228,6 +228,10 @@ ACH_POWERS_DESC,Usa %d poderes,Use %d powers
 ACH_POWERS_DESC_ONE,Usa un poder,Use a power
 ACH_PERFECT_WAVES_NAME,Defensa perfecta,Perfect defense
 ACH_PERFECT_WAVES_DESC,Logra %d oleadas perfectas,Get %d perfect waves
+ACH_HACKER_NAME,Hacker,Hacker
+ACH_HACKER_DESC,Descifra un código secreto del panel de acceso,Crack a secret code on the access panel
+ACCESS_DENIED,DENEGADO,DENIED
+ACCESS_GRANTED,ACCESO CONCEDIDO,ACCESS GRANTED
 TAG_ENEMY,ENEMIGO,ENEMY
 TAG_SUPPORT,APOYO,SUPPORT
 TAG_ORBIT,ÓRBITA,ORBIT

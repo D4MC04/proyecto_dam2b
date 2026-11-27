@@ -7,7 +7,8 @@ extends Control
 # de Sectores (que, mientras está cerrada, se pinta en RadarViewport); al pulsarla, la vista se
 # acerca a la mesa y al final aparece encima la mesa de cerca (SectorsCloseUp), con la pantalla de
 # Sectores dentro. La consola de opciones se acerca igual y al final aparece encima de cerca (OptionsCloseUp),
-# donde se tocan.
+# donde se tocan. El panel de acceso de junto a la puerta se acerca igual (AccessCloseUp) y tiene códigos
+# secretos.
 
 enum View { LEFT, CENTER, RIGHT }
 
@@ -33,6 +34,13 @@ const ZOOM_TIME: float = 0.7
 const CLOSE_UP_FADE_START: float = 0.85
 # Hueco entre la ficha del sector y la pista "ESC para volver" de debajo.
 const SECTORS_HINT_MARGIN: float = 16.0
+# Código de las luces del panel de acceso: cuánto duran las luces de colores y cuánto se queda
+# entreabierta la puerta después de alejarse.
+const LIGHT_SHOW_TIME: float = 6.0
+const LIGHT_SHOW_TURNS: float = 4.0
+const DOOR_OPEN_TIME: float = 2.5
+# Dinero extra del código de ventaja, al empezar el siguiente nivel.
+const CODE_BONUS_MONEY: int = 100
 
 @onready var office: Control = $Office
 @onready var views: Control = $Office/Views
@@ -52,6 +60,8 @@ const SECTORS_HINT_MARGIN: float = 16.0
 @onready var sectors_esc_hint: Label = $SectorsEscHint
 @onready var combat_scoreboard: CombatScoreboard = $Office/Views/LeftView/CombatScoreboard
 @onready var stats_close_up: StatsCloseUp = $StatsCloseUp
+@onready var access_panel: OfficeObject = $Office/Views/LeftView/AccessPanel
+@onready var access_close_up: AccessCloseUp = $AccessCloseUp
 @onready var navedex: Navedex = $Navedex
 @onready var archive_tablet: ArchiveTablet = $Office/Views/CenterView/ArchiveTablet
 @onready var options_console: OptionsConsole = $Office/Views/CenterView/OptionsConsole
@@ -188,6 +198,9 @@ func _close_panel() -> void:
 	if _panel == stats_close_up:
 		_zoom_out(_set_stats_zoom)
 		return
+	if _panel == access_close_up:
+		_zoom_out(_set_access_zoom)
+		return
 	if _panel == navedex:
 		archive_tablet.held = false
 		_zoom_out(_set_tablet_zoom)
@@ -230,6 +243,11 @@ func _on_combat_scoreboard_pressed() -> void:
 	if _panel or _jumping or _leaving:
 		return
 	_zoom_in(stats_close_up, _set_stats_zoom)
+
+func _on_access_panel_pressed() -> void:
+	if _panel or _jumping or _leaving:
+		return
+	_zoom_in(access_close_up, _set_access_zoom)
 
 # --- Zoom a un objeto de la oficina --------------------------------------------------------
 
@@ -357,6 +375,45 @@ func _set_stats_zoom(amount: float) -> void:
 	_zoom_office(monitor.get_center(), Vector2.ONE * (body.size.y / monitor.size.y), body.get_center(), amount)
 	stats_close_up.modulate.a = smoothstep(CLOSE_UP_FADE_START, 1.0, amount)
 	stats_close_up.visible = amount > CLOSE_UP_FADE_START
+
+# --- Panel de acceso -----------------------------------------------------------------------
+
+# Zoom de 0 a 1: el panel de acceso de la vista izquierda se acerca hasta ocupar el sitio del panel de
+# cerca (el mismo dibujo a AccessCloseUp.BODY_SCALE), que aparece encima al final.
+func _set_access_zoom(amount: float) -> void:
+	var panel: Rect2 = access_panel.get_rect()
+	var body: Rect2 = access_close_up.get_body_rect()
+	_zoom_office(panel.get_center(), Vector2.ONE * (body.size.y / panel.size.y), body.get_center(), amount)
+	access_close_up.modulate.a = smoothstep(CLOSE_UP_FADE_START, 1.0, amount)
+	access_close_up.visible = amount > CLOSE_UP_FADE_START
+
+# Efecto de cada código. Las luces se repiten cada vez; el dinero, una sola vez por partida; el logro
+# solo avisa la primera.
+func _on_access_code_accepted(code: String) -> void:
+	match code:
+		AccessCloseUp.CODE_LIGHTS:
+			_light_show()
+			# Se deja leer "ACCESO CONCEDIDO" y se aleja para ver la oficina y la puerta.
+			await get_tree().create_timer(AccessCloseUp.MESSAGE_TIME).timeout
+			if _panel == access_close_up and not _zooming:
+				_close_panel()
+				exit_door.open_for(ZOOM_TIME + DOOR_OPEN_TIME)
+		AccessCloseUp.CODE_MONEY:
+			if GameState.use_code(code):
+				GameState.add_bonus_money(CODE_BONUS_MONEY)
+		AccessCloseUp.CODE_HACKER:
+			GameState.unlock_hacker()
+
+# Las luces de la oficina cambian de color un rato: los pilotos pasan por el arcoíris y la oficina
+# entera se tiñe, y al acabar vuelve a su color.
+func _light_show() -> void:
+	OfficeLights.party_until_msec = Time.get_ticks_msec() + roundi(LIGHT_SHOW_TIME * 1000.0)
+	create_tween().tween_method(_tint_office, 0.0, 1.0, LIGHT_SHOW_TIME)
+
+# Tinte de la oficina en el espectáculo de luces (t de 0 a 1): da vueltas al arcoíris, más fuerte en medio.
+func _tint_office(t: float) -> void:
+	var hue: Color = Color.from_hsv(fmod(t * LIGHT_SHOW_TURNS, 1.0), 0.6, 1.0)
+	office.modulate = Color.WHITE.lerp(hue, sin(t * PI) * 0.6)
 
 # --- Tablet del archivo --------------------------------------------------------------------
 

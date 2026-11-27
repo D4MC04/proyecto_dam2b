@@ -4,7 +4,8 @@ extends Control
 # Pilotos de una vista de la oficina: los huecos están pintados en el PNG de la habitación y aquí se
 # encienden, algunos parpadeando. En la vista central, además, un destello recorre el tubo de la
 # barra de luz entre el ventanal y la consola, con una estela, y pasa por debajo de las abrazaderas.
-# Ocupa la vista entera y no recibe el ratón.
+# Ocupa la vista entera y no recibe el ratón. Con el código de las luces del panel de acceso
+# (party_until_msec) los pilotos pasan un rato por todos los colores.
 
 enum View { LEFT, CENTER, RIGHT }
 
@@ -19,6 +20,9 @@ const GLINT_SPEED: float = 140.0
 const GLINT_LENGTH: int = 36
 const GLINT_TAIL: int = 30
 const GLINT_CORE: int = 12
+
+## Hasta este Time.get_ticks_msec() los pilotos de todas las vistas cambian de color.
+static var party_until_msec: int = 0
 
 # Cada piloto: rectángulo, color, periodo (0 = fijo) y fase.
 var _leds: Array[Dictionary] = []
@@ -51,10 +55,13 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
+	var party: bool = Time.get_ticks_msec() < party_until_msec
 	for led: Dictionary in _leds:
 		var period: float = led.period
 		var on: bool = period == 0.0 or fmod(_time + led.phase, period) < period * ON_FRACTION
 		var color: Color = led.color
+		if party:
+			color = Color.from_hsv(fmod(_time * 0.8 + led.rect.position.x / 300.0, 1.0), 0.7, 1.0)
 		OfficePaint.rect(self, led.rect, color if on else color.darkened(OFF_DARKEN))
 	if not _strip.is_empty():
 		_draw_glint()

@@ -3,7 +3,7 @@ extends OfficeObject
 
 # Vitrina de condecoraciones de la pared derecha: no abre nada. La vitrina y su peana son
 # parte de right_static.png. Aquí se ponen las medallas (una por logro de GameState.ACHIEVEMENTS, en
-# filas de 3, 4 y 3 centradas y escalonadas medio paso), los reflejos del cristal encima y un
+# filas de 4, 3 y 4 centradas y escalonadas medio paso), los reflejos del cristal encima y un
 # destello de vez en cuando en las conseguidas. Cada medalla conseguida sale en el metal de su fase
 # (AchievementTint): el disco, la anilla, el pasador y el símbolo; la cinta guarda su color. Las que faltan dejan el alfiler y una marca tenue. Solo
 # las medallas se pueden mirar: con el ratón encima de una, los corchetes la marcan y una ficha
@@ -76,7 +76,9 @@ func _draw_hover() -> void:
 # medalla, o encima si abajo no cabe, y se mantiene dentro de la vista.
 func _draw_card(medal: Rect2i, id: String) -> void:
 	var phase: int = GameState.get_phase(id)
-	var lines: PackedStringArray = _wrap(GameState.achievement_description(id), CARD_WIDTH - CARD_PAD * 2)
+	# Un logro secreto sin conseguir no da pistas: la descripción también es "???".
+	var hidden: bool = phase == GameState.PHASE_NONE and id in GameState.SECRET_ACHIEVEMENTS
+	var lines: PackedStringArray = _wrap("???" if hidden else GameState.achievement_description(id), CARD_WIDTH - CARD_PAD * 2)
 	var height: int = CARD_PAD * 2 + CARD_TITLE_GAP + CARD_LINE * (1 + lines.size())
 	@warning_ignore("integer_division")
 	var x: int = clampi(medal.position.x + (medal.size.x - CARD_WIDTH) / 2,
@@ -88,7 +90,7 @@ func _draw_card(medal: Rect2i, id: String) -> void:
 	OfficePaint.bevel_box(self, box, OfficePaint.SCREEN, OfficePaint.CYAN_DARK, OfficePaint.SCREEN_LINE)
 	var at: Vector2i = box.position + Vector2i(CARD_PAD, CARD_PAD)
 	# Nombre y fase en el color de la fase conseguida; sin ninguna, el nombre es "???" en gris apagado
-	# y no hay fase. La descripción sale siempre.
+	# y no hay fase. La descripción sale siempre, salvo en los secretos.
 	var owned: bool = phase != GameState.PHASE_NONE
 	var phase_color: Color = GameState.PHASE_COLORS[phase] if owned else LOCKED_COLOR
 	OfficePaint.text(self, at, tr(GameState.ACHIEVEMENTS[id][0]) if owned else "???", phase_color, CARD_NAME_SIZE)

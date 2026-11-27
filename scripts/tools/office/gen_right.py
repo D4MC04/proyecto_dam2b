@@ -200,17 +200,24 @@ def insignia(cv, cx, cy):
 # ---------------------------------------------------------------- medallas
 MW, MH = 46, 72
 DISC_CY = 49
-FAMILIES = {"A": (A1, A2, A3), "R": (R1, R2, R3), "C": (C1, C2, C3)}
+FAMILIES = {"A": (A1, A2, A3), "R": (R1, R2, R3), "C": (C1, C2, C3), "G": (G1, G2, G3)}
 
 
 # Logros del juego (GameState.ACHIEVEMENTS) y color de su cinta.
 ACH = [("first_win", "A"), ("flawless", "A"), ("all_levels", "A"), ("wins", "A"), ("kills", "R"),
-       ("seen", "C"), ("turrets", "C"), ("fusions", "A"), ("powers", "C"), ("perfect_waves", "C")]
+       ("seen", "C"), ("turrets", "C"), ("fusions", "A"), ("powers", "C"), ("perfect_waves", "C"),
+       ("hacker", "G")]
 ICON_DIR = os.path.join(ROOT, "assets", "ui", "achievements")
 PLATE = {OUT[:3], M1[:3], M0[:3]}  # colores de la placa de metal del icono, que se quita
 # Medallas cuyo símbolo no sale bien del icono tal cual: se dibuja aquí, a escala 1 (luego ×3).
 # Las letras son los colores del icono (SYMBOL_COLORS); en el juego se pintan del metal de la fase.
 MEDAL_SYMBOL = {
+    # Logro secreto del panel de acceso: el cursor de un terminal (">_").
+    "hacker": ["ff.....",
+               ".ff....",
+               "..ff...",
+               ".ff....",
+               "ff.gggg"],
     # Escudo más pequeño que el del icono, para que deje margen con el canto.
     "flawless": ["ffffff",
                  "fggfff",
@@ -415,13 +422,13 @@ def build_empty():
 
 
 def medal_positions():
-    """Filas de 3, 4 y 3, centradas y escalonadas medio paso, sin solaparse y con margen en el fondo."""
+    """Filas de 4, 3 y 4, centradas y escalonadas medio paso, sin solaparse y con margen en el fondo."""
     ox0, oy0, ox1, oy1 = OPEN
     by0, by1 = to_vp(ox0, oy0, DEPTH)[1], to_vp(ox1, oy1, DEPTH)[1]
     pitch, gap = 66, 11
     top0 = int(round((by0 + by1) / 2 - (3 * MH + 2 * gap) / 2))
     pos = []
-    for row, n in enumerate((3, 4, 3)):
+    for row, n in enumerate((4, 3, 4)):
         for i in range(n):
             pos.append([480 + int(round((i - (n - 1) / 2) * pitch)), top0 + row * (MH + gap)])
     return pos
