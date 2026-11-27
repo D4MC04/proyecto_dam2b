@@ -387,22 +387,27 @@ func _set_access_zoom(amount: float) -> void:
 	access_close_up.modulate.a = smoothstep(CLOSE_UP_FADE_START, 1.0, amount)
 	access_close_up.visible = amount > CLOSE_UP_FADE_START
 
-# Efecto de cada código. Las luces se repiten cada vez; el dinero, una sola vez por partida; el logro
-# solo avisa la primera.
+# Efecto de cada código, y la pantallita del panel dice cuál ha sido. Las luces se repiten cada vez; el
+# dinero, una sola vez por partida; el logro solo avisa la primera.
 func _on_access_code_accepted(code: String) -> void:
 	match code:
 		AccessCloseUp.CODE_LIGHTS:
 			_light_show()
-			# Se deja leer "ACCESO CONCEDIDO" y se aleja para ver la oficina y la puerta.
-			await get_tree().create_timer(AccessCloseUp.MESSAGE_TIME).timeout
+			access_close_up.show_result("ACCESS_RESULT_LIGHTS")
+			# Se dejan leer los mensajes y se aleja para ver la oficina y la puerta.
+			await get_tree().create_timer(AccessCloseUp.MESSAGE_TIME + AccessCloseUp.RESULT_TIME).timeout
 			if _panel == access_close_up and not _zooming:
 				_close_panel()
 				exit_door.open_for(ZOOM_TIME + DOOR_OPEN_TIME)
 		AccessCloseUp.CODE_MONEY:
 			if GameState.use_code(code):
 				GameState.add_bonus_money(CODE_BONUS_MONEY)
+				access_close_up.show_result("ACCESS_RESULT_MONEY")
+			else:
+				access_close_up.show_result("ACCESS_RESULT_USED")
 		AccessCloseUp.CODE_HACKER:
 			GameState.unlock_hacker()
+			access_close_up.show_result("ACCESS_RESULT_HACKER")
 
 # Las luces de la oficina cambian de color un rato: los pilotos pasan por el arcoíris y la oficina
 # entera se tiñe, y al acabar vuelve a su color.

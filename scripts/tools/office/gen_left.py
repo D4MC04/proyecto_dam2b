@@ -156,24 +156,21 @@ def build_corridor(plane):
 ACCESS = (456, 230, 52, 112)
 
 
-# Pósit pegado en la pared encima del panel, con la pista de un código del panel escrita a mano.
-NOTE = (466, 210, 21, 13)
-NOTE_TEXT = "1337"
+# Pista de un código del panel, rayada en la pared debajo de él: casi del color de la pared, para que
+# solo la vea quien mire de cerca.
+SCRATCH = (462, 354)
+SCRATCH_TEXT = "1337"
 DIGITS = {"1": [".x", "xx", ".x", ".x", ".x"], "3": ["xxx", "..x", ".xx", "..x", "xxx"],
           "7": ["xxx", "..x", ".x.", ".x.", ".x."]}
 
 
-def build_note(cv):
-    x, y, w, h = NOTE
-    cv.rect(x + 1, y + 1, w, h, OUT)
-    cv.rect(x, y, w, h, A3)
-    cv.rect(x, y, w, 2, A2)
-    # Esquina de abajo a la derecha doblada.
-    cv.template(["..o", ".oA", "oAA"], {"o": A1, "A": A2}, x + w - 3, y + h - 3)
-    at = x + 3
-    for ch in NOTE_TEXT:
-        cv.template(DIGITS[ch], {"x": D1}, at, y + 5)
-        at += len(DIGITS[ch][0]) + 1
+def build_scratch(cv):
+    x, y = SCRATCH
+    for ch in SCRATCH_TEXT:
+        # Raya clara con su sombra debajo, como grabada a punta de navaja.
+        cv.template(DIGITS[ch], {"x": D1}, x, y + 1)
+        cv.template(DIGITS[ch], {"x": D4}, x, y)
+        x += len(DIGITS[ch][0]) + 1
 
 
 def build_access(cv):
@@ -261,7 +258,7 @@ def main():
     build_skirting_ends(cv)
     bar = build_bar(cv)
     access = build_access(cv)
-    build_note(cv)
+    build_scratch(cv)
     screen = build_stats(cv)
     cv.save("left_static.png")
     build_leaves(plane)

@@ -6,7 +6,8 @@ extends Control
 # sitio: el marco es el trozo de left_static.png a BODY_SCALE. Las 12 teclas se pulsan con el ratón (y
 # los números, Retroceso e Intro con el teclado); los dígitos salen en la pantallita (como mucho
 # CODE_LENGTH), con un pitido por tecla. Al aceptar, un código de CODES da "ACCESO CONCEDIDO" en verde
-# y emite code_accepted (MainMenu hace su efecto); otro, "DENEGADO" en rojo parpadeando, y se borra.
+# y emite code_accepted (MainMenu hace su efecto y, con show_result, dice cuál ha sido, que sale
+# después en la pantallita); otro, "DENEGADO" en rojo parpadeando, y se borra.
 # Escape (lo lleva MainMenu) o un clic fuera del panel emiten back_pressed.
 
 signal back_pressed
@@ -27,12 +28,15 @@ const CODE_LENGTH: int = 4
 const KEYS: Array[String] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "OK"]
 const KEY_CLEAR: int = 9
 const KEY_ACCEPT: int = 11
-## Segundos que se ve "ACCESO CONCEDIDO" o "DENEGADO".
+## Segundos que se ve "ACCESO CONCEDIDO" o "DENEGADO", y después lo que ha hecho el código.
 const MESSAGE_TIME: float = 1.4
+const RESULT_TIME: float = 2.6
 const BLINK_PERIOD: float = 0.25
 const PRESS_TIME: float = 0.12
 const DIGIT_SIZE: int = 48
 const MESSAGE_SIZE: int = 32
+# Si un mensaje no cabe a MESSAGE_SIZE, se escribe más pequeño.
+const SMALL_MESSAGE_SIZE: int = 16
 const KEY_TEXT_SIZE: int = 32
 # Borde hundido de la pantallita (en píxeles del panel de la oficina) y verdes de la pantalla.
 const SCREEN_RIM: int = 3
@@ -56,6 +60,8 @@ var _entered: String = ""
 var _message: String = ""
 var _denied: bool = false
 var _message_left: float = 0.0
+# Lo que ha hecho el código aceptado, que sale al acabar "ACCESO CONCEDIDO" ("" nada).
+var _result: String = ""
 var _hovered_key: int = -1
 var _pressed_key: int = -1
 var _pressed_left: float = 0.0
@@ -87,6 +93,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
 		_entered = ""
 		_message = ""
+		_result = ""
 		_hovered_key = -1
 
 func _process(delta: float) -> void:
@@ -96,7 +103,11 @@ func _process(delta: float) -> void:
 	_pressed_left -= delta
 	if _message != "":
 		_message_left -= delta
-		if _message_left <= 0.0:
+		if _message_left <= 0.0 and _result != "":
+			_message = _result
+			_result = ""
+			_message_left = RESULT_TIME
+		elif _message_left <= 0.0:
 			_message = ""
 			_entered = ""
 	queue_redraw()
@@ -157,6 +168,11 @@ func _check() -> void:
 	if not _denied:
 		code_accepted.emit(_entered)
 
+## Texto (clave de traducción) de lo que ha hecho el código recién aceptado: sale en la pantallita al
+## acabar "ACCESO CONCEDIDO". Lo llama MainMenu desde code_accepted.
+func show_result(key: String) -> void:
+	_result = key
+
 func _key_at(point: Vector2) -> int:
 	for i: int in _keys.size():
 		if _keys[i].has_point(Vector2i(point)):
@@ -202,13 +218,18 @@ func _draw_screen() -> void:
 		var color: Color = OfficePaint.RED_LIGHT if _denied else OfficePaint.GREEN_LIGHT
 		if _denied and not blink_on:
 			color = OfficePaint.RED
-		# Una palabra por línea ("ACCESO" / "CONCEDIDO"), centradas.
-		var words: PackedStringArray = tr(_message).split(" ")
-		var line: int = int(OfficePaint.FONT.get_height(MESSAGE_SIZE))
+		# Partido en líneas centradas; grande si cabe y, si no, más pequeño.
+		var size: int = MESSAGE_SIZE
+		var lines: PackedStringArray = _wrap(tr(_message), size)
+		var line: int = int(OfficePaint.FONT.get_height(size))
+		if line * lines.size() > _screen.size.y:
+			size = SMALL_MESSAGE_SIZE
+			lines = _wrap(tr(_message), size)
+			line = int(OfficePaint.FONT.get_height(size))
 		@warning_ignore("integer_division")
-		var top: int = _screen.get_center().y - line * words.size() / 2
-		for i: int in words.size():
-			OfficePaint.text_centered(self, center_x, top + i * line, words[i], color, MESSAGE_SIZE)
+		var top: int = _screen.get_center().y - line * lines.size() / 2
+		for i: int in lines.size():
+			OfficePaint.text_centered(self, center_x, top + i * line, lines[i], color, size)
 		return
 	# Lo tecleado y, detrás, guiones por las cifras que faltan; el cursor parpadea.
 	var shown: String = _entered
@@ -218,6 +239,17 @@ func _draw_screen() -> void:
 	@warning_ignore("integer_division")
 	var y: int = _screen.get_center().y - int(OfficePaint.FONT.get_height(DIGIT_SIZE)) / 2
 	OfficePaint.text_centered(self, center_x, y, shown, OfficePaint.GREEN_LIGHT, DIGIT_SIZE)
+
+# Parte `value` en líneas que caben en el ancho de la pantallita, por palabras.
+func _wrap(value: String, size: int) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	for word: String in value.split(" "):
+		var candidate: String = word if lines.is_empty() else lines[lines.size() - 1] + " " + word
+		if not lines.is_empty() and OfficePaint.text_width(candidate, size) <= _screen.size.x - BODY_SCALE * 2:
+			lines[lines.size() - 1] = candidate
+		else:
+			lines.append(word)
+	return lines
 
 # Tecla: su rótulo encima del PNG; pulsada se ve hundida (más oscura y el rótulo un poco más abajo).
 func _draw_key(index: int) -> void:
