@@ -19,9 +19,8 @@ const TWO_STARS_HEALTH_FRACTION: float = 0.25
 
 signal progress_reset
 
-const MENU_THEME: Theme = preload("res://assets/ui/menu_theme.tres")
 const TOAST_TIME: float = 3.0
-# Hueco del aviso de logro con el borde de arriba y con el de la derecha (o la barra del nivel).
+# Hueco del aviso de logro con el borde derecho (o la barra del nivel). Arriba no hay: cuelga del borde.
 const TOAST_GAP: float = 12.0
 # Fases de un logro. Los de una sola fase se consiguen directamente en oro.
 const PHASE_NONE: int = 0
@@ -104,6 +103,8 @@ var toast_right_margin: float = 0.0:
 		_place_toasts()
 
 var _toasts: VBoxContainer
+# Avisos pendientes de salir; el primero es el que se está viendo.
+var _toast_queue: Array[AchievementToast] = []
 
 func _ready() -> void:
 	_make_toast_layer()
@@ -504,7 +505,6 @@ func _make_toast_layer() -> void:
 	layer.layer = 200
 	add_child(layer)
 	_toasts = VBoxContainer.new()
-	_toasts.theme = MENU_THEME
 	_toasts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -514,26 +514,23 @@ func _make_toast_layer() -> void:
 func _place_toasts() -> void:
 	_toasts.offset_left = -TOAST_GAP - toast_right_margin
 	_toasts.offset_right = _toasts.offset_left
-	_toasts.offset_top = TOAST_GAP
+	_toasts.offset_top = 0.0
 
-# Aviso pequeño arriba a la derecha con el logro y su fase, sobre fondo oscuro y con el borde y el
-# texto del color de la fase; se desvanece solo.
+# Aviso arriba a la derecha: la medalla del logro con su fase (ver AchievementToast). Salen de uno en
+# uno: si ya hay uno, espera a que se vaya.
 func _show_toast(id: String, phase: int) -> void:
-	var label: Label = Label.new()
-	label.text = tr("ACHIEVEMENT_TOAST") % [tr(ACHIEVEMENTS[id][0]), phase_name(phase)]
-	label.add_theme_font_size_override("font_size", 24)
-	label.add_theme_color_override("font_color", PHASE_COLORS[phase])
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 4)
-	label.add_theme_stylebox_override("normal", ClippedBoxStyle.create(TurretButton.BG_COLOR, PHASE_COLORS[phase]))
-	# Cada caja se ajusta a su texto, pegada a la derecha.
-	label.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_toasts.add_child(label)
-	# Aviso de interfaz: tiempo real, no sigue el ×2 ni el ×4.
-	var tween: Tween = create_tween().set_ignore_time_scale()
-	tween.tween_interval(TOAST_TIME)
-	tween.tween_property(label, "modulate:a", 0.0, 0.5)
-	tween.tween_callback(label.queue_free)
+	var toast: AchievementToast = AchievementToast.new()
+	toast.setup(id, tr(ACHIEVEMENTS[id][0]), phase, phase_name(phase), PHASE_COLORS[phase], TOAST_TIME)
+	# Diferida: no se puede añadir el siguiente mientras el anterior aún está saliendo del árbol.
+	toast.tree_exited.connect(_show_next_toast, CONNECT_DEFERRED)
+	_toast_queue.append(toast)
+	if _toast_queue.size() == 1:
+		_toasts.add_child(toast)
+
+func _show_next_toast() -> void:
+	_toast_queue.pop_front()
+	if not _toast_queue.is_empty():
+		_toasts.add_child(_toast_queue.front())
 
 func _load_list(file: ConfigFile, key: String, into: Array[String]) -> void:
 	var list: Variant = file.get_value(SECTION, key, [])
