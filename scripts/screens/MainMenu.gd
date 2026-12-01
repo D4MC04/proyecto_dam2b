@@ -7,7 +7,8 @@ extends Control
 # de Sectores (que, mientras está cerrada, se pinta en RadarViewport); al pulsarla, la vista se
 # acerca a la mesa y al final aparece encima la mesa de cerca (SectorsCloseUp), con la pantalla de
 # Sectores dentro. La consola de opciones se acerca igual y al final aparece encima de cerca (OptionsCloseUp),
-# donde se tocan.
+# donde se tocan. El panel de acceso de junto a la puerta se acerca igual (AccessCloseUp) y tiene códigos
+# secretos.
 
 enum View { LEFT, CENTER, RIGHT }
 
@@ -33,6 +34,13 @@ const ZOOM_TIME: float = 0.7
 const CLOSE_UP_FADE_START: float = 0.85
 # Hueco entre la ficha del sector y la pista "ESC para volver" de debajo.
 const SECTORS_HINT_MARGIN: float = 16.0
+# Modo fiesta (código de las luces del panel de acceso): cuánto dura, cuántas vueltas da el tinte al
+# arcoíris y cuánto hay que esperar para volver a ponerlo.
+const LIGHT_SHOW_TIME: float = 5.0
+const LIGHT_SHOW_TURNS: float = 3.0
+const LIGHT_SHOW_COOLDOWN: float = 60.0
+# Dinero extra del código de ventaja, al empezar el siguiente nivel.
+const CODE_BONUS_MONEY: int = 100
 
 @onready var office: Control = $Office
 @onready var views: Control = $Office/Views
@@ -52,6 +60,9 @@ const SECTORS_HINT_MARGIN: float = 16.0
 @onready var sectors_esc_hint: Label = $SectorsEscHint
 @onready var combat_scoreboard: CombatScoreboard = $Office/Views/LeftView/CombatScoreboard
 @onready var stats_close_up: StatsCloseUp = $StatsCloseUp
+@onready var access_panel: AccessPanel = $Office/Views/LeftView/AccessPanel
+@onready var access_close_up: AccessCloseUp = $AccessCloseUp
+@onready var disco_ball: DiscoBall = $Office/DiscoBall
 @onready var navedex: Navedex = $Navedex
 @onready var archive_tablet: ArchiveTablet = $Office/Views/CenterView/ArchiveTablet
 @onready var options_console: OptionsConsole = $Office/Views/CenterView/OptionsConsole
@@ -70,6 +81,11 @@ var _leaving: bool = false
 # Zoom a un objeto de la oficina: mientras dura no se gira ni se pulsa nada.
 var _zooming: bool = false
 var _zoom_tween: Tween
+var _light_tween: Tween
+# El modo fiesta está puesto y empieza al alejarse del panel de acceso.
+var _party_pending: bool = false
+# Hasta este Time.get_ticks_msec() el modo fiesta no se puede volver a poner.
+var _party_ready_msec: int = 0
 # Sitio de la pantalla de Sectores entre los hijos del menú (para volver a ponerla en su capa).
 var _sectors_index: int
 # Parte de la pantalla de Sectores que enseña la mesa: su contenido más SCREEN_MARGIN (en píxeles
@@ -82,6 +98,7 @@ func _ready() -> void:
 	turn_edges.turn_requested.connect(_turn)
 	_update_edges()
 	stats_close_up.painter = combat_scoreboard.painter
+	access_panel.close_up = access_close_up
 	var quit_button: Button = %QuitButton
 	quit_button.add_theme_stylebox_override(&"hover_pressed", quit_button.get_theme_stylebox(&"hover"))
 	quit_button.add_theme_color_override(&"font_hover_pressed_color", quit_button.get_theme_color(&"font_hover_color"))
@@ -188,6 +205,9 @@ func _close_panel() -> void:
 	if _panel == stats_close_up:
 		_zoom_out(_set_stats_zoom)
 		return
+	if _panel == access_close_up:
+		_close_access()
+		return
 	if _panel == navedex:
 		archive_tablet.held = false
 		_zoom_out(_set_tablet_zoom)
@@ -230,6 +250,11 @@ func _on_combat_scoreboard_pressed() -> void:
 	if _panel or _jumping or _leaving:
 		return
 	_zoom_in(stats_close_up, _set_stats_zoom)
+
+func _on_access_panel_pressed() -> void:
+	if _panel or _jumping or _leaving:
+		return
+	_zoom_in(access_close_up, _set_access_zoom)
 
 # --- Zoom a un objeto de la oficina --------------------------------------------------------
 
@@ -357,6 +382,62 @@ func _set_stats_zoom(amount: float) -> void:
 	_zoom_office(monitor.get_center(), Vector2.ONE * (body.size.y / monitor.size.y), body.get_center(), amount)
 	stats_close_up.modulate.a = smoothstep(CLOSE_UP_FADE_START, 1.0, amount)
 	stats_close_up.visible = amount > CLOSE_UP_FADE_START
+
+# --- Panel de acceso -----------------------------------------------------------------------
+
+# Zoom de 0 a 1: el panel de acceso de la vista izquierda se acerca hasta ocupar el sitio del panel de
+# cerca (el mismo dibujo a AccessCloseUp.BODY_SCALE), que aparece encima al final.
+func _set_access_zoom(amount: float) -> void:
+	var panel: Rect2 = access_panel.get_rect()
+	var body: Rect2 = access_close_up.get_body_rect()
+	_zoom_office(panel.get_center(), Vector2.ONE * (body.size.y / panel.size.y), body.get_center(), amount)
+	access_close_up.modulate.a = smoothstep(CLOSE_UP_FADE_START, 1.0, amount)
+	access_close_up.visible = amount > CLOSE_UP_FADE_START
+
+# Efecto de cada código, y la pantallita del panel dice cuál ha sido. Las luces se repiten cada vez; el
+# dinero, una sola vez por partida; el logro solo avisa la primera.
+func _on_access_code_accepted(code: String) -> void:
+	match code:
+		AccessCloseUp.CODE_LIGHTS:
+			# No se puede repetir seguido: hay que esperar LIGHT_SHOW_COOLDOWN.
+			if Time.get_ticks_msec() < _party_ready_msec:
+				access_close_up.show_result("ACCESS_RESULT_COOLDOWN")
+			else:
+				_party_ready_msec = Time.get_ticks_msec() + roundi(LIGHT_SHOW_COOLDOWN * 1000.0)
+				_party_pending = true
+				access_close_up.show_result("ACCESS_RESULT_LIGHTS")
+		AccessCloseUp.CODE_MONEY:
+			if GameState.use_code(code):
+				GameState.add_bonus_money(CODE_BONUS_MONEY)
+				access_close_up.show_result("ACCESS_RESULT_MONEY")
+			else:
+				access_close_up.show_result("ACCESS_RESULT_USED")
+		AccessCloseUp.CODE_HACKER:
+			GameState.unlock_hacker()
+			access_close_up.show_result("ACCESS_RESULT_HACKER")
+
+# Se aleja del panel de acceso y, si se ha puesto el modo fiesta, empieza ahora, que ya se ve la oficina.
+func _close_access() -> void:
+	await _zoom_out(_set_access_zoom)
+	if _party_pending:
+		_party_pending = false
+		_light_show()
+
+# Modo fiesta: baja la bola de discoteca, los pilotos pasan por el arcoíris y la oficina entera se
+# tiñe; al acabar todo vuelve a su color.
+func _light_show() -> void:
+	OfficeLights.party_until_msec = Time.get_ticks_msec() + roundi(LIGHT_SHOW_TIME * 1000.0)
+	disco_ball.play(LIGHT_SHOW_TIME)
+	if _light_tween:
+		_light_tween.kill()
+	_light_tween = create_tween()
+	_light_tween.tween_method(_tint_office, 0.0, 1.0, LIGHT_SHOW_TIME)
+
+# Tinte de la oficina en el modo fiesta (t de 0 a 1): da vueltas al arcoíris; entra y sale en el
+# primer y el último 10 %.
+func _tint_office(t: float) -> void:
+	var hue: Color = Color.from_hsv(fmod(t * LIGHT_SHOW_TURNS, 1.0), 0.6, 1.0)
+	office.modulate = Color.WHITE.lerp(hue, minf(smoothstep(0.0, 0.1, t), smoothstep(1.0, 0.9, t)) * 0.6)
 
 # --- Tablet del archivo --------------------------------------------------------------------
 
