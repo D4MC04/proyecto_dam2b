@@ -2,6 +2,7 @@
 // Un "ref" apunta a un campo concreto: {path, sub, key, type, def, index?}. sub es null para [resource].
 // Un ref puede traer read() (valor original) y write(text, value) (texto nuevo) para campos con estructura,
 // como los grupos de una oleada, que no se escriben en una sola línea.
+// Los archivos nuevos (createFile) y los que se borran (deleteFile) también quedan pendientes hasta guardar.
 "use strict";
 
 const Project = (() => {
@@ -12,6 +13,11 @@ const Project = (() => {
 
 	const NAMES_CSV = "translations/textos.csv";
 
+	// Tabla de separación entre naves por velocidad (SpawnSpacing.gd).
+	const SPAWN_SPACING = "resources/spawn_spacing.tres";
+	const SPACING_KEY = "spacing_by_speed";
+	const DEFAULT_SPACING = 0.5; // SpawnSpacing.DEFAULT_SPACING
+
 	const state = {
 		root: null,
 		docs: {},
@@ -19,6 +25,8 @@ const Project = (() => {
 		scriptsByPath: {},
 		names: {},
 		edits: new Map(),
+		created: new Map(),
+		deleted: new Set(),
 		listeners: [],
 		savedListeners: [],
 	};
@@ -46,8 +54,14 @@ const Project = (() => {
 		return file.text();
 	}
 
-	async function writeText(relPath, text) {
+	// Archivo binario (un PNG, por ejemplo) como Blob.
+	async function readBlob(relPath) {
 		const handle = await getFileHandle(relPath);
+		return handle.getFile();
+	}
+
+	async function writeText(relPath, text, create) {
+		const handle = await getFileHandle(relPath, create);
 		const writable = await handle.createWritable();
 		await writable.write(text);
 		await writable.close();
@@ -73,6 +87,11 @@ const Project = (() => {
 		}
 	}
 
+	// ¿Existe el archivo, en disco o como archivo nuevo pendiente?
+	async function fileExists(relPath) {
+		return state.created.has(relPath) || (await exists(relPath));
+	}
+
 	// --- Carga ---
 
 	async function openWithHandle(handle) {
@@ -86,8 +105,13 @@ const Project = (() => {
 		state.scriptsByPath = {};
 		state.names = {};
 		state.edits.clear();
+		state.created.clear();
+		state.deleted.clear();
 		await loadScripts();
 		await loadNames();
+		if (await exists(SPAWN_SPACING)) {
+			await loadDoc(SPAWN_SPACING);
+		}
 		notify();
 	}
 
@@ -250,7 +274,8 @@ const Project = (() => {
 		const k = editKey(r);
 		const whole = state.edits.has(k) ? state.edits.get(k).value : originalValue(r);
 		if (r.index !== undefined) {
-			return Array.isArray(whole) ? whole[r.index] : undefined;
+			// index es la posición en un array o la clave en un diccionario.
+			return whole && typeof whole === "object" ? whole[r.index] : undefined;
 		}
 		return whole;
 	}
@@ -264,7 +289,7 @@ const Project = (() => {
 		let whole = newValue;
 		if (r.index !== undefined) {
 			const current = state.edits.has(k) ? state.edits.get(k).value : originalValue(r);
-			whole = (current || []).slice();
+			whole = Array.isArray(current) ? current.slice() : { ...(current || {}) };
 			whole[r.index] = newValue;
 		}
 		if (sameValue(whole, originalValue(r))) {
@@ -288,16 +313,94 @@ const Project = (() => {
 		return !sameValue(state.edits.get(k).value[r.index], original[r.index]);
 	}
 
+	// --- Separación por velocidad (resources/spawn_spacing.tres, como SpawnSpacing.gd) ---
+
+	// Ref de la separación de una velocidad: index es la clave del diccionario spacing_by_speed.
+	// speedOf() da la velocidad en cada momento, para que la celda siga a la nave si cambia su speed.
+	// Todas las refs comparten el mismo cambio pendiente (el diccionario entero). null si no hay tabla.
+	function spacingRef(speedOf) {
+		const n = node(SPAWN_SPACING, null);
+		const info = n ? fieldInfo(n.cls, SPACING_KEY) : null;
+		if (!info) {
+			return null;
+		}
+		return {
+			path: SPAWN_SPACING,
+			sub: null,
+			key: SPACING_KEY,
+			type: info.type,
+			def: info.default,
+			get index() {
+				return speedOf();
+			},
+		};
+	}
+
+	// Diccionario velocidad -> segundos, con los cambios pendientes.
+	function spacingTable() {
+		const n = node(SPAWN_SPACING, null);
+		if (!n) {
+			return {};
+		}
+		const k = editKey({ path: SPAWN_SPACING, sub: null, key: SPACING_KEY });
+		return (state.edits.has(k) ? state.edits.get(k).value : rawValue(n, SPACING_KEY)) || {};
+	}
+
+	function hasSpacing(speed) {
+		return Object.prototype.hasOwnProperty.call(spacingTable(), speed);
+	}
+
+	// Segundos entre dos naves de un grupo de esa velocidad (SpawnSpacing.get_spacing).
+	function spacingFor(speed) {
+		return hasSpacing(speed) ? spacingTable()[speed] : DEFAULT_SPACING;
+	}
+
 	// ¿Falta la línea en el .tres? (vale lo de por defecto)
 	function isDefault(r) {
 		const n = node(r.path, r.sub);
 		return !!n && !n.section.props[r.key];
 	}
 
+	// --- Archivos nuevos ---
+
+	// Crea un .tres nuevo con su texto inicial: se puede leer y editar ya, y se escribe al guardar.
+	function createFile(relPath, text) {
+		state.created.set(relPath, text);
+		state.docs[relPath] = Tres.scan(text);
+		notify();
+	}
+
+	function isCreated(relPath) {
+		return state.created.has(relPath);
+	}
+
+	// Borra un archivo al guardar (uno nuevo sin guardar se olvida ya). Sus cambios pendientes se pierden.
+	function deleteFile(relPath) {
+		for (const [k, edit] of state.edits) {
+			if (edit.ref.path === relPath) {
+				state.edits.delete(k);
+			}
+		}
+		if (state.created.has(relPath)) {
+			state.created.delete(relPath);
+			delete state.docs[relPath];
+		} else {
+			state.deleted.add(relPath);
+		}
+		notify();
+	}
+
 	// --- Guardar y descartar ---
 
 	// Escribe todos los cambios: relee cada archivo, cambia solo sus líneas y lo guarda.
 	async function save() {
+		const saved = [];
+		// Primero los archivos nuevos, con su texto inicial; sus cambios se escriben después, como los demás.
+		for (const [path, text] of [...state.created]) {
+			await writeText(path, text, true);
+			state.created.delete(path);
+			saved.push(path);
+		}
 		const byPath = new Map();
 		for (const edit of state.edits.values()) {
 			if (!byPath.has(edit.ref.path)) {
@@ -305,7 +408,6 @@ const Project = (() => {
 			}
 			byPath.get(edit.ref.path).push(edit);
 		}
-		const saved = [];
 		for (const [path, edits] of byPath) {
 			let text = await readText(path);
 			for (const edit of edits) {
@@ -322,7 +424,17 @@ const Project = (() => {
 			for (const edit of edits) {
 				state.edits.delete(editKey(edit.ref));
 			}
-			saved.push(path);
+			if (!saved.includes(path)) {
+				saved.push(path);
+			}
+		}
+		for (const path of [...state.deleted]) {
+			const parts = path.split("/");
+			const name = parts.pop();
+			await (await getDir(parts.join("/"))).removeEntry(name);
+			state.deleted.delete(path);
+			delete state.docs[path];
+			saved.push(`${path} (borrado)`);
 		}
 		if (saved.includes(NAMES_CSV)) {
 			await loadNames();
@@ -336,6 +448,11 @@ const Project = (() => {
 
 	function discard() {
 		state.edits.clear();
+		for (const path of state.created.keys()) {
+			delete state.docs[path];
+		}
+		state.created.clear();
+		state.deleted.clear();
 		notify();
 	}
 
@@ -380,11 +497,20 @@ const Project = (() => {
 		setValue,
 		isEdited,
 		isDefault,
+		spacingRef,
+		hasSpacing,
+		spacingFor,
+		DEFAULT_SPACING,
 		save,
 		discard,
 		onChange,
 		onSaved,
 		readText,
+		readBlob,
+		fileExists,
+		createFile,
+		isCreated,
+		deleteFile,
 		translate,
 		fileName,
 		get isOpen() {
@@ -394,10 +520,10 @@ const Project = (() => {
 			return state.root ? state.root.name : "";
 		},
 		get pendingCount() {
-			return state.edits.size;
+			return state.edits.size + state.created.size + state.deleted.size;
 		},
 		get pendingPaths() {
-			return [...new Set([...state.edits.values()].map((e) => e.ref.path))];
+			return [...new Set([...state.created.keys(), ...state.deleted, ...[...state.edits.values()].map((e) => e.ref.path)])];
 		},
 	};
 })();

@@ -30,6 +30,12 @@ extends SceneTree
 ##   slots = 7,6 12,6 ...        casillas de torreta (un asteroide con plataforma en cada una)
 ##   rocks = grey brown ice      familias de roca del nivel (grey, brown, dark, ore, ice, crystal,
 ##                               lava); la primera es la principal y cierra el borde del mapa
+##   landmark = ufo 34,18        pieza especial fija (ship, astronaut, ufo o satellite) tapando esa
+##                               casilla (opcional, una por línea); las demás se ponen al azar
+##   tip = 14,25                 punta de U fija (opcional; varias casillas en la línea): la primera
+##                               roca de la orilla de dentro de la U que pasa junto a esa casilla va
+##                               en el punto de la orilla más cercano a ella (y no un poco hacia un
+##                               lado al azar), con aire hasta las piezas de al lado
 ## Las líneas vacías y las que empiezan por "#" se ignoran.
 
 const DEFAULT_MAP_SIZE: Vector2i = Vector2i(43, 33)
@@ -129,6 +135,12 @@ const EDGE_SMALL_STREAK: int = 2
 const EDGE_GROUP_GAP: float = 8.0
 # Una curva es cerrada (la punta de una U) si gira más que esto (rad)
 const EDGE_TIGHT_TURN: float = 2.5
+# La primera roca de la punta de una U empieza a hasta 1/EDGE_TIGHT_SPREAD de la orilla del medio
+const EDGE_TIGHT_SPREAD: int = 5
+# Una punta fija del .txt (tip) es la de la U cuya orilla de dentro pasa a menos de TIP_REACH casillas
+# de su casilla; las piezas de al lado de su primera roca quedan a TIP_GAP px o más de ella
+const TIP_REACH: float = 2.0
+const TIP_GAP: float = 16.0
 const EDGE_FALLBACK: Dictionary[EdgeKind, EdgeKind] = {
 	EdgeKind.LARGE: EdgeKind.MEDIUM, EdgeKind.MEDIUM: EdgeKind.SMALL, EdgeKind.PEBBLE: EdgeKind.SMALL, EdgeKind.SCRAP: EdgeKind.SMALL,
 }
@@ -192,6 +204,8 @@ const LANDMARK_MAX: int = 4
 const LANDMARK_SPACING: int = 10
 const LANDMARK_CORRIDOR_DISTANCE: int = 3
 const LANDMARK_ATTEMPTS: int = 300
+# Nombre de cada pieza especial en el .txt (clave landmark), en el orden de _landmarks
+const LANDMARK_NAMES: Array[String] = ["ship", "astronaut", "ufo", "satellite"]
 
 # Zonas de material: cada casilla toma la familia del punto de zona más cercano
 const ZONE_COUNT: int = 6
@@ -208,9 +222,6 @@ const GRAVEL_DENSE: int = 4
 const TWINKLE_CHANCE: float = 0.014
 # Estrellas animadas que parpadean (atlas de animados, fila 0)
 const TWINKLES: Array[int] = [0, 6, 12]
-# Luces de la pista (atlas de animados): las horizontales y las verticales alternan dos piezas
-const LIGHTS_HORIZONTAL: Array[Vector2i] = [Vector2i(18, 0), Vector2i(22, 0)]
-const LIGHTS_VERTICAL: Array[Vector2i] = [Vector2i(26, 0), Vector2i(0, 1)]
 # Asteroides con plataforma de las casillas de torreta (fuente TURRET_SLOTS, piezas de 2x2): una fila
 # por familia de roca y TURRET_SLOT_SHAPES formas por fila (ver make_turret_slot_tiles.gd)
 const TURRET_SLOT_ROWS: Dictionary[String, int] = {
@@ -253,6 +264,10 @@ class LevelLayout:
 	var showcase: bool = false
 	var slots: Array[Vector2i] = []
 	var rocks: PackedStringArray = ["grey"]
+	# Piezas especiales fijas: casilla que tapan -> índice en _landmarks
+	var landmarks: Dictionary[Vector2i, int] = {}
+	# Puntas de U fijas: casilla en la que va la primera roca de su orilla de dentro
+	var tips: Array[Vector2i] = []
 
 
 ## Dibujo de una pieza puesta con una alternativa: centros de los píxeles opacos de su contorno y
@@ -305,6 +320,7 @@ var _solid: Dictionary[Vector2i, bool] = {}
 var _zone_points: Array[Vector2] = []
 var _zone_families: Array[String] = []
 var _main_family: String = ""
+var _tips: Array[Vector2i] = []
 
 
 func _initialize() -> void:
@@ -457,6 +473,15 @@ func _parse(text: String) -> LevelLayout:
 				layout.turn_radius = value.to_float()
 			"slots":
 				layout.slots.assign(_parse_cells(value))
+			"landmark":
+				var parts: PackedStringArray = value.split(" ", false)
+				var index: int = LANDMARK_NAMES.find(parts[0])
+				if index < 0 or parts.size() < 2:
+					push_error("Pieza especial desconocida: %s" % value)
+					return null
+				layout.landmarks[_parse_cells(parts[1])[0]] = index
+			"tip":
+				layout.tips.append_array(_parse_cells(value))
 			"rocks":
 				layout.rocks = value.split(" ", false)
 				for family: String in layout.rocks:
@@ -482,6 +507,7 @@ func _build_map(layout: LevelLayout) -> Node2D:
 	_rng.seed = layout.random_seed
 	_density = _make_noise(layout.random_seed, 0.12)
 	_main_family = layout.rocks[0]
+	_tips = layout.tips
 	_setup_zones(layout.rocks)
 	var space_tileset: TileSet = load(SPACE_TILESET)
 
@@ -493,7 +519,6 @@ func _build_map(layout: LevelLayout) -> Node2D:
 	background.name = "Background"
 	_add(map, background)
 	var gravel: TileMapLayer = _add_layer(map, "Gravel", space_tileset)
-	var lights: TileMapLayer = _add_layer(map, "Lights", space_tileset)
 	var scenery: TileMapLayer = _add_layer(map, "VisualMap", space_tileset)
 	var turret_slots: TileMapLayer = _add_layer(map, "TurretSlots", space_tileset)
 	var logic: TileMapLayer = _add_layer(map, "LogicMap", load(LOGIC_TILESET))
@@ -522,9 +547,8 @@ func _build_map(layout: LevelLayout) -> Node2D:
 	_place_turret_slots(turret_slots, layout.slots)
 	if has_station:
 		_place_entrances(scenery, _find_entrances(curves))
-	_place_lights(lights, path_cells, layout.station)
 	_place_bend_edges(scenery, curves, fillets)
-	_place_landmarks(scenery)
+	_place_landmarks(scenery, layout.landmarks)
 	_place_wrecks(scenery)
 	_place_large(scenery)
 	_place_medium(scenery)
@@ -929,24 +953,6 @@ func _place_entrances(layer: TileMapLayer, entrances: Dictionary[Vector2i, Vecto
 				_put(layer, flank, _beacon)
 
 
-## Una luz cada 2 casillas en los tramos rectos; nada en esquinas, cruces ni junto a ellos.
-func _place_lights(layer: TileMapLayer, path_cells: Dictionary[Vector2i, int], station: Vector2i) -> void:
-	var map_rect: Rect2i = Rect2i(Vector2i.ZERO, _map_size)
-	for cell: Vector2i in path_cells:
-		var orientation: int = path_cells[cell]
-		if not map_rect.has_point(cell) or orientation == 3 or _chebyshev(cell, station) <= STATION_RADIUS:
-			continue
-		var along: Vector2i = Vector2i(1, 0) if orientation == 1 else Vector2i(0, 1)
-		var neighbors_straight: bool = path_cells.get(cell + along, 0) == orientation and path_cells.get(cell - along, 0) == orientation
-		if not neighbors_straight:
-			continue
-		var position_along: int = cell.x if orientation == 1 else cell.y
-		if position_along % 2 != 0:
-			continue
-		var lights: Array[Vector2i] = LIGHTS_HORIZONTAL if orientation == 1 else LIGHTS_VERTICAL
-		layer.set_cell(cell, ANIMATED, lights[int(position_along / 2.0) % 2])
-
-
 ## Orilla de cada curva del camino, a los dos lados: piezas variadas (rocas de 2x2, de 3x3 por fuera,
 ## pequeñas, piedrecitas y algo de chatarra) cuyo borde sigue la curva a BEND_EDGE_CLEARANCE px del
 ## camino, así que la curva se ve con su forma y con el mismo margen que un tramo recto. Un tramo de
@@ -966,9 +972,23 @@ func _place_bend_edges(layer: TileMapLayer, curves: Array[Curve2D], fillets: Arr
 	var done: Dictionary[Vector2i, bool] = {}
 	for curve: Curve2D in curves:
 		var points: PackedVector2Array = curve.get_baked_points()
+		var bends: Array[bool] = []
+		bends.resize(points.size())
+		for i: int in range(1, points.size() - 1):
+			bends[i] = _is_bend(points[maxi(i - BEND_REACH, 0)], points[i]) or _is_bend(points[i], points[mini(i + BEND_REACH, points.size() - 1)])
+		# En la punta de una U cerrada, donde se juntan sus dos giros, quedan unos pocos puntos por el
+		# eje: se cuentan como curva, para que la U sea un solo tramo (y su punta, cerrada)
+		var last_bend: int = -1
+		for i: int in range(1, points.size() - 1):
+			if not bends[i]:
+				continue
+			if last_bend >= 0 and i - last_bend - 1 <= BEND_REACH * 2:
+				for j: int in range(last_bend + 1, i):
+					bends[j] = true
+			last_bend = i
 		var first: int = -1
 		for i: int in range(1, points.size() - 1):
-			var bend: bool = _is_bend(points[maxi(i - BEND_REACH, 0)], points[i]) or _is_bend(points[i], points[mini(i + BEND_REACH, points.size() - 1)])
+			var bend: bool = bends[i]
 			if bend and first < 0:
 				first = i
 			if first >= 0 and (not bend or i == points.size() - 2):
@@ -1026,13 +1046,24 @@ func _place_edge_side(layer: TileMapLayer, line: PackedVector2Array, normals: Pa
 	for k: int in range(1, line.size()):
 		lengths.append(lengths[k - 1] + line[k].distance_to(line[k - 1]))
 	var middle: int = int(line.size() / 2.0)
+	# En la punta de una U, la primera roca va un poco hacia un lado u otro al azar, para que cada punta
+	# quede distinta (y quepa algo pequeño al otro lado)
+	var gap_min: float = 0.0
+	if tight:
+		var spread: int = int(line.size() / float(EDGE_TIGHT_SPREAD))
+		middle += _rng.randi_range(-spread, spread)
+		# Punta fija del .txt: la roca va en el punto de la orilla más cercano a su casilla, con aire
+		var tip: int = _tip_index(line)
+		if tip >= 0:
+			middle = tip
+			gap_min = TIP_GAP
 	var forward: float = lengths[middle]
 	var backward: float = lengths[middle]
 	var fit: EdgeFit = _edge_fit(line, normals, middle, 0.0, EdgeKind.LARGE if tight else _edge_kind(inner))
 	if fit != null:
 		_put(layer, fit.top_left, fit.piece, fit.alternative)
-		forward += fit.front + _edge_gap()
-		backward += fit.back - _edge_gap()
+		forward += fit.front + maxf(_edge_gap(), gap_min)
+		backward += fit.back - maxf(_edge_gap(), gap_min)
 	_walk_edge(layer, line, normals, lengths, forward, 1.0, inner)
 	_walk_edge(layer, line, normals, lengths, backward, -1.0, inner)
 	# Los huecos entre piezas se quedan como huecos: el campo no los llena de piedras
@@ -1074,6 +1105,21 @@ func _line_index(lengths: PackedFloat32Array, position: float) -> int:
 	for k: int in lengths.size():
 		if absf(lengths[k] - position) < absf(lengths[best] - position):
 			best = k
+	return best
+
+
+## Punto de la línea de la orilla más cercano a la casilla de una punta fija del .txt (tip) que quede
+## a menos de TIP_REACH casillas de ella, o -1 si no hay ninguna.
+func _tip_index(line: PackedVector2Array) -> int:
+	var best: int = -1
+	var best_distance: float = TIP_REACH * TILE_SIZE
+	for tip: Vector2i in _tips:
+		var center: Vector2 = _cell_center(tip)
+		for k: int in line.size():
+			var distance: float = line[k].distance_to(center)
+			if distance < best_distance:
+				best = k
+				best_distance = distance
 	return best
 
 
@@ -1261,18 +1307,28 @@ func _path_distance(point: Vector2) -> float:
 
 
 ## Unas pocas piezas especiales dentro del campo, lejos del pasillo, del borde y unas de otras, con
-## un hueco libre alrededor.
-func _place_landmarks(layer: TileMapLayer) -> void:
+## un hueco libre alrededor. Primero las fijas del .txt (fixed: casilla -> índice en _landmarks), que
+## cuentan en el total y no se repiten.
+func _place_landmarks(layer: TileMapLayer, fixed: Dictionary[Vector2i, int]) -> void:
+	var placed: Array[Vector2i] = []
+	var pieces: Array[Piece] = _landmarks.duplicate()
+	for cell: Vector2i in fixed:
+		var piece: Piece = _landmarks[fixed[cell]]
+		var rect: Rect2i = _try_put_over(layer, cell, piece)
+		if not rect.has_area():
+			push_error("La pieza especial %s no cabe en %s" % [LANDMARK_NAMES[fixed[cell]], cell])
+			continue
+		placed.append(cell)
+		pieces.erase(piece)
+		_block(rect.grow(1))
 	var candidates: Array[Vector2i] = []
 	for cell: Vector2i in _shuffled_free_cells():
 		if _distance.get(cell, 99) >= LANDMARK_CORRIDOR_DISTANCE and _edge_depth(cell) > BORDER_DEPTH:
 			candidates.append(cell)
 	if candidates.is_empty():
 		return
-	var pieces: Array[Piece] = _landmarks.duplicate()
 	_shuffle(pieces)
-	pieces.resize(mini(pieces.size(), _rng.randi_range(LANDMARK_MIN, LANDMARK_MAX)))
-	var placed: Array[Vector2i] = []
+	pieces.resize(clampi(_rng.randi_range(LANDMARK_MIN, LANDMARK_MAX) - placed.size(), 0, pieces.size()))
 	for piece: Piece in pieces:
 		for attempt: int in LANDMARK_ATTEMPTS:
 			var cell: Vector2i = candidates[_rng.randi_range(0, candidates.size() - 1)]
@@ -1403,7 +1459,11 @@ func _place_gravel(layer: TileMapLayer) -> void:
 			layer.set_cell(cell, ANIMATED, Vector2i(TWINKLES[_rng.randi_range(0, TWINKLES.size() - 1)], 0))
 			continue
 		var column: int = _rng.randi_range(0, GRAVEL_SPARSE - 1)
-		if not _is_shore(cell) and _rng.randf() < _density_at(cell):
+		# Dentro de una curva cerrada (la punta de la franja de una U) la casilla del medio es orilla por
+		# cerca que pasa la curva de su esquina, pero su centro queda tan lejos del camino como el medio
+		# de la franja: lleva la misma gravilla, para que la franja no se apague antes de la punta
+		var inner_middle: bool = _center_distance.get(cell, INF) >= SLOT_CENTER - 0.5
+		if (not _is_shore(cell) or inner_middle) and _rng.randf() < _density_at(cell):
 			column = GRAVEL_SPARSE + _rng.randi_range(0, GRAVEL_DENSE - 1)
 		layer.set_cell(cell, GRAVEL, Vector2i(column, GRAVEL_ROWS[_family_at(cell)]))
 

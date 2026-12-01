@@ -18,12 +18,12 @@ Recursos en `resources/enemy_data/` (los archivos conservan el nombre de antes; 
 
 | Archivo | Nombre | Vida | Velocidad | Botín | Daño a la estación | Radio de colisión | Primer nivel en que sale | Papel |
 |---|---|---|---|---|---|---|---|---|
-| `dart_rojo` | Dart | 25 | 1,5 (90) | 5 | 5 | 8 | 1 | Enjambre: frágil, rápida, en grupos grandes |
-| `wasp` | Wasp | 50 | 1,25 (75) | 10 | 10 | 9 | 1 | Rápida algo más dura |
+| `dart_rojo` | Dart | 25 | 2,5 (150) | 5 | 5 | 8 | 1 | Enjambre: frágil, rápida, en grupos grandes |
+| `wasp` | Wasp | 50 | 2,08 (125) | 10 | 10 | 9 | 1 | Rápida algo más dura |
 | `streak` | Streak | 50 | 1,75 (105) | 15 | 10 | 8 | 2 | La más rápida; sola o en parejas |
 | `vanguard` | Vanguard | 150 | 1,5 (90) | 35 | 15 | 12 | 8 | Rápida y dura: la amenaza rápida de los niveles altos |
-| `nave_normal` | Corsair | 100 | 1,0 (60) | 20 | 15 | 12 | 2 | El estándar, la referencia |
-| `nave_agresiva` | Frigate | 125 | 1,25 (75) | 30 | 15 | 12 | 3 | Un Corsair mejorado |
+| `nave_normal` | Corsair | 100 | 1,67 (100) | 20 | 15 | 12 | 2 | El estándar, la referencia |
+| `nave_agresiva` | Frigate | 125 | 2,08 (125) | 30 | 15 | 12 | 3 | Un Corsair mejorado |
 | `cruiser` | Cruiser | 200 | 1,0 (60) | 40 | 20 | 13 | 4 | Estándar pesado, entre la Frigate y la Ram |
 | `ariete` | Ram | 250 | 0,75 (45) | 45 | 50 | 13 | 5 | Daño enorme a la estación |
 | `acorazado` | Juggernaut | 500 | 0,5 (30) | 70 | 25 | 14 | 4 | El tanque |
@@ -37,6 +37,7 @@ Recursos en `resources/enemy_data/` (los archivos conservan el nombre de antes; 
 Las naves con mecánica (velocidad en px/s) solo tienen ya el botín nuevo; su vida, velocidad y nombre en inglés los cambian sus tickets (ver [naves-plan.md](naves-plan.md)).
 
 - **Naves base**: 10 naves sin mecánica que se distinguen por sus números, por nichos con escalones (rápidas: Dart, Wasp, Streak y Vanguard; estándar: Corsair, Frigate y Cruiser; pesadas: Ram, Juggernaut y Mothership). Vida en saltos de 25 y velocidad en saltos de 0,25. Solo hay un Dart (antes había cuatro de colores).
+- **Separación en las oleadas**: la separación entre naves de un grupo sale de `speed` (tabla `resources/spawn_spacing.tres`, ver [niveles.md](niveles.md) › "Datos de nivel"). Si una nave pasa a una velocidad que no está en la tabla, el juego usa 0,5 s y avisa: hay que darle su separación en `spawn_spacing.tres` (desde el panel, en la pestaña Enemigos, cuando se haga su ticket).
 - **Mothership**: miniboss, sin aviso de jefe (`is_boss` apagado). Como mucho una por oleada, entre las demás naves, en las oleadas 9 y 10 del nivel 8 y de la 8 a la 10 del nivel 9 (ver [niveles.md](niveles.md)).
 - **Botín**: `reward` ≈ vida / 5 × √(velocidad / 60) × un factor por habilidad (1,2-1,5), redondeado a 5 (el 40 % de lo que daban antes, más o menos). La Divisora y sus tres trozos suman 35 €.
 - **Jefes**: `is_boss` marca a un jefe: su oleada empieza con el `BossAlert` (con su nombre), y al morir el `Spawner` emite `boss_died` (sacude el mapa). Ahora mismo no lo tiene ninguna nave.

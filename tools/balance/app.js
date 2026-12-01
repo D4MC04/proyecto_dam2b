@@ -8,6 +8,7 @@ const BalanceApp = (() => {
 		EnemiesTab,
 		LevelsTab,
 		DialogsTab,
+		SpritesTab,
 	];
 
 	let handle = null;
@@ -15,7 +16,7 @@ const BalanceApp = (() => {
 	const el = {};
 
 	function init() {
-		for (const id of ["open-button", "reload-button", "save-button", "discard-button", "project-name", "status", "tab-bar", "tab-content", "unsupported"]) {
+		for (const id of ["open-button", "reload-button", "save-button", "discard-button", "status", "tab-bar", "tab-content", "unsupported"]) {
 			el[id] = document.getElementById(id);
 		}
 		buildTabs();
@@ -74,6 +75,7 @@ const BalanceApp = (() => {
 
 	function setStatus(text, kind) {
 		el.status.textContent = text;
+		el.status.title = text;
 		el.status.className = kind || "";
 	}
 
@@ -116,7 +118,6 @@ const BalanceApp = (() => {
 					tab.render(document.getElementById(`tab-${tab.id}`));
 				}
 			}
-			el["project-name"].textContent = picked.name;
 			setStatus(`Proyecto cargado: ${picked.name}`, "ok");
 		} catch (e) {
 			console.error(e);
@@ -125,15 +126,18 @@ const BalanceApp = (() => {
 		updateButtons();
 	}
 
+	// Devuelve true si se ha guardado todo.
 	async function save() {
 		const paths = Project.pendingPaths;
 		setStatus("Guardando…");
 		try {
 			const saved = await Project.save();
 			setStatus(`Guardado en ${saved.length} archivo(s): ${saved.join(", ")}`, "ok");
+			return true;
 		} catch (e) {
 			console.error(e);
 			setStatus(`Error al guardar (${paths.join(", ")}): ${e.message || e}`, "error");
+			return false;
 		}
 	}
 
@@ -161,7 +165,7 @@ const BalanceApp = (() => {
 		el["save-button"].textContent = pending > 0 ? `Guardar (${pending})` : "Guardar";
 	}
 
-	return { init };
+	return { init, save, setStatus };
 })();
 
 document.addEventListener("DOMContentLoaded", BalanceApp.init);
