@@ -57,6 +57,10 @@ static func create(entry: StatEntry, index: int, h_margin: int = 3, v_margin: in
 	box.add_child(value)
 	return row
 
+## Cambia el valor de una fila hecha con `create` (el valor es la última etiqueta).
+static func set_value(row: Node, text: String) -> void:
+	(row.get_child(0).get_child(-1) as Label).text = text
+
 static func _make_label(text: String, color: Color, font_size: int) -> Label:
 	var label: Label = Label.new()
 	label.text = text
