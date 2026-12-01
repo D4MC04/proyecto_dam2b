@@ -9,6 +9,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Tesla/ElectricZap.wav" id="snd"]
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Tesla/CharginTurret.wav" id="chg"]
 [ext_resource type="Resource" path="res://resources/amp_effects/tesla.tres" id="amp"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/tesla_level3_transform.tres" id="transform"]
 
 [resource]
 script = ExtResource("1")
@@ -21,6 +22,7 @@ icon = ExtResource("4")
 sprite_frames = ExtResource("5")
 attack_range = ExtResource("2")
 cannon = ExtResource("7")
+upgrade_frames = ExtResource("transform")
 chain = ExtResource("3")
 amp_effect = ExtResource("amp")
 description = "TURRET_TESLA_LEVEL3_DESC"
