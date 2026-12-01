@@ -38,7 +38,7 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 | Aniquilador | Disintegrator | 900 | 60/130/280 por s | 128 | no se usa | Sube de nivel en la mitad de tiempo (`level_time` 0,75) |
 | Amplificador mayor | Amplificador | 800 | no ataca | aura 100 | no se usa | Las torretas de su aura ganan el efecto mayor |
 
-**Nivel 3 (provisional).** De momento cada `<x>_level3.tres` usa los sprites y el ataque del nivel 2 (sin `upgrade_frames`), con nombre "<nivel 2> III" y la misma descripción; cada torreta lo sustituirá por su propio diseño (la Lanza dorada ya lo tiene). Sus números siguen el mismo camino que la mejora 1 → 2 pero con medio paso: cada stat que cambió del nivel 1 al 2 vuelve a cambiar en la misma dirección la mitad (nivel 3 = nivel 2 + (nivel 2 − nivel 1) / 2). Los stats propios van en recursos `<x>_level3` (`collision_shapes/`, `bullet_data/<x>_level3_bullet`, `pulse_data/`, `chain_data/`, `beam_data/`, `focus_beam_data/`, `orbit_data/`). No se repite lo que en el nivel 2 empeoró para compensar una mecánica nueva (cadencia del Cañón de asedio por la salva) ni lo visual (velocidad de bala, `growth`, `fire_frame`, `tint`).
+**Nivel 3 (provisional).** De momento cada `<x>_level3.tres` usa los sprites y el ataque del nivel 2 (sin `upgrade_frames`), con nombre "<nivel 2> III" y la misma descripción; cada torreta lo sustituirá por su propio diseño (la Lanza dorada y la Lámpara de plasma ya lo tienen). Sus números siguen el mismo camino que la mejora 1 → 2 pero con medio paso: cada stat que cambió del nivel 1 al 2 vuelve a cambiar en la misma dirección la mitad (nivel 3 = nivel 2 + (nivel 2 − nivel 1) / 2). Los stats propios van en recursos `<x>_level3` (`collision_shapes/`, `bullet_data/<x>_level3_bullet`, `pulse_data/`, `chain_data/`, `beam_data/`, `focus_beam_data/`, `orbit_data/`). No se repite lo que en el nivel 2 empeoró para compensar una mecánica nueva (cadencia del Cañón de asedio por la salva) ni lo visual (velocidad de bala, `growth`, `fire_frame`, `tint`).
 
 | Nivel 3 | Coste | Cambios respecto al nivel 2 |
 |---|---|---|
@@ -46,7 +46,7 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 | Minigun pesada III | 800 | Daño 14 → 17, alcance 96 → 104, cadencia 0,3 → 0,25 (mínima 0,04 → 0,035), 105 disparos hasta sobrecalentarse, parada 1,5 s, tubos 0,275 s |
 | Cañón de asedio III | 800 | Daño 50 → 60, alcance 80 → 90 (área y velocidad de bala igual que el nivel 2) |
 | Cryo ventisca III | 1000 | Daño 12 → 15, alcance 96 → 112 (`wave_scale` 1,75), frena al 25 % durante 5 s |
-| Tormenta III | 1400 | Daño 50 → 60, 8 objetivos, saltos de 88 px, alcance 120 → 125 |
+| Lámpara de plasma (diseño propio) | 1400 | Daño 50 → 60, 7 objetivos (8 por la fórmula, se deja en 7), saltos de 88 px, alcance 120 → 125. Sin mecánica nueva (excepción pedida). Sprites propios en `tesla_level3/` (ver [art.md](art.md)) |
 | Cinturón III | 1400 | Cadencia 1,0 → 0,7 s, daño 85 → 103, área 28, hasta 6 cargas, 120°/s |
 | Rail Gauss III | 2000 | Daño 800 → 975, cadencia 4,5 → 4,25 s, haz de 1000 px y `half_width` 18, alcance 176 → 184 |
 | Aniquilador III | 1800 | 73/160/350 por s, `level_time` 0,375, alcance 128 → 136 |
