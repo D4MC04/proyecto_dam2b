@@ -44,4 +44,4 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos veces, pasa a Reglas.
 
-- (vacío)
+- Avisos con objeto propio y animado antes que una caja de texto, y compactos: en el aviso de logro eligió la medalla colgante y la pidió más pequeña (de 237 a 132 px de ancho) y de uno en uno, nunca dos a la vez.
