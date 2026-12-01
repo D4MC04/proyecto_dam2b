@@ -5,6 +5,8 @@ extends Node2D
 signal amplification_changed
 ## Se ha apagado por un EMP o ha vuelto; si es un Amplificador, Grid recalcula las auras.
 signal power_changed
+## Han cambiado sus bajas o su daño hecho (ver register_damage).
+signal combat_stats_changed
 
 @export var data: TurretData
 @export var bullet_scene: PackedScene
@@ -697,6 +699,7 @@ func register_damage(amount: float, killed: bool) -> void:
 	damage_dealt += amount
 	if killed:
 		kills += 1
+	combat_stats_changed.emit()
 
 ## Dinero que devuelve vender la torreta: la mitad de lo invertido, redondeada hacia abajo.
 func get_sell_value() -> int:
