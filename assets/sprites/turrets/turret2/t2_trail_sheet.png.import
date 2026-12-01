@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://y8js3vgnow7l"
-path="res://.godot/imported/t2_impact_5.png-042f682e73b5860599a7433998e68b61.ctex"
+uid="uid://bypa2nlwkl8gp"
+path="res://.godot/imported/t2_trail_sheet.png-742e409cba159be567dbaa37744bd2b4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/turrets/turret2_fusion/t2_impact_5.png"
-dest_files=["res://.godot/imported/t2_impact_5.png-042f682e73b5860599a7433998e68b61.ctex"]
+source_file="res://assets/sprites/turrets/turret2/t2_trail_sheet.png"
+dest_files=["res://.godot/imported/t2_trail_sheet.png-742e409cba159be567dbaa37744bd2b4.ctex"]
 
 [params]
 

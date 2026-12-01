@@ -16,6 +16,8 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Luz arriba a la izquierda: tono claro arriba y a la izquierda, sombra abajo y a la derecha (biseles, cantos, esferas).
 - Lo que emite luz (núcleos, motores, luces de aviso) usa los tonos claros del acento.
 - Torretas y naves se dibujan mirando hacia arriba.
+- La silueta de la base de las torretas (la placa octogonal) se respeta en todos los niveles: no se rellenan las esquinas ni se cuadra con placas o marcos, y el cañón no se sale de ella. Ejemplo: en el nivel 3 del Cañón pesado se quitó un marco cuadrado.
+- Cada nivel de una torreta cambia el diseño (otra idea o pieza principal), no solo el tamaño: un nivel que es el anterior más gordo no se distingue. Ejemplo: Cañón pesado, nivel 2 con el cohete en una ventana y depósitos; nivel 3 con el cohete a la vista sobre raíles, depósitos esféricos y rebufo al disparar.
 
 ### Legibilidad
 - Se tiene que leer a ×1 sobre el fondo real del juego, no solo ampliado: la silueta y el color de acento bastan para saber qué es y distinguirlo de lo que tiene al lado.
@@ -44,4 +46,4 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos veces, pasa a Reglas.
 
-- (vacío)
+- Pocos detalles en los laterales: los lados recargados cansan aunque cada detalle tenga sentido. Ejemplo: en el nivel 3 del Cañón pesado se quitaron las franjas de aviso de la base que asomaban junto a los depósitos y los raíles pasaron de 8 luces a 3.

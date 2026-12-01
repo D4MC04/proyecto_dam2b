@@ -1,6 +1,6 @@
 [gd_resource type="SpriteFrames" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/turrets/turret2_fusion/t2_transform_sheet.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://uoq5uscf6a3c" path="res://assets/sprites/turrets/turret2_fusion/t2_transform_sheet.png" id="1"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_0"]
 atlas = ExtResource("1")
@@ -222,22 +222,6 @@ region = Rect2(3392, 0, 64, 64)
 atlas = ExtResource("1")
 region = Rect2(3456, 0, 64, 64)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_55"]
-atlas = ExtResource("1")
-region = Rect2(3520, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_56"]
-atlas = ExtResource("1")
-region = Rect2(3584, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_57"]
-atlas = ExtResource("1")
-region = Rect2(3648, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_58"]
-atlas = ExtResource("1")
-region = Rect2(3712, 0, 64, 64)
-
 [resource]
 animations = [{
 "frames": [{
@@ -405,18 +389,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_54")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_55")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_56")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_57")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_58")
 }],
 "loop": false,
 "name": &"default",
