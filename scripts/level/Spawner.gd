@@ -95,6 +95,10 @@ func has_waves_left() -> bool:
 func get_wave_index() -> int:
 	return _wave_index
 
+## Multiplicador de vida de la última oleada lanzada; 1 si aún no ha empezado ninguna.
+func get_health_multiplier() -> float:
+	return waves[_wave_index].health_multiplier if _wave_index >= 0 else 1.0
+
 ## La oleada actual aún tiene entradas pendientes.
 func is_spawning() -> bool:
 	return _spawning
