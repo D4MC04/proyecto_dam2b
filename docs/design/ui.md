@@ -104,6 +104,7 @@ Estructura (`Content`, `VBoxContainer` con 4 px de separación):
 
 - Clic derecho en un `TurretButton` (aunque no se pueda pagar y con el juego en pausa): enseña su ficha sin seleccionarla.
 - Clic izquierdo: la selecciona (si se puede pagar) y enseña su ficha. Con una pantalla abierta (selección bloqueada) solo enseña la ficha, sin seleccionar ni soltar; la torreta ya seleccionada se conserva.
+- Solo hay una torreta seleccionada a la vez: pulsar un botón suelta la colocada, y seleccionar una colocada en el mapa suelta la de la tienda (botón apagado y sin vista previa; en el tutorial, solo si el paso permite soltar).
 - Clic izquierdo o derecho en una `EnemyCell` de la pestaña Oleadas (también en pausa): enseña la ficha del enemigo sin tocar la selección de torreta.
 - Deseleccionar (clic derecho en el mapa o quedarse sin dinero) no cambia la ficha.
 - `TurretButton.inspect_requested` → `Sidebar.inspect_requested` (o `EnemyCell.inspect_requested` → `WaveBlock.inspect_requested` → `Sidebar.inspect_requested`) → `LevelUI` escribe `LevelState.inspected` → `LevelState.inspected_changed` → `InfoPanel.show_inspected`. Nadie más guarda qué está inspeccionado.
@@ -241,7 +242,7 @@ La primera vez que se juega un sector con algún poder desbloqueado (en la progr
 |---|---|---|---|
 | `IN_PROGRESS` | EN CURSO | `#40e0f0` | Hay una oleada lanzada con enemigos por salir o vivos |
 | `READY` | LISTA | `#ecb23c` | No hay oleada en curso y se puede lanzar la siguiente (también antes de la primera) |
-| `COMPLETE` | COMPLETA | `#7fa6b8` | No quedan oleadas por lanzar y la última está limpia |
+| `COMPLETE` | LIMPIA | `#7fa6b8` | No quedan oleadas por lanzar y la última está limpia |
 
 **Quién decide:** `LevelUI._refresh_wave_controls()` calcula el estado y el número a partir del `Spawner` (`is_clear()`, `has_waves_left()`, `get_wave_index()`) y llama a `Sidebar.set_wave_status(status, wave_number, total)`; la barra solo lo enseña. Se llama al conectar el `Spawner`, en `wave_started` y en `wave_cleared`.
 
@@ -337,7 +338,7 @@ No dibuja nada propio en `_draw`. Miden 204x36 (texto a 24) con 9 px de separaci
 
 `scenes/level_ui/PauseMenu.tscn`, escena heredada de `OverlayScreen.tscn` con el script `scripts/level_ui/PauseScreen.gd` (clase `PauseScreen`). Título "PAUSA" y opciones "Continuar" (`RESUME`), "Opciones" (`SETTINGS`, ver abajo), "Reiniciar" (`RESTART`) y "Rendirse" (`QUIT`, clave `BTN_SURRENDER`; lleva a la oficina). Aparece al instante, sin animación de entrada.
 
-- **Cursor:** el título es "PAUSA" en cian y a su derecha hay un `Label` "_" (creado en `_add_cursor`, en un `HBoxContainer` con el título) que parpadea cada 0,5 s con la opacidad, así el panel no cambia de tamaño. Se enciende cada vez que se abre la pausa.
+- **Cursor:** el título es "PAUSA" en cian y a su derecha hay un `Label` "_" (creado en `_add_cursor`, en un `HBoxContainer` con el título) que parpadea cada 0,5 s con la opacidad, así el panel no cambia de tamaño. A la izquierda del título hay un hueco invisible ("_" con opacidad 0) del mismo ancho, así "PAUSA" queda centrada también con el cursor apagado (en español e inglés). Se enciende cada vez que se abre la pausa.
 - **Plegado:** `FoldButton` (12x12, icono `assets/ui/fold.png`, sin tooltip ni foco) arriba a la derecha dentro del marco, debajo de la regla. Es un botón de icono sin caja (todos sus estilos son `StyleBoxEmpty`): el icono se ve al 60 % y a plena luz con el ratón encima. Al pulsarlo se ocultan `Background` y `Frame` y se enseña `FoldedTag`, un `OverlayFrame` pequeño (ver `OverlayFrame`) con "PAUSA" a 16 px en cian, a 3 px de la esquina superior izquierda del área de juego. Plegada no hay oscurecido y el mapa se ve limpio; el juego sigue en pausa. Clic izquierdo en la etiqueta: se despliega. Escape, plegada o no, quita la pausa (lo gestiona `LevelUI`). Al volver a pausar, `_on_shown` la despliega siempre.
 - Plegar y desplegar es solo cosa de `PauseScreen`: `LevelUI` sigue en `PAUSED`.
 - **Oscurecido:** negro al 60 % (`dim_opacity` 0,6, el mismo que el foco del tutorial) sobre **toda la pantalla**, barras incluidas: `PauseScreen._ready` pone su `Background` en `top_level` y a pantalla completa (la pausa vive en `GameArea`) e ignorando el ratón (los controles `top_level` se miran antes al buscar dónde cae el ratón y si no taparía los botones de la pausa), y `PauseMenu` tiene `z_index` 2 para pintarse encima de las barras. Plegada, el oscurecido se quita.
