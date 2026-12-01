@@ -67,6 +67,10 @@ func _try_place(mouse_pos: Vector2) -> void:
 				_deselect_all()
 				return
 			state.inspect_placed(grid.turrets[cell])
+			# Solo una seleccionada a la vez: se suelta la de la tienda.
+			if _tutorial_allows(TutorialHints.Action.RELEASE_TURRET):
+				state.selected_turret = null
+				_hide_preview()
 		return
 
 	# Clic donde no se puede construir (el espacio, o cualquier sitio sin torreta de la tienda elegida):
