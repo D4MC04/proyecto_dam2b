@@ -1,6 +1,6 @@
 # Bajas y daño de la ficha en vivo
 
-Estado: propuesta
+Estado: aceptada
 Prioridad: media
 Modelo recomendado: sonnet
 Esfuerzo recomendado: low

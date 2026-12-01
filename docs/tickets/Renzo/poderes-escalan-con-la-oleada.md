@@ -1,6 +1,6 @@
 # El Meteorito y el Ataque orbital hacen más daño en las oleadas con más vida
 
-Estado: propuesta
+Estado: aceptada
 Prioridad: media
 Modelo recomendado: sonnet
 Esfuerzo recomendado: medium
