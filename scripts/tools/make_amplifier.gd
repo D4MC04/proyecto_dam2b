@@ -9,7 +9,7 @@ extends SceneTree
 ## emisor, en bucle: el cristal late y los segmentos del resonador se encienden por turnos, como un faro)
 ## y amplifier_full_up.png (icono con base y emisor).
 ##
-## La base es la misma plantilla que la del Cañón doble y la Minigun (octógono de 32 px con hueco
+## La base es la misma plantilla que la del Cañón de plasma y la Minigun (octógono de 32 px con hueco
 ## central), con las luces en ámbar. El emisor no gira: aro de metal con abrazaderas y luces, disco
 ## resonador de ámbar por segmentos y cristal facetado en el centro (como la placa de la Tesla). El
 ## mayor añade un aro discontinuo de ámbar a la base y su emisor es un altavoz con el cono vibrando
@@ -27,7 +27,7 @@ const METAL: PackedColorArray = [Color("#343a4a"), Color("#606a7c"), Color("#96a
 # Acento del Amplificador: ámbar de oscuro a claro y núcleo casi blanco
 const AMBER: PackedColorArray = [Color("#96641e"), Color("#ecb23c"), Color("#ffe082"), Color("#fff8e6")]
 
-# Base: la misma silueta y luz que la del Cañón doble (t1_base.png), con luces en las esquinas.
+# Base: la misma silueta y luz que la del Cañón de plasma (t1_base.png), con luces en las esquinas.
 const BASE: Array[String] = [
 	"................................",
 	"..........OOOOOOOOOOOO..........",

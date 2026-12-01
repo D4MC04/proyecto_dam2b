@@ -5,7 +5,7 @@ class_name AmpEffect
 ## con el Amplificador mayor.
 
 enum Kind {
-	## Cañón doble: alcance × (1 + valor).
+	## Cañón de plasma: alcance × (1 + valor).
 	RANGE,
 	## Cañón pesado: área de explosión × (1 + valor).
 	SPLASH,

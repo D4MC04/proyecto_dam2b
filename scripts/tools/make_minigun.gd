@@ -11,7 +11,7 @@ extends SceneTree
 ## 16x16).
 ##
 ## Base y cañón se dibujan con plantillas de texto, un carácter por píxel, con las mismas medidas
-## que el Cañón doble: base octogonal de 32 px con hueco central y cañón hasta la fila 25.
+## que el Cañón de plasma: base octogonal de 32 px con hueco central y cañón hasta la fila 25.
 ## La Minigun (nivel 1) es casera: cinco tubos finos, chapas remachadas, asa atrás y una lata de
 ## munición soldada a la derecha. La pesada (nivel 2) lleva seis tubos gruesos, carcasa con rotor y
 ## dos cajas laterales de munición, en rojo y con el aro de la base.
@@ -30,7 +30,7 @@ const ORANGE: PackedColorArray = [Color("#a8401a"), Color("#ff7326"), Color("#ff
 # Acento nuevo de la Minigun pesada: rojo, de oscuro a claro, y núcleo casi blanco
 const RED: PackedColorArray = [Color("#961432"), Color("#ff3c5a"), Color("#ffaabe"), Color("#fff0f4")]
 
-# Base: la misma silueta y luz que la del Cañón doble (t1_base.png), con luces en las esquinas.
+# Base: la misma silueta y luz que la del Cañón de plasma (t1_base.png), con luces en las esquinas.
 const BASE: Array[String] = [
 	"................................",
 	"..........OOOOOOOOOOOO..........",

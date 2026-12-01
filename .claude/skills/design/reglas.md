@@ -16,6 +16,8 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Luz arriba a la izquierda: tono claro arriba y a la izquierda, sombra abajo y a la derecha (biseles, cantos, esferas).
 - Lo que emite luz (núcleos, motores, luces de aviso) usa los tonos claros del acento.
 - Torretas y naves se dibujan mirando hacia arriba.
+- Todas las torretas, de cualquier nivel, tienen la misma placa base octogonal: no se le añaden placas, esquinas ni salientes propios. Lo que va encima (cañones, cápsulas, protuberancias) sí puede sobresalir de ella. Ejemplo: la Lanza dorada perdió sus cuatro placas de esquina y volvió al octógono.
+- Los detalles de una pieza simétrica (luces, aros discontinuos y rejillas de la placa, franjas de una carcasa) son simétricos como ella: en la placa, el mismo dibujo en los cuatro cuartos; en un cuerpo, a izquierda y derecha. Solo la luz y la sombra rompen la simetría. Ejemplo: el aro verde de la placa del Cañón doble destacaba más abajo y a la derecha, y ahora sale del cuarto de arriba a la izquierda reflejado.
 
 ### Legibilidad
 - Se tiene que leer a ×1 sobre el fondo real del juego, no solo ampliado: la silueta y el color de acento bastan para saber qué es y distinguirlo de lo que tiene al lado.
@@ -34,6 +36,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Las animaciones en bucle cierran: el último frame enlaza con el primero sin salto.
 - Las de acción (disparo, carga, generar) acaban antes de que empiece la siguiente y en el mismo frame que el reposo (`default`).
 - Los cambios de forma son coherentes: cada pieza se mueve y se convierte en otra; nada aparece de la nada ni se disuelve píxel a píxel salvo que sea energía o humo.
+- Al estirar o mover una pieza, sus detalles (franjas, rejillas, bisel) se recalculan con ella en cada frame: al acabar solo puede cambiar el color, nunca dar un salto de forma o de sombra. Ejemplo: las cápsulas del Cañón doble al ensancharse en la mejora.
 - Golpes pequeños (1 px de retroceso, un destello) antes que sacudidas o explosiones grandes, salvo que sea el momento fuerte (morir, el meteorito).
 
 ### Construcción
@@ -44,4 +47,5 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos veces, pasa a Reglas.
 
-- (vacío)
+- Entre bocetos de un nivel 1, prefiere el que es un "hermano menor" de los niveles 2 y 3 (mismo chasis y piezas, menos detalle) frente a formas nuevas (cúpula, proa). Ejemplo: el Cañón de plasma.
+- Rechaza los detalles que forman una cara (una lente con una fila de puntos debajo, dos ranuras a los lados) y los píxeles de sombra o brillo sueltos que no siguen una forma.

@@ -10,7 +10,7 @@ extends SceneTree
 ## en bucle: la bola de plasma que orbita), orbiter_impact_sheet.png (6 frames de 24x24: la bola se abre
 ## en un anillo que se deshace en chispas) y orbiter_full_up.png (icono con el núcleo encendido).
 ##
-## La base es la plantilla del Cañón doble con las luces en violeta. El emisor no gira: aro de metal
+## La base es la plantilla del Cañón de plasma con las luces en violeta. El emisor no gira: aro de metal
 ## con abrazaderas que tienen una luz en la punta y una esfera de contención oscura con un remolino de
 ## plasma y un núcleo claro. El Cinturón añade a la base un aro discontinuo violeta y luces más grandes
 ## en las esquinas; su emisor es una esfera más pequeña sin abrazaderas, rodeada por dos aros de
@@ -35,7 +35,7 @@ const VIOLET: PackedColorArray = [Color("#3c2a8a"), Color("#7a5ae6"), Color("#c0
 const GLASS: Color = Color("#1a1430")
 const WHITE: Color = Color("#ffffff")
 
-# Base: la misma silueta y luz que la del Cañón doble (t1_base.png), con luces en las esquinas.
+# Base: la misma silueta y luz que la del Cañón de plasma (t1_base.png), con luces en las esquinas.
 const BASE: Array[String] = [
 	"................................",
 	"..........OOOOOOOOOOOO..........",
