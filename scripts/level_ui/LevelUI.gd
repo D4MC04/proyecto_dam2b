@@ -74,7 +74,11 @@ var _vignette_pulse: Tween
 # Poderes desbloqueados en este nivel: los únicos que se ven y se pueden usar.
 var _unlocked_powers: Array[Powers.Power] = []
 
+func _exit_tree() -> void:
+	GameState.toast_right_margin = 0.0
+
 func _ready() -> void:
+	GameState.toast_right_margin = sidebar.custom_minimum_size.x
 	_update_fps_label()
 	Settings.changed.connect(_update_fps_label.unbind(1))
 	for screen: OverlayScreen in _screens_by_state.values():

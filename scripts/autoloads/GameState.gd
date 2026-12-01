@@ -21,6 +21,8 @@ signal progress_reset
 
 const MENU_THEME: Theme = preload("res://assets/ui/menu_theme.tres")
 const TOAST_TIME: float = 3.0
+# Hueco del aviso de logro con el borde de arriba y con el de la derecha (o la barra del nivel).
+const TOAST_GAP: float = 12.0
 # Fases de un logro. Los de una sola fase se consiguen directamente en oro.
 const PHASE_NONE: int = 0
 const PHASE_BRONZE: int = 1
@@ -94,6 +96,12 @@ var used_codes: Array[String] = []
 var bonus_money: int = 0
 # Ranura de la partida en curso (1..SLOT_COUNT). 0 = ninguna: mientras tanto no se guarda nada.
 var active_slot: int = 0
+
+## Ancho que ocupa por la derecha la barra del nivel: los avisos salen a su izquierda (0 fuera del nivel).
+var toast_right_margin: float = 0.0:
+	set(value):
+		toast_right_margin = value
+		_place_toasts()
 
 var _toasts: VBoxContainer
 
@@ -499,11 +507,17 @@ func _make_toast_layer() -> void:
 	_toasts.theme = MENU_THEME
 	_toasts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_toasts.position = Vector2(-12, 12)
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place_toasts()
 	layer.add_child(_toasts)
 
-# Aviso pequeño arriba a la derecha con el logro y su fase, en el color de la fase; se desvanece solo.
+func _place_toasts() -> void:
+	_toasts.offset_left = -TOAST_GAP - toast_right_margin
+	_toasts.offset_right = _toasts.offset_left
+	_toasts.offset_top = TOAST_GAP
+
+# Aviso pequeño arriba a la derecha con el logro y su fase, sobre fondo oscuro y con el borde y el
+# texto del color de la fase; se desvanece solo.
 func _show_toast(id: String, phase: int) -> void:
 	var label: Label = Label.new()
 	label.text = tr("ACHIEVEMENT_TOAST") % [tr(ACHIEVEMENTS[id][0]), phase_name(phase)]
@@ -511,6 +525,9 @@ func _show_toast(id: String, phase: int) -> void:
 	label.add_theme_color_override("font_color", PHASE_COLORS[phase])
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 4)
+	label.add_theme_stylebox_override("normal", ClippedBoxStyle.create(TurretButton.BG_COLOR, PHASE_COLORS[phase]))
+	# Cada caja se ajusta a su texto, pegada a la derecha.
+	label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_toasts.add_child(label)
 	# Aviso de interfaz: tiempo real, no sigue el ×2 ni el ×4.
 	var tween: Tween = create_tween().set_ignore_time_scale()
