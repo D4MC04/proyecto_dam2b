@@ -45,7 +45,10 @@ const ACHIEVEMENTS: Dictionary = {
 	"fusions": ["ACH_FUSIONS_NAME", "ACH_FUSIONS_DESC", [1, 5, GOAL_ALL]],
 	"powers": ["ACH_POWERS_NAME", "ACH_POWERS_DESC", [1, 25, 100]],
 	"perfect_waves": ["ACH_PERFECT_WAVES_NAME", "ACH_PERFECT_WAVES_DESC", [10, 30, 90]],
+	"hacker": ["ACH_HACKER_NAME", "ACH_HACKER_DESC", [1]],
 }
+## Logros secretos: hasta conseguirlos, la vitrina tampoco enseña su descripción.
+const SECRET_ACHIEVEMENTS: Array[String] = ["hacker"]
 # Logros de antes de las fases (lista `unlocked` de las ranuras viejas): id viejo -> [id nuevo, fase mínima].
 const LEGACY_ACHIEVEMENTS: Dictionary = {
 	"first_win": ["first_win", PHASE_GOLD],
@@ -85,6 +88,10 @@ var achievement_phases: Dictionary[String, int] = {}
 var level_stars: Dictionary[int, int] = {}
 # Segundos jugados en niveles, en tiempo real.
 var play_time: float = 0.0
+# Códigos del panel de acceso de la oficina ya usados en esta partida (su ventaja no se repite).
+var used_codes: Array[String] = []
+# Dinero extra para el próximo nivel que se empiece (código del panel de acceso).
+var bonus_money: int = 0
 # Ranura de la partida en curso (1..SLOT_COUNT). 0 = ninguna: mientras tanto no se guarda nada.
 var active_slot: int = 0
 
@@ -135,6 +142,10 @@ func load_slot(slot: int) -> void:
 	if stats.has("towers"):
 		stats["turrets"] = stats.get("turrets", 0) + stats["towers"]
 		stats.erase("towers")
+	_load_list(file, "used_codes", used_codes)
+	var bonus: Variant = file.get_value(SECTION, "bonus_money", 0)
+	if typeof(bonus) == TYPE_INT and bonus >= 0:
+		bonus_money = bonus
 	achievement_phases = _read_phases(file)
 	var time: Variant = file.get_value(SECTION, "play_time", 0.0)
 	if typeof(time) == TYPE_FLOAT and time >= 0.0:
@@ -293,6 +304,31 @@ func add_stat(key: String, amount: int = 1) -> void:
 	stats[key] = stats.get(key, 0) + amount
 	_check_achievements()
 
+## Anota un código del panel de acceso y guarda. Devuelve false si ya se había usado en esta partida.
+func use_code(code: String) -> bool:
+	if code in used_codes:
+		return false
+	used_codes.append(code)
+	_save()
+	return true
+
+## Da `amount` de dinero extra al empezar el próximo nivel.
+func add_bonus_money(amount: int) -> void:
+	bonus_money += amount
+	_save()
+
+## Dinero extra pendiente para el nivel que empieza; se gasta (vuelve a 0).
+func take_bonus_money() -> int:
+	var amount: int = bonus_money
+	if amount > 0:
+		bonus_money = 0
+		_save()
+	return amount
+
+## Da el logro secreto del panel de acceso (con su aviso, si no se tenía).
+func unlock_hacker() -> void:
+	_unlock("hacker")
+
 ## Suma segundos jugados. No guarda: ver flush().
 func add_play_time(seconds: float) -> void:
 	play_time += seconds
@@ -427,7 +463,7 @@ func _check_achievements() -> void:
 	if _update_phases(true):
 		_save()
 
-# Da el oro de un logro de una fase sin contador (flawless, all_levels).
+# Da el oro de un logro de una fase sin contador (flawless, all_levels, hacker).
 func _unlock(id: String) -> void:
 	if get_phase(id) == PHASE_GOLD:
 		return
@@ -504,6 +540,8 @@ func _set_defaults() -> void:
 	seen_enemies.clear()
 	stats.clear()
 	fused_turrets.clear()
+	used_codes.clear()
+	bonus_money = 0
 	achievement_phases.clear()
 	level_stars.clear()
 	play_time = 0.0
@@ -541,6 +579,8 @@ func _save() -> void:
 	file.set_value(SECTION, "stats", stats)
 	file.set_value(SECTION, "fused_turrets", fused_turrets)
 	file.set_value(SECTION, "achievements", achievement_phases)
+	file.set_value(SECTION, "used_codes", used_codes)
+	file.set_value(SECTION, "bonus_money", bonus_money)
 	file.set_value(SECTION, "play_time", play_time)
 	file.set_value(SECTION, "level_stars", level_stars)
 	file.set_value(SECTION, "saved_at", int(Time.get_unix_time_from_system()))

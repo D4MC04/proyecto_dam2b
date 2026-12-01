@@ -37,6 +37,9 @@
 [ext_resource type="Script" path="res://scripts/main_menu/OfficeTutorial.gd" id="52_office_tutorial"]
 [ext_resource type="Script" path="res://scripts/main_menu/SectorsCloseUp.gd" id="53_sectors_close"]
 [ext_resource type="Script" path="res://scripts/main_menu/StatsCloseUp.gd" id="54_stats_close"]
+[ext_resource type="Script" path="res://scripts/main_menu/AccessCloseUp.gd" id="55_access_close"]
+[ext_resource type="Script" path="res://scripts/main_menu/AccessPanel.gd" id="56_access_panel"]
+[ext_resource type="Script" path="res://scripts/main_menu/DiscoBall.gd" id="57_disco_ball"]
 
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_radar"]
@@ -232,6 +235,15 @@ offset_right = 900.0
 offset_bottom = 417.0
 script = ExtResource("33_scoreboard")
 
+[node name="AccessPanel" type="Control" parent="Office/Views/LeftView"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 456.0
+offset_top = 230.0
+offset_right = 508.0
+offset_bottom = 342.0
+script = ExtResource("56_access_panel")
+
 [node name="CenterView" type="Control" parent="Office/Views"]
 layout_mode = 3
 anchors_preset = 0
@@ -309,6 +321,17 @@ offset_top = 74.0
 offset_right = 735.0
 offset_bottom = 506.0
 script = ExtResource("31_medals")
+
+[node name="DiscoBall" type="Control" parent="Office"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("57_disco_ball")
 
 [node name="TurnEdges" type="Control" parent="."]
 layout_mode = 1
@@ -416,6 +439,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("54_stats_close")
+
+[node name="AccessCloseUp" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("55_access_close")
 
 [node name="OptionsCloseUp" type="Control" parent="."]
 visible = false
@@ -692,6 +725,9 @@ render_target_update_mode = 4
 [connection signal="pressed" from="Office/Views/LeftView/CombatScoreboard" to="." method="_on_combat_scoreboard_pressed"]
 [connection signal="pressed" from="Office/Views/CenterView/OptionsConsole" to="." method="_on_options_console_pressed"]
 [connection signal="back_pressed" from="StatsCloseUp" to="." method="_close_panel"]
+[connection signal="pressed" from="Office/Views/LeftView/AccessPanel" to="." method="_on_access_panel_pressed"]
+[connection signal="back_pressed" from="AccessCloseUp" to="." method="_close_panel"]
+[connection signal="code_accepted" from="AccessCloseUp" to="." method="_on_access_code_accepted"]
 [connection signal="back_pressed" from="Navedex" to="." method="_close_panel"]
 [connection signal="back_pressed" from="OptionsCloseUp" to="." method="_close_panel"]
 [connection signal="pressed" from="QuitConfirm/Center/Panel/Margin/Content/Buttons/QuitButton" to="." method="_on_quit_button_pressed"]

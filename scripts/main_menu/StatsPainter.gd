@@ -104,6 +104,8 @@ func draw(item: CanvasItem) -> void:
 	_draw_bars(item, grow)
 	_draw_ring(item, grow)
 	_draw_back(item)
+	# Número de terminal, tenue en la esquina: es la pista de un código del panel de acceso (AccessCloseUp).
+	OfficePaint.text(item, Vector2i(PAD, BACK_RECT.position.y + 8), "TERM-" + AccessCloseUp.CODE_MONEY, OfficePaint.SCREEN_LINE)
 
 # Barras normalizadas a la más alta. Arriba el título, o el nombre y las construidas de la que está bajo el ratón.
 func _draw_bars(item: CanvasItem, grow: float) -> void:

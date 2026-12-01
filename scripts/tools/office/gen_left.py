@@ -156,8 +156,25 @@ def build_corridor(plane):
 ACCESS = (456, 230, 52, 112)
 
 
+# Pista de un código del panel, rayada en la pared debajo de él: casi del color de la pared, para que
+# solo la vea quien mire de cerca.
+SCRATCH = (462, 354)
+SCRATCH_TEXT = "1337"
+DIGITS = {"1": [".x", "xx", ".x", ".x", ".x"], "3": ["xxx", "..x", ".xx", "..x", "xxx"],
+          "7": ["xxx", "..x", ".x.", ".x.", ".x."]}
+
+
+def build_scratch(cv):
+    x, y = SCRATCH
+    for ch in SCRATCH_TEXT:
+        # Raya clara con su sombra debajo, como grabada a punta de navaja.
+        cv.template(DIGITS[ch], {"x": D1}, x, y + 1)
+        cv.template(DIGITS[ch], {"x": D4}, x, y)
+        x += len(DIGITS[ch][0]) + 1
+
+
 def build_access(cv):
-    """Pantallita y teclado, sin lector de palma."""
+    """Pantallita y teclado, sin lector de palma. Devuelve sus posiciones para el panel de cerca."""
     x, y, w, h = ACCESS
     d, k = chamfer_terms(xs, ys, x, y, x + w, y + h, tl=6, br=6)
     m = d <= 0
@@ -177,9 +194,11 @@ def build_access(cv):
         lit.rect(sx0 + 4, sy0 + 5 + i * 5, ln, 2, G3 if i != 1 else G2)
     lit.save("access_lit.png")
     # Teclado: 3x4 teclas grandes con volumen.
+    keys = []
     for j in range(4):
         for i in range(3):
             kx, ky = x + 7 + i * 13, y + 39 + j * 14
+            keys.append([kx, ky, 12, 12])
             cv.rect(kx, ky, 12, 12, OUT)
             cv.rect(kx + 1, ky + 1, 10, 10, D5)
             cv.rect(kx + 1, ky + 1, 10, 1, D6)
@@ -188,6 +207,7 @@ def build_access(cv):
             cv.rect(kx + 10, ky + 1, 1, 10, D3)
     for i, (col, p) in enumerate((("G2", 1.4), ("C2", 0), ("A2", 0.8))):
         led_housing(cv, x + 9 + i * 13, y + 101, col, p, 6, 2)
+    return {"rect": list(ACCESS), "screen": [sx0, sy0, sx1 - sx0, sy1 - sy0], "keys": keys}
 
 
 # ---------------------------------------------------------------- pantalla de stats
@@ -237,7 +257,8 @@ def main():
     plane = build_frame(cv)
     build_skirting_ends(cv)
     bar = build_bar(cv)
-    build_access(cv)
+    access = build_access(cv)
+    build_scratch(cv)
     screen = build_stats(cv)
     cv.save("left_static.png")
     build_leaves(plane)
@@ -245,7 +266,7 @@ def main():
     meta = {
         "door": {"rect": [DOOR_OUT[0], DOOR_OUT[1], DOOR_OUT[2] - DOOR_OUT[0], FLOOR - DOOR_OUT[1]], "slide": SLIDE, "seam_x": SEAM_X1, "floor": FLOOR,
                  "strips": [[x + 1, y + 1, w - 2, h - 2] for (x, y, w, h) in STRIPS], "bar": bar},
-        "access": list(ACCESS),
+        "access": access,
         "stats": {"rect": list(STATS), "screen": screen},
         "leds": LEDS,
     }

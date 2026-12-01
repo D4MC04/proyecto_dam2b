@@ -58,7 +58,7 @@ func setup(data: LevelData) -> void:
 	map = data.map.instantiate()
 	map.name = "Map"
 	turrets = GameState.available_turrets(data)
-	game_state.money = data.starting_money
+	game_state.money = data.starting_money + GameState.take_bonus_money()
 	add_child(map)
 	move_child(map, 0)
 	_center_map()
