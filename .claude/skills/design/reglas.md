@@ -28,6 +28,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Los huecos se miden a la vista, de letra o dibujo a borde, no de caja a caja: Monogram deja aire dentro de la etiqueta (a 40 px, 8 px sobre las mayúsculas y 5 bajo la línea base), y hay que compensarlo para que los huecos se vean iguales. Ejemplo: la página de desbloqueos de la victoria (ui.md).
 - Alineado a una misma rejilla: lo que va en columna comparte borde o centro; lo que va en una barra usa todo su ancho útil o se alinea a la de al lado (la rejilla de oleadas está alineada con la de torretas).
 - Centrado óptico: un icono o sprite asimétrico se centra por su peso, no por su caja; si hace falta, se recorta a lo que pinta antes de centrarlo.
+- Las cajas de una misma fila miden el mismo alto y llenan el ancho que queda; un `Label` con caja necesita `size_flags_vertical = 3` o se encoge al alto del texto. Ejemplo: el centro de `< ×2 >` en la barra.
 - Nada cambia de tamaño ni de sitio al cambiar el contenido (textos, páginas, valores): se reserva el sitio del caso más grande.
 
 ### Animación
