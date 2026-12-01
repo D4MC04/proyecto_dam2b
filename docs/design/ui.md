@@ -104,6 +104,7 @@ Estructura (`Content`, `VBoxContainer` con 4 px de separación):
 
 - Clic derecho en un `TurretButton` (aunque no se pueda pagar y con el juego en pausa): enseña su ficha sin seleccionarla.
 - Clic izquierdo: la selecciona (si se puede pagar) y enseña su ficha. Con una pantalla abierta (selección bloqueada) solo enseña la ficha, sin seleccionar ni soltar; la torreta ya seleccionada se conserva.
+- Solo hay una torreta seleccionada a la vez: pulsar un botón suelta la colocada, y seleccionar una colocada en el mapa suelta la de la tienda (botón apagado y sin vista previa; en el tutorial, solo si el paso permite soltar).
 - Clic izquierdo o derecho en una `EnemyCell` de la pestaña Oleadas (también en pausa): enseña la ficha del enemigo sin tocar la selección de torreta.
 - Deseleccionar (clic derecho en el mapa o quedarse sin dinero) no cambia la ficha.
 - `TurretButton.inspect_requested` → `Sidebar.inspect_requested` (o `EnemyCell.inspect_requested` → `WaveBlock.inspect_requested` → `Sidebar.inspect_requested`) → `LevelUI` escribe `LevelState.inspected` → `LevelState.inspected_changed` → `InfoPanel.show_inspected`. Nadie más guarda qué está inspeccionado.
