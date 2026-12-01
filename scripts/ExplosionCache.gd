@@ -5,7 +5,8 @@ class_name ExplosionCache
 ## Level las genera todas al cargar (warm_up) para que no haya tirones en plena partida.
 ## La onda acaba justo en el radio: se ve hasta dónde llega el daño.
 
-const DURATION: float = 0.5
+# Corta: que no se vean naves cruzando el fuego sin recibir daño.
+const DURATION: float = 0.32
 const FIRE: Array[Color] = [Color("#a8401a"), Color("#dc461e"), Color("#ff8c32"), Color("#ffe28c"), Color("#fff4e0")]
 const SMOKE: Color = Color("#462c62")
 # Bola de fuego respecto al radio del área
@@ -76,20 +77,20 @@ static func _frame(style: ExplosionStyle, t: float, area: int, size: int, dist: 
 	var data: PackedByteArray = PackedByteArray()
 	data.resize(size * size * 4)
 	var c: Vector2 = Vector2(size / 2.0, size / 2.0)
-	var fade: float = clampf((1.0 - t) / 0.35, 0.0, 1.0)
-	var radius: float = area * CORE_RATIO * (1.0 - pow(1.0 - minf(t / 0.55, 1.0), 2.0)) if t < 0.9 else 0.0
+	var fade: float = clampf((1.0 - t) / 0.45, 0.0, 1.0)
+	var radius: float = area * CORE_RATIO * (1.0 - pow(1.0 - minf(t / 0.3, 1.0), 2.0)) if t < 0.85 else 0.0
 	# Más allá de esto la bola de fuego no llega (lóbulos de +18 % y ruido de +12 %)
 	var reach: float = radius * 1.31
-	var cooled: float = clampf((t - 0.35) / 0.55, 0.0, 1.0)
+	var cooled: float = clampf((t - 0.25) / 0.5, 0.0, 1.0)
 	var flash: float = area * 0.4 * (1.0 - t / 0.12) + area * 0.15 if t < 0.12 else 0.0
-	var wave: float = area * (1.0 - pow(1.0 - minf(t / 0.8, 1.0), 2.0)) if t > 0.04 else -10.0
+	var wave: float = area * (1.0 - pow(1.0 - minf(t / 0.45, 1.0), 2.0)) if t > 0.04 else -10.0
 	var wave_half: float = lerpf(3.0, 1.0, t) * 0.5 + 0.3
 	var wave_color: Color = FIRE[3] if t < 0.5 else FIRE[2]
-	wave_color.a = clampf((1.0 - t) * 1.4, 0.0, 1.0)
+	wave_color.a = clampf((1.0 - t) * 1.6, 0.0, 1.0)
 	var inner: float = -10.0
 	var inner_color: Color = FIRE[4] if t < 0.45 else FIRE[3]
 	if style.inner_wave and t > 0.15 and t < 0.9:
-		inner = area * 0.6 * (1.0 - pow(1.0 - minf((t - 0.15) / 0.6, 1.0), 2.0))
+		inner = area * 0.6 * (1.0 - pow(1.0 - minf((t - 0.15) / 0.4, 1.0), 2.0))
 		inner_color.a = clampf((0.9 - t) * 2.0, 0.0, 1.0)
 	var spin: float = t * 9.0
 	for i: int in size * size:

@@ -10,7 +10,7 @@ extends SceneTree
 ## - Nivel 2 (turret2_fusion/): tubo gordo con hombreras, cuerpo con una ventana grande y el cohete
 ##   (6x12) brillando, barra de carga debajo y dos depósitos de combustible a los lados.
 ## - Nivel 3 (turret2_level3/): el cohete (10x20) a la vista en una cuna entre dos raíles con mordazas,
-##   un travesaño detrás por donde entra el siguiente y dos depósitos en cápsula; rebufo al lanzar.
+##   un travesaño detrás por donde entra el siguiente y dos depósitos en cápsula.
 ##
 ## Por nivel escribe: t2_base.png, t2_cannon_sheet.png (un frame por estado distinto del disparo),
 ## t2_full_up.png (icono), t2_bullet_sheet.png (el cohete de la recámara tumbado, con halo),
@@ -101,15 +101,16 @@ const M3_BOTTOM: int = 19
 const MISSILE3_TRAVEL: int = 20
 
 # Bases (plantillas de texto): la del nivel 2 lleva franjas de aviso en las vainas; la del 1 y la del 3, vainas lisas.
+# Las esquinas son de metal, sin luces: la base no gira y el cañón sí, y las luces solo encajaban mirando arriba.
 const BASE_1: Array[String] = [
 	"................................",
 	".........AAAAAAAAAAAAAA.........",
 	"........ABCBBBBBBBBBBCBA........",
 	".......ABBCCCCDEEDCFFFBBA.......",
 	"....AAAAACCCCCCCCCFFFFFAAAAA....",
-	"....AGGEACCCCCCCCFFFFFFAGGEA....",
-	"....AGEEACCCCCCCFFFFFFFAGEEA....",
-	"...AAEEEACCCAAAAAAAAFFFAEEEAA...",
+	"....ACCFACCCCCCCCFFFFFFACCFA....",
+	"....ACFFACCCCCCCFFFFFFFACFFA....",
+	"...AAFFFACCCAAAAAAAAFFFAFFFAA...",
 	"..ABAAAAACAABBBBBBBBAAFAAAAABA..",
 	".ABBCCCCCAABBBBBBBBBBAAFFFFFBBA.",
 	".ABCCCCCAABBBBBBBBBBBBAAFFFFFBA.",
@@ -126,9 +127,9 @@ const BASE_1: Array[String] = [
 	".ABFFFFFAABBBBBBBBBBBBAABBBBBBA.",
 	".ABBFFFFFAABBBBBBBBBBAABBBBBBBA.",
 	"..ABAAAAAFAABBBBBBBBAABAAAAABA..",
-	"...AAGGEAFFFAAAAAAAABBBAGGEAA...",
-	"....AGEEAFFFFFFFFFBBBBBAGEEA....",
-	"....AEEEAFFFFFFFFBBBBBBAEEEA....",
+	"...AACCFAFFFAAAAAAAABBBACCFAA...",
+	"....ACFFAFFFFFFFFFBBBBBACFFA....",
+	"....AFFFAFFFFFFFFBBBBBBAFFFA....",
 	"....AAAAAFFFFFFFBBBBBBBAAAAA....",
 	".......ABBFFFFDEEDBBBBBBA.......",
 	"........ABCBBBBBBBBBBCBA........",
@@ -142,9 +143,9 @@ const BASE_2: Array[String] = [
 	"........ABCBBBBBBBBBBCBA........",
 	".......ABBCCCCDEEDCFFFBBA.......",
 	"....AAAAACCCCCCCCCFFFFFAAAAA....",
-	"....AGGEACCCCCCCCFFFFFFAGGEA....",
-	"....AGEEACCCCCCCFFFFFFFAGEEA....",
-	"...AAEEEACCCAAAAAAAAFFFAEEEAA...",
+	"....ACCFACCCCCCCCFFFFFFACCFA....",
+	"....ACFFACCCCCCCFFFFFFFACFFA....",
+	"...AAFFFACCCAAAAAAAAFFFAFFFAA...",
 	"..ABAAAAACAABBBBBBBBAAFAAAAABA..",
 	".ACBCCCCCAABBBBBBBBBBAAFFFFFBCA.",
 	".AEEAACCAABBBBBBBBBBBBAAFFEEAAA.",
@@ -161,9 +162,9 @@ const BASE_2: Array[String] = [
 	".AAEEAFFAABBBBBBBBBBBBAABBAEEAA.",
 	".ACBFFFFFAABBBBBBBBBBAABBBBBBCA.",
 	"..ABAAAAAFAABBBBBBBBAABAAAAABA..",
-	"...AAGGEAFFFAAAAAAAABBBAGGEAA...",
-	"....AGEEAFFFFFFFFFBBBBBAGEEA....",
-	"....AEEEAFFFFFFFFBBBBBBAEEEA....",
+	"...AACCFAFFFAAAAAAAABBBACCFAA...",
+	"....ACFFAFFFFFFFFFBBBBBACFFA....",
+	"....AFFFAFFFFFFFFBBBBBBAFFFA....",
 	"....AAAAAFFFFFFFBBBBBBBAAAAA....",
 	".......ABBFFFFDEEDBBBBBBA.......",
 	"........ABCBBBBBBBBBBCBA........",
@@ -177,9 +178,9 @@ const BASE_3: Array[String] = [
 	"........ABCBBBBBBBBBBCBA........",
 	".......ABBCCCCDEEDCFFFBBA.......",
 	"....AAAAACCCCCCCCCFFFFFAAAAA....",
-	"....AGGEACCCCCCCCFFFFFFAGGEA....",
-	"....AGEEACCCCCCCFFFFFFFAGEEA....",
-	"...AAEEEACCCAAAAAAAAFFFAEEEAA...",
+	"....ACCFACCCCCCCCFFFFFFACCFA....",
+	"....ACFFACCCCCCCFFFFFFFACFFA....",
+	"...AAFFFACCCAAAAAAAAFFFAFFFAA...",
 	"..ABAAAAACAABBBBBBBBAAFAAAAABA..",
 	".ACBCCCCCAABBBBBBBBBBAAFFFFFBCA.",
 	".ACFFBCCAABBBBBBBBBBBBAAFFCFFBA.",
@@ -196,9 +197,9 @@ const BASE_3: Array[String] = [
 	".ACFFBFFAABBBBBBBBBBBBAABBCFFBA.",
 	".ACBFFFFFAABBBBBBBBBBAABBBBBBCA.",
 	"..ABAAAAAFAABBBBBBBBAABAAAAABA..",
-	"...AAGGEAFFFAAAAAAAABBBAGGEAA...",
-	"....AGEEAFFFFFFFFFBBBBBAGEEA....",
-	"....AEEEAFFFFFFFFBBBBBBAEEEA....",
+	"...AACCFAFFFAAAAAAAABBBACCFAA...",
+	"....ACFFAFFFFFFFFFBBBBBACFFA....",
+	"....AFFFAFFFFFFFFBBBBBBAFFFA....",
 	"....AAAAAFFFFFFFBBBBBBBAAAAA....",
 	".......ABBFFFFDEEDBBBBBBA.......",
 	"........ABCBBBBBBBBBBCBA........",
@@ -335,7 +336,7 @@ func _rest(level: int) -> Array:
 			return [0, 0, true, 0]
 		1:
 			return [0, 0, 1.0, 1.0, 0, 0]
-	return [0, 0, 1.0, 1.0, 0, 0, -1.0]
+	return [0, 0, 1.0, 1.0, 0, 0]
 
 
 func _cannon(level: int, state: Array) -> Image:
@@ -344,7 +345,7 @@ func _cannon(level: int, state: Array) -> Image:
 			return _cannon_1(state[0], state[1], state[2], state[3])
 		1:
 			return _cannon_2(state[0], state[1], state[2], state[3], state[4], state[5])
-	return _cannon_3(state[0], state[1], state[2], state[3], state[4], state[5], state[6])
+	return _cannon_3(state[0], state[1], state[2], state[3], state[4], state[5])
 
 
 # Nivel 1: retroceso, bajada del cohete (0 = dentro), cerrojo cerrado y destello de la boca (0, 1 o 2).
@@ -451,9 +452,8 @@ func _capsule(image: Image, x0: int, glow: float) -> void:
 		_rect(image, x0 + 2, y, x0 + 3, y, key)
 
 
-# Nivel 3: retroceso, subida del cohete (-1 = no hay), mordazas (1 = cerradas), combustible, destello,
-# luces y rebufo (0 a 1 mientras dura, -1 = nada).
-func _cannon_3(recoil: int, rise: int, clamp_closed: float, glow: float, flash: int, pulse: int, blast: float) -> Image:
+# Nivel 3: retroceso, subida del cohete (-1 = no hay), mordazas (1 = cerradas), combustible, destello y luces.
+func _cannon_3(recoil: int, rise: int, clamp_closed: float, glow: float, flash: int, pulse: int) -> Image:
 	var image: Image = Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	var r: int = recoil
 	_capsule(image, 1, glow)
@@ -488,24 +488,6 @@ func _cannon_3(recoil: int, rise: int, clamp_closed: float, glow: float, flash: 
 	if flash > 0:
 		_rect(image, 9, 1 + r, 10, 2 + r, "Y" if flash == 1 else "H")
 		_rect(image, 21, 1 + r, 22, 2 + r, "Y" if flash == 1 else "H")
-	# Rebufo por detrás al lanzar: fuego y luego humo
-	if blast >= 0.0 and blast < 1.0:
-		var colors: Array[String] = []
-		if blast < 0.4:
-			colors = ["V", "Y", "H", "E"]
-		elif blast < 0.7:
-			colors = ["Y", "H", "E", "D"]
-		var radius: float = 3.0 + blast * 6.0
-		for y: int in range(25, 32):
-			for x: int in range(10, 22):
-				var d: float = Vector2(x + 0.5 - 16.0, (y - 24) * 1.3).length()
-				if d <= radius and ((x * 7 + y * 3) % 5 != 0 or blast < 0.3):
-					if colors.is_empty():
-						var smoke: Color = SMOKE_COLOR
-						smoke.a = 0.59 * (1.0 - blast)
-						_px(image, x, y, smoke)
-					else:
-						_px(image, x, y, colors[mini(3, int(d / radius * 4.0))])
 	return image
 
 
@@ -533,8 +515,7 @@ func _states(level: int, cadence: int) -> Array:
 				var glow: float = lerpf(1.0, 0.2, minf(t / 15.0, 1.0)) if t < 30 else 0.2 + 0.8 * _smooth(progress)
 				var flash: int = 1 if t < 5 else (2 if t < 10 else 0)
 				var pulse: int = 1 if t < 10 else (2 if t < 22 else 0)
-				var blast: float = t / 40.0 if t < 40 else -1.0
-				states.append([maxi(0, 2 - t / 8), rise, progress if t >= 30 else 0.0, glow, flash, pulse, blast])
+				states.append([maxi(0, 2 - t / 8), rise, progress if t >= 30 else 0.0, glow, flash, pulse])
 	return states
 
 
