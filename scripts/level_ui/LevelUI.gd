@@ -16,7 +16,7 @@ const SLOW_MOTION_HOLD_TIME: float = 0.2
 # Respiro de la victoria, en segundos de tiempo real: el juego sigue a velocidad normal (se ve
 # explotar al último enemigo) antes de pausarse y enseñar la pantalla.
 const VICTORY_BREATH_TIME: float = 0.6
-# Valores de Engine.time_scale que recorre el botón de velocidad (×1 → ×2 → ×4 → ×1).
+# Valores de Engine.time_scale que recorre la fila de velocidad (×1, ×2, ×4).
 const NORMAL_SPEED: float = 1.0
 const FAST_SPEED: float = 2.0
 const FASTEST_SPEED: float = 4.0
@@ -67,7 +67,7 @@ var _spawner: Spawner
 var _powers: Powers
 # Secuencia en curso antes de enseñar la pantalla (cámara lenta de LOST o respiro de WON); null si no hay.
 var _screen_delay: Tween
-# Velocidad elegida con el botón (×1, ×2 o ×4); vuelve a ×1 al perder, ganar, reiniciar o salir.
+# Velocidad elegida en la barra (×1, ×2 o ×4); vuelve a ×1 al perder, ganar, reiniciar o salir.
 var _speed: float = NORMAL_SPEED
 # Latido de la viñeta; null si está apagada.
 var _vignette_pulse: Tween
@@ -298,7 +298,7 @@ func _on_auto_waves_toggled(enabled: bool) -> void:
 	if is_instance_valid(_spawner):
 		_spawner.auto_waves = enabled
 
-# El botón de velocidad solo cambia la velocidad jugando; set_state sigue siendo quien escribe Engine.time_scale.
+# La fila de velocidad solo cambia la velocidad jugando; set_state sigue siendo quien escribe Engine.time_scale.
 func _on_speed_change_requested(speed: float) -> void:
 	_set_speed(speed)
 	if _ui_state == UiState.PLAYING:
@@ -406,8 +406,11 @@ func _handle_shortcut(event: InputEvent) -> bool:
 		sidebar.press_next_wave()
 	elif event.is_action_pressed("toggle_auto"):
 		sidebar.auto_wave_button.button_pressed = not sidebar.auto_wave_button.button_pressed
-	elif event.is_action_pressed("toggle_speed"):
-		sidebar.press_speed()
+	# Coincidencia exacta: sin ella, Mayús+F contaría también como F.
+	elif event.is_action_pressed("speed_up", false, true):
+		sidebar.step_speed(1)
+	elif event.is_action_pressed("speed_down", false, true):
+		sidebar.step_speed(-1)
 	elif event.is_action_pressed("power_meteor"):
 		_use_power(Powers.Power.METEOR)
 	elif event.is_action_pressed("power_freeze"):
