@@ -47,8 +47,9 @@
 - Juntar en un solo comando de Bash (con `&&` o `;`) lo que no necesite ver el resultado anterior para decidir. Las llamadas independientes, en paralelo en el mismo mensaje.
 - No releer archivos ya leídos ni comprobar lo que una herramienta ya confirmó.
 
-## Sprites
+## Sprites y visuales
 - Pixel art 16x16. Seguir docs/design/art.md y el estilo de los sprites existentes en assets/.
+- Cualquier cambio o asset visual (sprites, animaciones, efectos, UI, visuales hechos en código) sigue la skill `design` (`.claude/skills/design/SKILL.md` y sus reglas en `reglas.md`): decide si van bocetos o cambio directo y afina las reglas con cada corrección.
 
 ## Antes de dar algo por terminado
 - Comprobar con el agente `probador` que el proyecto carga sin errores en headless. Busca Godot en la variable de entorno `GODOT`, que cada uno pone en su `.claude/settings.local.json` (ver docs/CLAUDE-CODE.md).

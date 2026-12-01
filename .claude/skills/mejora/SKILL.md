@@ -11,6 +11,8 @@ Diseña una mejora de torreta: $ARGUMENTS.
 El nivel 2 se hizo por primera vez con el Cañón de asedio (tickets `asedio-martillo` y `asedio-transformacion`): es el ejemplo a seguir en los dos niveles.
 
 ## Reglas del diseño
+Se cumplen también las reglas generales de `.claude/skills/design/reglas.md`, y lo que se aprenda aquí que valga para más que torretas se apunta allí (ver `.claude/skills/design/SKILL.md` › "Afinar las reglas").
+
 - **El nivel 1 no cambia.** Es la referencia de todo.
 - **El nivel 2 tiene que ser claramente un nivel 2:** silueta nueva, no la misma recoloreada. Más agresiva y más brusca que el nivel 1.
 - **Diseño estético:** solo cambia el aspecto (silueta, bala o efecto, recarga visible). El ataque y los números se quedan igual.

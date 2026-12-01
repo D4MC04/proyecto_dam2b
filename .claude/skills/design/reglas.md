@@ -1,0 +1,47 @@
+# Reglas de diseño visual
+
+Las cumple todo lo visual del juego (assets y visuales hechos en código). Se van afinando solas: ver el apartado 6 de `SKILL.md`. Medidas, paletas y nombres de lo que ya existe: `docs/design/art.md`; medidas de la UI: `docs/design/ui.md`.
+
+## Reglas
+
+### Píxel
+- Todo en píxeles enteros: posiciones, tamaños, escalas (×1, ×2, ×3...) y pasos de animación se redondean. Nada de escalas como 1,5 ni sprites a medio píxel. Ejemplo: las posiciones animadas del menú se redondean en cada paso.
+- Sin suavizado: texturas con filtro *nearest*, sin antialiasing en `_draw`, diagonales como escaleras de 1 px por fila (como `ClippedBoxStyle`).
+- Monogram solo a 16, 32 o 48 px (a otros tamaños sale borrosa). Ver art.md › "Fuente".
+
+### Estilo
+- Paleta: se usan las rampas de art.md › "Paleta". Un color nuevo solo si es el acento de algo nuevo, y entonces como rampa de 3 o 4 tonos que se documenta en art.md.
+- Cuerpos (torretas, naves, estación, iconos): contorno exterior de 1 px cerrado en el color oscuro de su familia (`#0c0e16`, en enemigos `#0a0810`), sombreado plano por bloques con rampas de 3 o 4 tonos, sin degradados, sin tramado y sin píxeles semitransparentes.
+- Efectos (balas de energía, haces, ondas, impactos): sin contorno oscuro; su borde es el tono más saturado del acento y pueden desvanecerse con transparencia.
+- Luz arriba a la izquierda: tono claro arriba y a la izquierda, sombra abajo y a la derecha (biseles, cantos, esferas).
+- Lo que emite luz (núcleos, motores, luces de aviso) usa los tonos claros del acento.
+- Torretas y naves se dibujan mirando hacia arriba.
+
+### Legibilidad
+- Se tiene que leer a ×1 sobre el fondo real del juego, no solo ampliado: la silueta y el color de acento bastan para saber qué es y distinguirlo de lo que tiene al lado.
+- Pocos detalles y grandes antes que muchos de 1 px que a ×1 son ruido.
+- Lo que el jugador tiene que seguir con la vista (balas, ataques, avisos) lleva halo o estela del acento y una velocidad que deje seguirlo.
+- Coherencia de tamaños: lo mismo se ve igual de grande en todas partes (la bala que se carga es la que vuela; los iconos de una misma fila miden lo mismo a la vista).
+
+### Composición y márgenes
+- Márgenes uniformes: el mismo hueco a los cuatro lados de un contenido salvo motivo claro, y el mismo hueco entre elementos iguales de una fila o columna. Ejemplo: filas de la ficha con 3 px a cada lado, rejillas de 2 columnas con 4 px de separación.
+- Los huecos se miden a la vista, de letra o dibujo a borde, no de caja a caja: Monogram deja aire dentro de la etiqueta (a 40 px, 8 px sobre las mayúsculas y 5 bajo la línea base), y hay que compensarlo para que los huecos se vean iguales. Ejemplo: la página de desbloqueos de la victoria (ui.md).
+- Alineado a una misma rejilla: lo que va en columna comparte borde o centro; lo que va en una barra usa todo su ancho útil o se alinea a la de al lado (la rejilla de oleadas está alineada con la de torretas).
+- Centrado óptico: un icono o sprite asimétrico se centra por su peso, no por su caja; si hace falta, se recorta a lo que pinta antes de centrarlo.
+- Nada cambia de tamaño ni de sitio al cambiar el contenido (textos, páginas, valores): se reserva el sitio del caso más grande.
+
+### Animación
+- Las animaciones en bucle cierran: el último frame enlaza con el primero sin salto.
+- Las de acción (disparo, carga, generar) acaban antes de que empiece la siguiente y en el mismo frame que el reposo (`default`).
+- Los cambios de forma son coherentes: cada pieza se mueve y se convierte en otra; nada aparece de la nada ni se disuelve píxel a píxel salvo que sea energía o humo.
+- Golpes pequeños (1 px de retroceso, un destello) antes que sacudidas o explosiones grandes, salvo que sea el momento fuerte (morir, el meteorito).
+
+### Construcción
+- Los sprites salen de un generador en `scripts/tools/` (plantilla de texto de un carácter por píxel, a veces de la mitad izquierda reflejada, o figuras calculadas), no se pintan a mano ni se editan sueltos: así se pueden rehacer y retocar. Los `.gd` se lanzan con `godot --headless --path . -s scripts/tools/<x>.gd`.
+- Cajas, marcos y paneles de UI se pintan en código con los estilos que ya hay (`ClippedBoxStyle`, `OverlayFrame`, `TabletFrameStyle`), no como PNG nuevos.
+
+## Preferencias vistas
+
+Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos veces, pasa a Reglas.
+
+- (vacío)

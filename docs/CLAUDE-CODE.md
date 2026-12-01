@@ -88,6 +88,8 @@ Es cuánto piensa el modelo antes de responder (se elige junto al modelo; ningú
 ## Crear comandos
 Cada comando es un archivo `.claude/skills/nombre/SKILL.md` con instrucciones. Pídeselo a Claude ("crea un comando `/x` que haga...") o copia uno de los que hay.
 
+La skill `design` no hace falta lanzarla: Claude la sigue solo en cualquier cambio visual. Los ajustes (mover, márgenes, ensanchar) van directos; los diseños (algo nuevo o un rediseño) empiezan con una pregunta (cuántos bocetos, cómo verlos: imagen, GIF o mini-escena en el juego, y cuánto alejarse del estilo) y bocetos para elegir antes de tocar el juego. Sus reglas (`.claude/skills/design/reglas.md`) se amplían solas cada vez que corriges algo visual o eliges un boceto.
+
 ## Panel de balanceo
 - Abre `tools/balance/index.html` con doble clic en Chrome o Edge (sin servidor ni instalar nada), pulsa **Abrir proyecto** y elige la carpeta del juego.
 - Enseña los stats de torretas y naves en tablas: se ordenan pulsando la cabecera, las celdas blancas se editan y las cian se calculan solas. Pasa el ratón por cabeceras y celdas para ver de dónde sale cada dato y las fórmulas.
