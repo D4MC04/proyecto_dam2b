@@ -16,6 +16,7 @@ const COOLDOWNS: Dictionary[Power, float] = {
 	Power.ORBITAL: 75.0,
 }
 const METEOR_RADIUS: float = 40.0
+# Daño base: se multiplica por la vida de la oleada (ver _wave_damage).
 const METEOR_DAMAGE: float = 150.0
 # Caída del meteorito: sale de este desplazamiento respecto al punto y tarda METEOR_FALL_TIME.
 const METEOR_FALL_OFFSET: Vector2 = Vector2(-90, -150)
@@ -40,7 +41,7 @@ const FREEZE_FLAKE_FALL: float = 140.0
 # Ataque orbital: el rayo cae en el borde izquierdo (ORBITAL_FALL_TIME), barre la fila elegida hasta el
 # borde derecho durante ORBITAL_TIME y se va hacia arriba en ORBITAL_EXIT_TIME.
 const ORBITAL_TIME: float = 2.0
-# Golpe fijo que recibe una vez cada enemigo que toca el rayo.
+# Golpe que recibe una vez cada enemigo que toca el rayo (daño base, como METEOR_DAMAGE).
 const ORBITAL_DAMAGE: float = 150.0
 const ORBITAL_HALF_WIDTH: float = 6.0
 const ORBITAL_HALF_HEIGHT: float = 16.0
@@ -135,7 +136,7 @@ func _process(delta: float) -> void:
 				var reach: float = enemy.effect_scale() * Enemy.EFFECT_SIZE / 2.0
 				if enemy.hp > 0 and enemy not in _orbital_hit and offset.x <= ORBITAL_HALF_WIDTH + reach and offset.y <= ORBITAL_HALF_HEIGHT + reach:
 					_orbital_hit.append(enemy)
-					enemy.take_damage(ORBITAL_DAMAGE)
+					enemy.take_damage(_wave_damage(ORBITAL_DAMAGE))
 			_burn_row(beam, delta)
 			if _orbital_elapsed >= ORBITAL_SWEEP_END:
 				Effect.spawn(self, ORBITAL_FLASH_FRAMES, beam)
@@ -261,7 +262,11 @@ func _explode(target: Vector2) -> void:
 	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		# hp > 0: los que ya han muerto este frame siguen en el grupo hasta liberarse.
 		if enemy.hp > 0 and enemy.global_position.distance_to(target) <= METEOR_RADIUS:
-			enemy.take_damage(METEOR_DAMAGE)
+			enemy.take_damage(_wave_damage(METEOR_DAMAGE))
+
+# El daño sube igual que la vida de las naves de la oleada en curso (o de la última que salió).
+func _wave_damage(base_damage: float) -> float:
+	return base_damage * (get_parent() as Level).spawner.get_health_multiplier()
 
 func _freeze() -> void:
 	_cooldown_left[Power.FREEZE] = COOLDOWNS[Power.FREEZE]
