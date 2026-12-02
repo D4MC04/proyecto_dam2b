@@ -84,11 +84,11 @@ TURRET_MINIGUN_FUSION_DESC,"Más daño y alcance, dispara aún más rápido y ag
 TURRET_MINIGUN_LEVEL3_NAME,Minigun pesada III,Heavy Minigun III
 TURRET_MINIGUN_LEVEL3_DESC,"Más daño y alcance, dispara aún más rápido y aguanta más antes de sobrecalentarse.","More damage and range, fires even faster and lasts longer before overheating."
 TURRET_ORBITER_NAME,Orbitador,Orbiter
-TURRET_ORBITER_DESC,Genera cargas de plasma que giran a su alrededor y explotan al chocar. No llega a lo que pasa pegado a ella.,Creates plasma charges that orbit around it and explode on impact. Can't reach what passes right next to it.
+TURRET_ORBITER_DESC,Genera cargas de plasma que giran a su alrededor y golpean a la primera nave que tocan.,Creates plasma charges that orbit around it and strike the first ship they touch.
 TURRET_ORBITER_FUSION_NAME,Cinturón,Belt
-TURRET_ORBITER_FUSION_DESC,"Rodea la torreta de un cinturón de plasma: genera más cargas, más rápido y más fuertes.","Surrounds the turret with a plasma belt: more charges, faster and stronger."
+TURRET_ORBITER_FUSION_DESC,"Sus cargas giran por dos anillos cruzados, repartidas entre los dos.","Its charges orbit along two crossed rings, shared between both."
 TURRET_ORBITER_LEVEL3_NAME,Cinturón III,Belt III
-TURRET_ORBITER_LEVEL3_DESC,"Rodea la torreta de un cinturón de plasma: genera más cargas, más rápido y más fuertes.","Surrounds the turret with a plasma belt: more charges, faster and stronger."
+TURRET_ORBITER_LEVEL3_DESC,"Tres anillos de plasma, como un átomo: más cargas, más rápidas y más fuertes.","Three plasma rings, like an atom: more charges, faster and stronger."
 TURRET_RAIL_NAME,Rail,Rail
 TURRET_RAIL_DESC,"Tras cargar, dispara un haz que atraviesa a todos los enemigos de la línea.","After charging, fires a beam that pierces every enemy in the line."
 TURRET_RAIL_FUSION_NAME,Rail Gauss,Gauss Rail

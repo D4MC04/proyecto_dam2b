@@ -7,11 +7,14 @@
 [resource]
 script = ExtResource("1")
 damage = 85.0
-splash_radius = 26.0
-max_orbs = 5
+ring_count = 2
+ring_ratio = 0.45
+ring_tilt = 45.0
+orbs_per_ring = 3
+hit_radius = 10.0
 orbit_speed = 110.0
 deploy_time = 0.6
 orb_frames = ExtResource("2")
 impact_frames = ExtResource("3")
-impact_scale = 2.0
+impact_scale = 1.0
 fire_frame = 3

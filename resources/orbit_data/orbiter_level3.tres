@@ -1,17 +1,20 @@
 [gd_resource type="Resource" script_class="OrbitData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/OrbitData.gd" id="1"]
-[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/orbiter_fusion_orb.tres" id="2"]
-[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/orbiter_fusion_impact.tres" id="3"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/orbiter_level3_orb.tres" id="2"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/orbiter_level3_impact.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
 damage = 103.0
-splash_radius = 28.0
-max_orbs = 6
+ring_count = 3
+ring_ratio = 0.4
+ring_tilt = 90.0
+orbs_per_ring = 4
+hit_radius = 10.0
 orbit_speed = 120.0
 deploy_time = 0.6
 orb_frames = ExtResource("2")
 impact_frames = ExtResource("3")
-impact_scale = 2.0
+impact_scale = 1.0
 fire_frame = 3

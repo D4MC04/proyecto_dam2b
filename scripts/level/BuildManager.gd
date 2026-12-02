@@ -186,6 +186,9 @@ func _draw_range() -> void:
 	# El Amplificador no ataca: enseña su aura en ámbar.
 	if _last_data.is_amplifier():
 		AmpAura.draw_circle_aura(_range, _last_data.attack_range)
+	elif _last_data.orbit and _last_data.attack_range is CircleShape2D:
+		# Torretas de órbita: los anillos por los que giran las cargas.
+		_last_data.orbit.draw_rings(_range, (_last_data.attack_range as CircleShape2D).radius, RANGE_FILL_COLOR, RANGE_BORDER_COLOR)
 	else:
 		draw_range_circle(_range, _last_data.attack_range, _last_data.min_range)
 
