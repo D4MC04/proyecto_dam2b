@@ -733,7 +733,9 @@ func play_build() -> void:
 		cannon.material = null)
 
 ## Al mejorar: si la fusionada tiene `upgrade_frames`, en vez del holograma se ve la transformación de
-## las piezas (la base y el cañón se ocultan y no dispara hasta que acaba).
+## las piezas (la base y el cañón se ocultan y no dispara hasta que acaba). Si la animación viene en dos
+## capas ("base" y "cannon"), la del cañón gira como el cañón (con su shader de giro limpio), así que
+## llamar después de darle a `cannon.rotation` la de la torreta de antes.
 func play_upgrade() -> void:
 	if data.upgrade_frames == null:
 		play_build()
@@ -741,15 +743,37 @@ func play_upgrade() -> void:
 	_transforming = true
 	sprite.visible = false
 	cannon.visible = false
-	var transform_sprite: AnimatedSprite2D = AnimatedSprite2D.new()
-	transform_sprite.sprite_frames = data.upgrade_frames
-	add_child(transform_sprite)
-	transform_sprite.animation_finished.connect(func() -> void:
-		transform_sprite.queue_free()
+	var layers: Array[AnimatedSprite2D] = []
+	for animation: StringName in [&"base", &"cannon"]:
+		if data.upgrade_frames.has_animation(animation):
+			var layer: AnimatedSprite2D = _upgrade_layer(animation)
+			layer.rotation = cannon.rotation if animation == &"cannon" else 0.0
+			layer.material = cannon.material if animation == &"cannon" else null
+			layers.append(layer)
+	# Animación de una sola capa (torretas cuyo cañón no gira).
+	if layers.is_empty():
+		layers.append(_upgrade_layer(&"default"))
+	layers[-1].animation_finished.connect(func() -> void:
+		for layer: AnimatedSprite2D in layers:
+			layer.queue_free()
 		sprite.visible = true
 		cannon.visible = true
 		_transforming = false)
-	transform_sprite.play()
+	for layer: AnimatedSprite2D in layers:
+		layer.play()
+
+
+func _upgrade_layer(animation: StringName) -> AnimatedSprite2D:
+	var layer: AnimatedSprite2D = AnimatedSprite2D.new()
+	layer.sprite_frames = data.upgrade_frames
+	layer.animation = animation
+	add_child(layer)
+	return layer
+
+
+## True si el cañón gira para apuntar (no en las de onda, rayo u órbita, el Amplificador ni el Minero).
+func aims_cannon() -> bool:
+	return data.cannon != null and not _is_static() and not data.is_amplifier() and not data.is_miner()
 
 # Mitad de la altura del sprite (los frames son de 32x32, con la torreta centrada).
 func _half_height() -> float:
