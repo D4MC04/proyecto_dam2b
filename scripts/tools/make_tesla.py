@@ -53,9 +53,7 @@ C_RAMP = [CYAN_D, CYAN, CYAN_L, WHITE]
 TOWERS = [(5.5, 15.5), (25.5, 15.5)]
 TOWER_R = 4.2
 TOWER_CAP_R = 2.2
-# Rombo en relieve de la placa (semiejes) y mitad del ancho del cristal a la altura del centro.
-RHOMB_A = 10.5
-RHOMB_B = 12.0
+# Mitad del ancho del cristal a la altura del centro.
 CRYSTAL_SIDE = 4.6
 
 
@@ -120,49 +118,54 @@ def arc(im: Image.Image, rng: random.Random, p0: tuple, p1: tuple, core: tuple, 
 	d.point((round(p1[0]), round(p1[1])), fill=WHITE)
 
 
-def octo(x: float, y: float, inset: float = 0) -> bool:
-	dx, dy = abs(x - CX), abs(y - CY)
-	return dx <= 15 - inset and dy <= 15 - inset and dx + dy <= 20 - inset * 1.42
-
-
-def bevel(dx: float, dy: float) -> tuple:
-	# Luz arriba a la izquierda, sombra abajo a la derecha.
-	s = (-dx - dy) / (abs(dx) + abs(dy) + 0.01)
-	return M_LIGHT if s > 0.3 else (M_DARK if s < -0.3 else M_MID)
-
-
 def pip(im: Image.Image, pts: list) -> None:
 	# Piloto violeta: claro el primer píxel.
 	for i, p in enumerate(pts):
 		put(im, [p], V_LIGHT if i == 0 else V_MID)
 
 
-# --- Placa: octógono con borde biselado y un rombo en relieve que llega a las torres.
+# --- Placa: octógono de una pieza con borde biselado y un rombo en relieve que llega a las torres.
+# Todo se mide en píxeles enteros desde el centro (ax, ay = 0 en las dos columnas y filas centrales):
+# así las diagonales bajan exactamente 1 px por fila, sin tramos rectos junto a los vértices.
+PLATE_HALF = 14      # medio lado del octógono
+PLATE_DIAG = 19      # ax + ay máximo (esquinas cortadas)
+RIM = 2              # ancho del borde biselado
+RHOMB_FLOOR = 7      # ax + ay del suelo violeta del rombo
+RHOMB_BAND = (9, 10)  # ax + ay de la banda en relieve (entre dos contornos, en 8 y 11)
+
+
+def face_tone(left: bool, top: bool, diagonal: bool, light=M_LIGHT, mid=M_MID, dark=M_DARK) -> tuple:
+	# Un tono por cara, con la luz arriba a la izquierda: sin píxeles sueltos entre tonos.
+	if diagonal:
+		return light if (left and top) else (dark if not (left or top) else mid)
+	return light if (left or top) else dark
+
+
 def make_plate() -> Image.Image:
 	def fn(x, y):
-		if not octo(x, y):
+		ax, ay = abs(x - CX) - 0.5, abs(y - CY) - 0.5
+		left, top = x < CX, y < CY
+		edge_side = PLATE_HALF - max(ax, ay)
+		edge_diag = PLATE_DIAG - (ax + ay)
+		edge = min(edge_side, edge_diag)
+		if edge < 0:
 			return None
-		for ax, ay in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-			if not octo(x + ax, y + ay):
-				return OUTLINE
-		if not octo(x, y, 2.4):
-			return bevel(x - CX, y - CY)
-		if not octo(x, y, 3.4):
+		if edge == 0:
 			return OUTLINE
-		dx, dy = x - CX, y - CY
-		v = abs(dx) / RHOMB_A + abs(dy) / RHOMB_B
-		if v <= 0.78:
+		s = ax + ay
+		if s <= RHOMB_FLOOR:
 			return V_DEEP
-		if v <= 0.88:
+		if s == RHOMB_FLOOR + 1 or s == RHOMB_BAND[1] + 1:
 			return OUTLINE
-		if v <= 1.06:
-			return bevel(dx, dy)
-		if v <= 1.16:
-			return OUTLINE
+		if RHOMB_BAND[0] <= s <= RHOMB_BAND[1]:
+			return face_tone(left, top, True)
+		if edge <= RIM:
+			if edge_diag <= edge_side:
+				return face_tone(left, top, True)
+			# Caras rectas: arriba e izquierda con luz, abajo y derecha en sombra.
+			return face_tone(left and ax >= ay, top and ay >= ax, False)
 		return M_MID
 	im = paint(fn)
-	pip(im, [(15, 2), (16, 2)])
-	pip(im, [(15, 29), (16, 29)])
 	for (x, y) in ((8, 8), (22, 8), (8, 22), (22, 22)):
 		pip(im, [(x, y), (x + 1, y)])
 	return im

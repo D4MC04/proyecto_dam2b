@@ -6,6 +6,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 ### Píxel
 - Todo en píxeles enteros: posiciones, tamaños, escalas (×1, ×2, ×3...) y pasos de animación se redondean. Nada de escalas como 1,5 ni sprites a medio píxel. Ejemplo: las posiciones animadas del menú se redondean en cada paso.
+- Diagonales y formas calculadas con pendientes de píxel entero (1:1, 1:2) y medidas desde el centro en píxeles enteros; con pendientes como 10,5:12 salen tramos rectos de 1-2 px junto a los vértices. Y un tono por cara, no por umbral píxel a píxel, o salen píxeles sueltos entre tonos. Ejemplo: el rombo y el borde de la placa de la Tesla de nivel 1.
 - Sin suavizado: texturas con filtro *nearest*, sin antialiasing en `_draw`, diagonales como escaleras de 1 px por fila (como `ClippedBoxStyle`).
 - Monogram solo a 16, 32 o 48 px (a otros tamaños sale borrosa). Ver art.md › "Fuente".
 
@@ -26,6 +27,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 ### Legibilidad
 - Se tiene que leer a ×1 sobre el fondo real del juego, no solo ampliado: la silueta y el color de acento bastan para saber qué es y distinguirlo de lo que tiene al lado.
 - Pocos detalles y grandes antes que muchos de 1 px que a ×1 son ruido.
+- Simplificar es quitar líneas y piezas repetidas (contornos dobles, aros concéntricos, pilotos de más), no el volumen: el bisel, la luz y las caras se quedan, o queda plano y feo. Ejemplo: en la placa de la Tesla de nivel 1, quitar el rombo y dejar metal liso se rechazó; quitar la línea interior del borde y facetar la placa, no.
 - Lo que el jugador tiene que seguir con la vista (balas, ataques, avisos) lleva halo o estela del acento y una velocidad que deje seguirlo.
 - Coherencia de tamaños: lo mismo se ve igual de grande en todas partes (la bala que se carga es la que vuela; los iconos de una misma fila miden lo mismo a la vista).
 
