@@ -188,7 +188,7 @@ def light_tone(shade: int, state: str, step: int, left: bool, base: int = 2) -> 
 		if step >= 1 or left:
 			return LIGHT_C[max(0, min(4, base + shade))]
 		return LIGHT_V[min(4, base + 1 + shade)]
-	lit = (left and step in (0, 1)) or (not left and step in (3, 4))
+	lit = (left and step == 0) or (not left and step == 3)
 	return LIGHT_V[max(0, min(4, base + (1 if lit else 0) + shade))]
 
 
@@ -324,10 +324,11 @@ def draw_turret(state: str, step: int) -> Image.Image:
 	firing, cooling = state == "fire", state == "cool"
 	rng = random.Random(sum(map(ord, state)) * 31 + step * 7 + 3)
 	im = make_plate()
-	# Torres encendidas: en reposo salta el arco de una y luego de la otra; al cargar, las dos.
+	# Torres encendidas: en reposo salta un arco corto de una (frame 0) y luego de la otra (frame 3),
+	# más tranquilo que la Tormenta; al cargar, las dos.
 	lit = []
 	if state == "idle":
-		lit = [0] if step in (0, 1) else ([1] if step in (3, 4) else [])
+		lit = [0] if step == 0 else ([1] if step == 3 else [])
 	elif c > 0:
 		lit = [0] if step == 0 else [0, 1]
 	elif firing:
@@ -338,7 +339,8 @@ def draw_turret(state: str, step: int) -> Image.Image:
 		hi = V_DARK if cooling else (V_PALE if on or firing else V_MID)
 		draw_tower(im, tx, ty, cap, hi)
 	mode = "cool" if cooling else ("fire" if firing else ("hot" if c > 0.5 else "idle"))
-	n = 0 if cooling else (6 if firing else (2 + int(c * 3)))
+	# Filamentos dentro del cristal: uno en reposo, más al cargar.
+	n = 0 if cooling else (6 if firing else (2 + int(c * 3) if c > 0 else 1))
 	filaments = [math.radians(step * 60 + k * 360 / max(n, 1) + 30) for k in range(n)]
 	# Destello en diagonal que cruza el cristal en reposo.
 	glint = [-10, -5, 0, 5, 10, None][step] if state == "idle" else None
