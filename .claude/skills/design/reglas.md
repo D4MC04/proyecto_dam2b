@@ -18,6 +18,9 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Torretas y naves se dibujan mirando hacia arriba.
 - La base de una torreta no gira y el cañón sí: en la base no van luces ni detalles de acento que solo encajan con el cañón mirando arriba, porque al girar quedan sueltos. Ejemplo: en el Lanzacohetes se quitaron las luces naranjas de las esquinas de la base.
 - La silueta de la base de las torretas (la placa octogonal) se respeta en todos los niveles: no se rellenan las esquinas ni se cuadra con placas o marcos, y el cañón no se sale de ella. Ejemplo: en el nivel 3 del Lanzacohetes se quitó un marco cuadrado.
+- Una torreta es una máquina que ocupa su placa, no un aparato suelto encima: el cuerpo llena el hueco de la placa (como el Cryo con su esfera y su aro de luces o el Amplificador con su gema y su cruz). Ejemplo: en la Tesla de nivel 1 se rechazó una escalera de Jacob (dos varillas sobre el pozo negro) porque "no es una torreta".
+- Sin vacíos grandes: el pozo oscuro de la placa no queda a la vista más que en franjas de 1 o 2 px. Ejemplo: en la Tesla de nivel 1 se rechazó un cristal pequeño rodeado de negro.
+- La placa también se diseña: la octogonal lisa de siempre se ve genérica. Cada torreta le pone algo propio y grande (juntas, remaches, luces empotradas, un engaste o un chasis), sin recargar los laterales.
 - Cada nivel de una torreta cambia el diseño (otra idea o pieza principal), no solo el tamaño: un nivel que es el anterior más gordo no se distingue. Ejemplo: Lanzacohetes, nivel 2 con el cohete en una ventana y depósitos; nivel 3 con el cohete a la vista sobre raíles, depósitos esféricos y rebufo al disparar.
 
 ### Legibilidad
@@ -52,3 +55,4 @@ Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos 
 
 - Avisos con objeto propio y animado antes que una caja de texto, y compactos: en el aviso de logro eligió la medalla colgante y la pidió más pequeña (de 237 a 132 px de ancho) y de uno en uno, nunca dos a la vez.
 - Pocos detalles en los laterales: los lados recargados cansan aunque cada detalle tenga sentido. Ejemplo: en el nivel 3 del Lanzacohetes se quitaron las franjas de aviso de la base que asomaban junto a los depósitos y los raíles pasaron de 8 luces a 3.
+- Diseños que continúan la familia de su torreta antes que ideas sueltas: en la Tesla de nivel 1 eligió las bobinas gemelas (2 bobinas → 4 de la Tormenta → la Lámpara) y pidió mezclarlas con el cristal en vez de cambiar de idea.
