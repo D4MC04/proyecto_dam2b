@@ -41,7 +41,7 @@ Lo demás no se pregunta: se asume lo de este archivo.
 - **Imagen**: PNG. **GIF**: a los fps reales de la animación, en bucle, con todos sus estados (reposo, acción, vuelta al reposo); si hay disparo, contra una fila de naves.
 - **Mini-escena**: en `scenes/dev_preview/` y `scripts/dev_preview/` (ignoradas por git, se borran antes de `/merge`). Una escena con el contexto real (la estación, la barra, el nivel) donde las teclas 1 a N cambian de boceto y en pantalla pone cuál es. Se abre con el script de `/test` y `-Scene res://scenes/dev_preview/<x>.tscn`; di que está abierta solo si imprime `JUEGO OK`.
 - **Antes de enseñarlos**, mira cada imagen y fotogramas sueltos de cada GIF con Read y repasa la lista de `reglas.md`. Si algo falla, corrígelo antes.
-- Enséñalos abriéndolos en el editor (`code -r "<ruta>"`, uno por boceto y la comparativa) y da la ruta absoluta completa. En texto, una línea por boceto: nombre, qué lo distingue y, si cambia algo del juego, los números.
+- Enséñalos dentro del chat, enviando las imágenes y los GIF (SendUserFile con `display: "render"`, uno por boceto y la comparativa). No le pases rutas al usuario ni se los abras en el editor: los quiere ver en el chat. En texto, una línea por boceto: nombre, qué lo distingue y, si cambia algo del juego, los números.
 - El usuario elige. No hagas rondas nuevas ni mezclas por tu cuenta: cambia solo lo que pida. Si pide retoques, se rehace solo ese boceto con la misma vista.
 
 ## 5. Implementar

@@ -58,6 +58,8 @@ func setup(data: LevelData) -> void:
 	map = data.map.instantiate()
 	map.name = "Map"
 	turrets = GameState.available_turrets(data)
+	# Las explosiones generadas al tamaño del área se hacen ahora, no en el primer impacto.
+	ExplosionCache.warm_up(turrets)
 	game_state.money = data.starting_money + GameState.take_bonus_money()
 	add_child(map)
 	move_child(map, 0)
