@@ -82,7 +82,12 @@ const CENTER: Vector2 = Vector2(15.5, 15.5)
 const FIRE_CORE: Array[float] = [2.2, 3.0, 3.8, 1.2, 1.2, 1.6]
 const FLASH_FRAME: int = 3
 # Nivel 3: el reposo tiene más frames para que se vea correr lo que gira, y la carga es más grande.
-const LEVEL3_IDLE_FRAMES: int = 8
+# Los anillos giran 7,5° por frame y el bucle da media vuelta (24 frames): con un tercio (60°) cada
+# anillo acabaría en el sitio del siguiente pero dado la vuelta, con la mitad de delante detrás, y al
+# cerrar el bucle saltaría. El remolino da una vuelta cada 8 frames.
+const LEVEL3_IDLE_FRAMES: int = 24
+const LEVEL3_RING_STEP: float = PI / 24.0
+const LEVEL3_SPIN_FRAMES: int = 8
 const LEVEL3_ORB_SIZE: int = 12
 # Armilla: radio exterior del marco redondo, radio de la esfera y semiejes y grosor de los anillos
 const ARMILLA_RADIUS: float = 14.8
@@ -557,13 +562,13 @@ func _make_level3_emitter(idle_frame: int, fire_frame: int) -> Image:
 		core = FIRE_CORE[fire_frame] + 0.4
 	_draw_armilla_frame(true)
 	_draw_armilla_clamps(1.0)
-	var turn: float = step * (PI / 3.0) / LEVEL3_IDLE_FRAMES
+	var turn: float = step * LEVEL3_RING_STEP
 	var angles: Array[float] = []
 	for ring: int in 3:
 		angles.append(PI / 2.0 + ring * PI / 3.0 + turn)
 	for ring: int in 3:
 		_draw_atom_ring(angles[ring], ATOM_RING_SIZE.x, ATOM_RING_SIZE.y, false, flash)
-	_draw_sphere(LEVEL3_SPHERE_RADIUS, 3, step * TAU / LEVEL3_IDLE_FRAMES, flash, core, WHITE, true)
+	_draw_sphere(LEVEL3_SPHERE_RADIUS, 3, step * TAU / LEVEL3_SPIN_FRAMES, flash, core, WHITE, true)
 	for ring: int in 3:
 		_draw_atom_ring(angles[ring], ATOM_RING_SIZE.x, ATOM_RING_SIZE.y, true, flash)
 	_put(13, 13, METAL[3])

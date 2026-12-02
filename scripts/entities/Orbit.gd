@@ -102,12 +102,14 @@ func _place(orb: AnimatedSprite2D) -> void:
 	orb.position = start.lerp(target, ease(orb.get_meta(&"deploy"), 0.4))
 
 # Choca con el primer enemigo que toca (aunque esté camuflado: no apunta, choca) y le pega solo a él.
+# El chispazo sale solo si sobrevive: va debajo de la nave, que tapa su centro blanco; si la mata, la
+# nave desaparece y quedaría a la vista una mancha blanca sobre sus restos.
 func _check_hit(orb: AnimatedSprite2D) -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
 		if enemy != null and enemy.hp > 0 and enemy.global_position.distance_to(orb.global_position) <= _data.hit_radius:
 			enemy.take_damage(_data.damage, _turret)
-			if _data.impact_frames:
+			if _data.impact_frames and enemy.hp > 0:
 				Effect.spawn(_turret.get_parent(), _data.impact_frames, enemy.global_position, _data.impact_scale)
 			orb.queue_free()
 			return
