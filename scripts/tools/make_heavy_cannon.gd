@@ -1,5 +1,5 @@
 extends SceneTree
-## Genera los sprites de los tres niveles del Cañón pesado y sus animaciones.
+## Genera los sprites de los tres niveles del Lanzacohetes y sus animaciones.
 ##
 ## Uso: godot --headless --path . -s scripts/tools/make_heavy_cannon.gd
 ## (si salen PNG nuevos, después: godot --headless --path . --import)

@@ -1,5 +1,5 @@
 extends "res://scripts/tools/make_heavy_cannon.gd"
-## Genera la animación de mejora del Cañón pesado (nivel 1) al nivel 2: cada pieza del nivel 1 se
+## Genera la animación de mejora del Lanzacohetes (nivel 1) al nivel 2: cada pieza del nivel 1 se
 ## mueve y se convierte en una del nivel 2 (assets/sprites/turrets/turret2_fusion/t2_transform_sheet.png
 ## y resources/sprite_frames/rocket_launcher_fusion_transform.tres).
 ##
@@ -19,7 +19,7 @@ const FRAME: int = 64
 const OFFSET: int = (FRAME - SIZE) / 2
 const FPS: int = 25
 const START: float = 0.3
-const END: float = 2.5
+const END: float = 2.7
 const STEAM_COLOR: Color = Color(0.59, 0.62, 0.69, 0.5)
 const STEAM_LIFE: float = 0.3
 const SPARK_LIFE: float = 0.3
@@ -183,6 +183,12 @@ func _frame(t: float) -> Image:
 				for k: int in 3:
 					_steam.append({"pos": center + Vector2(side * 12, -5), "vel": Vector2(side * (8 + k * 5), -5 - k * 3), "born": 2.25 + k * 0.05})
 	image.blend_rect(_turret_at(t), Rect2i(0, 0, SIZE, SIZE), corner)
+	_draw_particles(image, t)
+	return image
+
+
+# Chispas y vapor ya soltados, encima de la torreta.
+func _draw_particles(image: Image, t: float) -> void:
 	for spark: Dictionary in _sparks:
 		var age: float = t - float(spark["born"])
 		if age >= 0.0 and age <= SPARK_LIFE:
@@ -194,7 +200,6 @@ func _frame(t: float) -> Image:
 			var color: Color = STEAM_COLOR
 			color.a *= 1.0 - age / STEAM_LIFE
 			_disc(image, (puff["pos"] as Vector2) + (puff["vel"] as Vector2) * age, 1.0 + age * 4.0, color)
-	return image
 
 
 # Chispas que salen en todas direcciones desde cada punto (una sola vez por clave).

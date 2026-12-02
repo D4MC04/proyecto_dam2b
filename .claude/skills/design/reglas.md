@@ -16,9 +16,9 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Luz arriba a la izquierda: tono claro arriba y a la izquierda, sombra abajo y a la derecha (biseles, cantos, esferas).
 - Lo que emite luz (núcleos, motores, luces de aviso) usa los tonos claros del acento.
 - Torretas y naves se dibujan mirando hacia arriba.
-- La base de una torreta no gira y el cañón sí: en la base no van luces ni detalles de acento que solo encajan con el cañón mirando arriba, porque al girar quedan sueltos. Ejemplo: en el Cañón pesado se quitaron las luces naranjas de las esquinas de la base.
-- La silueta de la base de las torretas (la placa octogonal) se respeta en todos los niveles: no se rellenan las esquinas ni se cuadra con placas o marcos, y el cañón no se sale de ella. Ejemplo: en el nivel 3 del Cañón pesado se quitó un marco cuadrado.
-- Cada nivel de una torreta cambia el diseño (otra idea o pieza principal), no solo el tamaño: un nivel que es el anterior más gordo no se distingue. Ejemplo: Cañón pesado, nivel 2 con el cohete en una ventana y depósitos; nivel 3 con el cohete a la vista sobre raíles, depósitos esféricos y rebufo al disparar.
+- La base de una torreta no gira y el cañón sí: en la base no van luces ni detalles de acento que solo encajan con el cañón mirando arriba, porque al girar quedan sueltos. Ejemplo: en el Lanzacohetes se quitaron las luces naranjas de las esquinas de la base.
+- La silueta de la base de las torretas (la placa octogonal) se respeta en todos los niveles: no se rellenan las esquinas ni se cuadra con placas o marcos, y el cañón no se sale de ella. Ejemplo: en el nivel 3 del Lanzacohetes se quitó un marco cuadrado.
+- Cada nivel de una torreta cambia el diseño (otra idea o pieza principal), no solo el tamaño: un nivel que es el anterior más gordo no se distingue. Ejemplo: Lanzacohetes, nivel 2 con el cohete en una ventana y depósitos; nivel 3 con el cohete a la vista sobre raíles, depósitos esféricos y rebufo al disparar.
 
 ### Legibilidad
 - Se tiene que leer a ×1 sobre el fondo real del juego, no solo ampliado: la silueta y el color de acento bastan para saber qué es y distinguirlo de lo que tiene al lado.
@@ -37,7 +37,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Las animaciones en bucle cierran: el último frame enlaza con el primero sin salto.
 - Las de acción (disparo, carga, generar) acaban antes de que empiece la siguiente y en el mismo frame que el reposo (`default`).
 - Los cambios de forma son coherentes: cada pieza se mueve y se convierte en otra; nada aparece de la nada ni se disuelve píxel a píxel salvo que sea energía o humo.
-- Los efectos que marcan un daño en área (explosiones) duran poco y llegan enseguida a su tamaño: si la bola de fuego sigue en pantalla después del daño, se ven naves cruzándola sin recibir nada. Ejemplo: la explosión del Cañón pesado dura 0,32 s y se forma en 0,1 s.
+- Los efectos que marcan un daño en área (explosiones) duran poco y llegan enseguida a su tamaño: si la bola de fuego sigue en pantalla después del daño, se ven naves cruzándola sin recibir nada. Ejemplo: la explosión del Lanzacohetes dura 0,32 s y se forma en 0,1 s.
 - Golpes pequeños (1 px de retroceso, un destello) antes que sacudidas o explosiones grandes, salvo que sea el momento fuerte (morir, el meteorito).
 
 ### Construcción
@@ -48,4 +48,4 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos veces, pasa a Reglas.
 
-- Pocos detalles en los laterales: los lados recargados cansan aunque cada detalle tenga sentido. Ejemplo: en el nivel 3 del Cañón pesado se quitaron las franjas de aviso de la base que asomaban junto a los depósitos y los raíles pasaron de 8 luces a 3.
+- Pocos detalles en los laterales: los lados recargados cansan aunque cada detalle tenga sentido. Ejemplo: en el nivel 3 del Lanzacohetes se quitaron las franjas de aviso de la base que asomaban junto a los depósitos y los raíles pasaron de 8 luces a 3.
