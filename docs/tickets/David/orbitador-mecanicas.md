@@ -1,7 +1,7 @@
 # Orbitador: mecánicas nuevas del nivel 2 y del nivel 3
 
 Estado: aceptada
-Espera a: orbitador-transformaciones
+Espera a: orbitador-nivel3
 Prioridad: media
 Modelo recomendado: opus
 Esfuerzo recomendado: high
