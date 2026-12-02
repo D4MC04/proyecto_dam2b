@@ -129,6 +129,8 @@ func _ready() -> void:
 	# Si cambia una opción en plena partida, se vuelve a dibujar el rango.
 	Settings.changed.connect(queue_redraw.unbind(1))
 	sprite.sprite_frames = data.sprite_frames
+	# La base en bucle si tiene reposo animado (la Armilla gira sus anillos en la base).
+	IdlePreview.play_idle(sprite)
 	cannon.sprite_frames = data.cannon
 	set_process(data.cannon != null and not _is_static())
 	if data.beam:
@@ -759,6 +761,8 @@ func play_upgrade() -> void:
 	layers[-1].animation_finished.connect(func() -> void:
 		for layer: AnimatedSprite2D in layers:
 			layer.queue_free()
+		# La mejora acaba en el primer frame del reposo: la base sigue desde ahí.
+		sprite.set_frame_and_progress(0, 0.0)
 		sprite.visible = true
 		cannon.visible = true
 		_transforming = false)

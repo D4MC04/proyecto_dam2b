@@ -48,6 +48,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 ### Animación
 - Una torreta o una nave, se enseñe donde se enseñe (UI, menús, fichas, hologramas, vistas previas), va con su animación de reposo en bucle (torreta: base y cañón; nave: el motor de `up`), nunca un frame suelto. Se usa `IdlePreview` (o sus estáticas `idle_animation`/`play_idle` en sprites o dibujos sueltos). Ejemplo: el escáner de la ficha y las celdas de oleadas enseñaban un frame quieto.
 - Las animaciones en bucle cierran: el último frame enlaza con el primero sin salto.
+- Lo que gira con mitad de delante y de detrás (anillos que pasan por delante y por detrás de algo) solo cierra el bucle con la vuelta entera: media vuelta deja la misma forma pero con los lados cambiados y salta. Y lo que gira siempre va en una capa que no se reinicia al atacar (la base en bucle), con el ataque pintado encima. Ejemplo: los anillos de la Armilla saltaban al cerrar el bucle y al generar cada carga.
 - Las de acción (disparo, carga, generar) acaban antes de que empiece la siguiente y en el mismo frame que el reposo (`default`).
 - Los cambios de forma son coherentes: cada pieza se mueve y se convierte en otra; nada aparece de la nada ni se disuelve píxel a píxel salvo que sea energía o humo.
 - Al estirar o mover una pieza, sus detalles (franjas, rejillas, bisel) se recalculan con ella en cada frame: al acabar solo puede cambiar el color, nunca dar un salto de forma o de sombra. Ejemplo: las cápsulas del Cañón doble al ensancharse en la mejora.

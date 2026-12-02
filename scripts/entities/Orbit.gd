@@ -82,7 +82,7 @@ func _free_offset(ring: int) -> float:
 	return best_start + best_gap / 2.0
 
 func _process(delta: float) -> void:
-	# Apagada por un EMP, las cargas se quedan quietas y no chocan.
+	# Apagada por un EMP, las cargas se quedan quietas.
 	if _turret.disabled:
 		return
 	# Amplificada gira más rápido.
@@ -92,7 +92,15 @@ func _process(delta: float) -> void:
 		var deploy: float = minf(orb.get_meta(&"deploy") + delta / _data.deploy_time, 1.0)
 		orb.set_meta(&"deploy", deploy)
 		_place(orb)
-		if deploy >= 1.0:
+
+# Los choques van en la física, como los de las balas: si una nave muere en _process, sus restos
+# (Debris) se pintan antes de avanzar y se ve su destello blanco del primer frame, que las balas nunca
+# enseñan.
+func _physics_process(_delta: float) -> void:
+	if _turret.disabled:
+		return
+	for orb: AnimatedSprite2D in _live_orbs():
+		if orb.get_meta(&"deploy") >= 1.0:
 			_check_hit(orb)
 
 # Sale frenando: del borde del emisor a su punto del anillo mientras gira con las demás.
@@ -102,14 +110,12 @@ func _place(orb: AnimatedSprite2D) -> void:
 	orb.position = start.lerp(target, ease(orb.get_meta(&"deploy"), 0.4))
 
 # Choca con el primer enemigo que toca (aunque esté camuflado: no apunta, choca) y le pega solo a él.
-# El chispazo sale solo si sobrevive: va debajo de la nave, que tapa su centro blanco; si la mata, la
-# nave desaparece y quedaría a la vista una mancha blanca sobre sus restos.
 func _check_hit(orb: AnimatedSprite2D) -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
 		if enemy != null and enemy.hp > 0 and enemy.global_position.distance_to(orb.global_position) <= _data.hit_radius:
 			enemy.take_damage(_data.damage, _turret)
-			if _data.impact_frames and enemy.hp > 0:
+			if _data.impact_frames:
 				Effect.spawn(_turret.get_parent(), _data.impact_frames, enemy.global_position, _data.impact_scale)
 			orb.queue_free()
 			return

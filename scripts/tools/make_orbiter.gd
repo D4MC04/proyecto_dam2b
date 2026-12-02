@@ -82,10 +82,12 @@ const CENTER: Vector2 = Vector2(15.5, 15.5)
 const FIRE_CORE: Array[float] = [2.2, 3.0, 3.8, 1.2, 1.2, 1.6]
 const FLASH_FRAME: int = 3
 # Nivel 3: el reposo tiene más frames para que se vea correr lo que gira, y la carga es más grande.
-# Los anillos giran 7,5° por frame y el bucle da media vuelta (24 frames): con un tercio (60°) cada
-# anillo acabaría en el sitio del siguiente pero dado la vuelta, con la mitad de delante detrás, y al
-# cerrar el bucle saltaría. El remolino da una vuelta cada 8 frames.
-const LEVEL3_IDLE_FRAMES: int = 24
+# Los anillos giran 7,5° por frame y el bucle da la vuelta entera (48 frames, 6 s a 8 fps): un anillo
+# girado media vuelta cae sobre la misma elipse pero con su mitad de delante detrás, así que con un
+# bucle más corto algún anillo cambiaría de golpe de lado al cerrarlo. El remolino da una vuelta cada
+# 8 frames. Todo esto va en la capa de la base, que siempre está en bucle; el emisor solo pinta encima
+# el núcleo que crece al generar, así que generar no reinicia el giro.
+const LEVEL3_IDLE_FRAMES: int = 48
 const LEVEL3_RING_STEP: float = PI / 24.0
 const LEVEL3_SPIN_FRAMES: int = 8
 const LEVEL3_ORB_SIZE: int = 12
@@ -162,6 +164,11 @@ func _set_level(level: int) -> void:
 func _save_level(dir: String) -> Error:
 	var error: Error = OK
 	var base: Image = _make_base()
+	if _level == 3:
+		var bases: Array[Image] = []
+		for frame: int in LEVEL3_IDLE_FRAMES:
+			bases.append(_make_level3_base(frame))
+		error = maxi(error, _save(_sheet(bases), dir + "orbiter_base_sheet.png"))
 	var idle: Array[Image] = []
 	for frame: int in _idle_count():
 		idle.append(_make_emitter(frame, -1))
@@ -189,9 +196,9 @@ func _save_level(dir: String) -> Error:
 ## SpriteFrames del nivel 3: base, emisor (reposo y generar), carga e impacto.
 func _write_level3_frames() -> Error:
 	var dir: String = LEVEL_DIRS[2]
-	var error: Error = _write_frames("orbiter_level3.tres", [_animation(&"default", dir + "orbiter_base.png", SIZE, 1, true, 5)])
+	var error: Error = _write_frames("orbiter_level3.tres", [_animation(&"default", dir + "orbiter_base_sheet.png", SIZE, LEVEL3_IDLE_FRAMES, true, 8)])
 	error = maxi(error, _write_frames("orbiter_level3_cannon.tres", [
-		_animation(&"default", dir + "orbiter_cannon_idle_sheet.png", SIZE, LEVEL3_IDLE_FRAMES, true, 8),
+		_animation(&"default", dir + "orbiter_cannon_idle_sheet.png", SIZE, 1, true, 8),
 		_animation(&"fire_0", dir + "orbiter_cannon_fire_sheet.png", SIZE, FIRE_FRAMES, false, 12),
 	]))
 	error = maxi(error, _write_frames("orbiter_level3_orb.tres", [_animation(&"default", dir + "orbiter_bullet_sheet.png", LEVEL3_ORB_SIZE, IDLE_FRAMES, true, 8)]))
@@ -530,12 +537,13 @@ func _ring(center: Vector2, radius: float, width: float, color: Color, alpha: fl
 # --- Nivel 3: la Armilla ---
 
 func _idle_count() -> int:
-	return LEVEL3_IDLE_FRAMES if _level == 3 else IDLE_FRAMES
+	# En el nivel 3 el emisor en reposo está vacío (lo que gira va en la base).
+	return 1 if _level == 3 else IDLE_FRAMES
 
 
-## La base del Orbitador recortada al círculo del marco: la Armilla la tapa entera con su marco redondo,
-## y así nada de la placa asoma fuera del círculo.
-func _make_level3_base() -> Image:
+## Base del nivel 3 en el frame frame de su bucle: la base del Orbitador recortada al círculo del marco
+## (la Armilla la tapa entera con su marco redondo y así nada de la placa asoma) con la Armilla encima.
+func _make_level3_base(frame: int = 0) -> Image:
 	_level = 1
 	_major = false
 	var base: Image = _make_base()
@@ -546,20 +554,32 @@ func _make_level3_base() -> Image:
 		for x: int in SIZE:
 			if (Vector2(x, y) - CENTER).length() >= ARMILLA_RADIUS:
 				_image.set_pixel(x, y, Color(0, 0, 0, 0))
+	var plate: Image = _image
+	plate.blend_rect(_make_armilla(frame), Rect2i(0, 0, SIZE, SIZE), Vector2i.ZERO)
+	_image = plate
+	return _image
+
+
+## Emisor del nivel 3: en reposo vacío; al generar, el núcleo crece por encima de los anillos y en el
+## frame 3 destella todo el cristal de la esfera.
+func _make_level3_emitter(_idle_frame: int, fire_frame: int) -> Image:
+	_new_image(SIZE)
+	if fire_frame < 0:
+		return _image
+	var core: float = FIRE_CORE[fire_frame] + 0.4
+	if fire_frame == FLASH_FRAME:
+		_fill_circle(CENTER, LEVEL3_SPHERE_RADIUS - 3.0, VIOLET[3])
+	_fill_circle(CENTER, core, VIOLET[2])
+	_fill_circle(CENTER, maxf(core - 1.2, 0.5), WHITE)
 	return _image
 
 
 ## Armilla: marco redondo grueso y fijo, sujeto por cuatro abrazaderas, y dentro, sobre un plato oscuro,
-## tres anillos de plasma que giran alrededor de una esfera más pequeña. Al generar giran el triple de
-## rápido, el núcleo crece y todo destella en el frame 3.
-func _make_level3_emitter(idle_frame: int, fire_frame: int) -> Image:
+## tres anillos de plasma que giran alrededor de una esfera más pequeña.
+func _make_armilla(step: int) -> Image:
 	_new_image(SIZE)
-	var step: float = idle_frame
-	var flash: bool = fire_frame == FLASH_FRAME
+	var flash: bool = false
 	var core: float = 2.2
-	if fire_frame >= 0:
-		step = fire_frame * 3.0
-		core = FIRE_CORE[fire_frame] + 0.4
 	_draw_armilla_frame(true)
 	_draw_armilla_clamps(1.0)
 	var turn: float = step * LEVEL3_RING_STEP
