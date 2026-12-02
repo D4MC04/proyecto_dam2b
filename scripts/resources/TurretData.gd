@@ -17,6 +17,9 @@ const ACCENT_COLOR: Color = Color("#40e0f0")
 # Opcionales: destello (sin loop) al disparar y posición de la boca del cañón respecto al centro.
 @export var muzzle_flash: SpriteFrames
 @export var muzzle_offset: Vector2
+# Opcional: bocas de cada cañón, por orden de disparo (una por disparo, en bucle, como las fire_N).
+# Si está vacía, se usa muzzle_offset (y con su x distinta de 0 se alterna de lado).
+@export var muzzle_offsets: Array[Vector2] = []
 # Opcional: cañón (mirando hacia arriba) que gira hacia el enemigo sobre la base fija de sprite_frames.
 # "default" es el reposo; las animaciones "fire_0", "fire_1"... (sin loop) se alternan en cada disparo.
 @export var cannon: SpriteFrames

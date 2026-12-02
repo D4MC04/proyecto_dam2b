@@ -547,8 +547,11 @@ func _fire_bullet(target: Enemy, slows: bool) -> void:
 	var bullet: Bullet = bullet_scene.instantiate()
 	get_parent().add_child(bullet)
 	# La boca gira con el cañón (sin cañón, su rotación es 0 y no cambia nada).
-	# Con dos cañones (muzzle_offset.x != 0) los disparos alternan de lado.
+	# Con varias bocas (muzzle_offsets) sale por cada una en orden; con dos cañones
+	# (muzzle_offset.x != 0) los disparos alternan de lado.
 	var muzzle: Vector2 = data.muzzle_offset * Vector2(-1 if _shots % 2 else 1, 1)
+	if not data.muzzle_offsets.is_empty():
+		muzzle = data.muzzle_offsets[_shots % data.muzzle_offsets.size()]
 	bullet.global_position = global_position + muzzle.rotated(cannon.rotation)
 	bullet.source = self
 	bullet.slows = slows

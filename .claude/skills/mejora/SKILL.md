@@ -1,12 +1,12 @@
 ---
 name: mejora
-description: Rediseña el nivel 2 (versión mejorada o fusionada) de una torreta, o diseña su nivel 3 partiendo del nivel 2, para que se note a simple vista (y, si se pide o es nivel 3, también al atacar), con animación de transformación al mejorar. Usar cuando el usuario quiera rediseñar, mejorar o cambiar una torreta mejorada (Cañón doble/cuádruple, Minigun/Minigun pesada, Cryo/Cryo ventisca, Lanzacohetes/Lanzamisiles, Tesla/Tormenta, Orbitador/Cinturón, Rail/Rail Gauss, Disintegrator/Aniquilador, Amplificador/Amplificador mayor, Minero/Excavadora) o diseñar el nivel 3 de una torreta.
-argument-hint: "nombre de la torreta [nivel 3] (Cañón doble, Minigun, Cryo, Lanzacohetes, Tesla, Orbitador, Rail, Disintegrator, Amplificador, Minero)"
+description: Rediseña el nivel 2 (versión mejorada o fusionada) de una torreta, o diseña su nivel 3 partiendo del nivel 2, para que se note a simple vista (y, si se pide o es nivel 3, también al atacar), con animación de transformación al mejorar. Usar cuando el usuario quiera rediseñar, mejorar o cambiar una torreta mejorada (Cañón de plasma/Cañón doble, Minigun/Minigun pesada, Cryo/Cryo ventisca, Lanzacohetes/Lanzamisiles, Tesla/Tormenta, Orbitador/Cinturón, Rail/Rail Gauss, Disintegrator/Aniquilador, Amplificador/Amplificador mayor, Minero/Excavadora) o diseñar el nivel 3 de una torreta.
+argument-hint: "nombre de la torreta [nivel 3] (Cañón de plasma, Minigun, Cryo, Lanzacohetes, Tesla, Orbitador, Rail, Disintegrator, Amplificador, Minero)"
 ---
 
 Diseña una mejora de torreta: $ARGUMENTS.
 
-**Qué nivel:** si los argumentos dicen "nivel 3" (o "nv3", "level 3"), se diseña el **nivel 3** partiendo del nivel 2; si no, el **nivel 2** partiendo del nivel 1. La torreta se puede nombrar por cualquiera de sus niveles (por ejemplo, "cañón doble nivel 3" y "cañón cuádruple nivel 3" son lo mismo).
+**Qué nivel:** si los argumentos dicen "nivel 3" (o "nv3", "level 3"), se diseña el **nivel 3** partiendo del nivel 2; si no, el **nivel 2** partiendo del nivel 1. La torreta se puede nombrar por cualquiera de sus niveles (por ejemplo, "cañón de plasma nivel 3" y "cañón doble nivel 3" son lo mismo).
 
 El nivel 2 se hizo por primera vez con el Lanzamisiles (entonces Cañón de asedio, tickets `asedio-martillo` y `asedio-transformacion`). Después el Lanzacohetes se rediseñó entero (los tres niveles a la vez, con bocetos): ver su entrada en `docs/design/art.md`.
 
@@ -27,6 +27,7 @@ Se cumplen también las reglas generales de `.claude/skills/design/reglas.md`, y
   - La base se queda en su sitio: cambian sus luces una a una y sus placas se deslizan.
   - Pequeños golpes ("clac", 1 px), chispas y vapor en los encajes. Nada de explosiones.
 - Sprites a 32x32 y según `docs/design/art.md`. Sin tocar los `uid=`.
+- **Los tres niveles comparten medidas:** el chasis a la misma altura, la pieza central del mismo ancho y con su lente en el mismo sitio. De nivel a nivel crecen las piezas de los lados, los cañones y el detalle, y el detalle va repartido (no todo en la pieza central). Ejemplo: la familia del Cañón de plasma (ver `docs/design/art.md`).
 
 ### Además, en el nivel 3
 - **El nivel 1 y el nivel 2 no cambian.** La referencia es el nivel 2.
