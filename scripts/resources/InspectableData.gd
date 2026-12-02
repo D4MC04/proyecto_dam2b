@@ -7,6 +7,11 @@ class_name InspectableData
 func get_inspect_icon() -> Texture2D:
 	return null
 
+## Capas animadas de abajo arriba (torreta: base y cañón; nave: su sprite). Se enseñan en su reposo
+## en bucle con IdlePreview; vacío si solo hay icono.
+func get_inspect_frames() -> Array[SpriteFrames]:
+	return []
+
 ## Nombre que sale bajo el icono.
 func get_inspect_name() -> String:
 	return ""

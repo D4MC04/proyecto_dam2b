@@ -1,10 +1,12 @@
 [gd_resource type="Resource" script_class="BulletData" format=3 uid="uid://clu71hvcigko3"]
 
 [ext_resource type="Shape2D" uid="uid://bgj2ljgku54hx" path="res://resources/collision_shapes/red_bullet.tres" id="1_m56mc"]
-[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/rocket_launcher_impact.tres" id="2_g10xc"]
 [ext_resource type="Script" uid="uid://dufu06mgtfw20" path="res://scripts/resources/BulletData.gd" id="3_ukydi"]
 [ext_resource type="SpriteFrames" uid="uid://bb5b8lioud2ua" path="res://resources/sprite_frames/rocket_launcher_bullet.tres" id="4_40h1v"]
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Rocket/RocketExplosion.wav" id="snd"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/rocket_launcher_trail.tres" id="trail"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/rocket_launcher_smoke.tres" id="smoke"]
+[ext_resource type="Resource" path="res://resources/explosion_styles/rocket_launcher.tres" id="explosion"]
 
 [resource]
 script = ExtResource("3_ukydi")
@@ -14,7 +16,8 @@ speed = 300.0
 sprite_frames = ExtResource("4_40h1v")
 collision_shape = ExtResource("1_m56mc")
 sprite_scale = 1.0
-rotation_offset = 90.0
-impact_frames = ExtResource("2_g10xc")
+trail_frames = ExtResource("trail")
 splash_radius = 25.0
+smoke_frames = ExtResource("smoke")
+explosion = ExtResource("explosion")
 metadata/_custom_type_script = "uid://dufu06mgtfw20"

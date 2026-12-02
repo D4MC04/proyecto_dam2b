@@ -58,7 +58,7 @@ const SCENES: Dictionary[String, Dictionary] = {
 	# dentro) y otro 3 por debajo; algo por encima del centro para que se vean los dos. Naves agresivas
 	# lentas y espaciadas, para que dé tiempo a cargar y se vean las cargas girar y chocar.
 	"orbiter": {"view": Vector2(0.5, 0.43), "enemy": "nave_agresiva", "speed": 20.0, "health": 1.0, "interval": 7.0},
-	# Un Cañón pesado a un lado y una Tesla al otro, separados, dentro de su aura, y un camino por debajo:
+	# Un Lanzacohetes a un lado y una Tesla al otro, separados, dentro de su aura, y un camino por debajo:
 	# la onda los hace brillar, la explosión del cañón es más grande y la cadena salta a más naves (el aura
 	# se recorta por arriba y por abajo).
 	"amplifier": {"slot": Vector2i(22, 9),

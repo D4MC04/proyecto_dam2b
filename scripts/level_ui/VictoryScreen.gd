@@ -208,7 +208,7 @@ func _set_icon(texture: Texture2D) -> void:
 func _set_animated_icon(frames: SpriteFrames, cannon: SpriteFrames) -> void:
 	icon_sprite.visible = false
 	var frame_size: Vector2 = Vector2.ONE * ICON_BOX
-	var animation: StringName = _idle_animation(frames)
+	var animation: StringName = IdlePreview.idle_animation(frames)
 	if animation != &"" and frames.get_frame_count(animation) > 0:
 		frame_size = frames.get_frame_texture(animation, 0).get_size()
 	var factor: int = maxi(1, ICON_BOX / maxi(int(maxf(frame_size.x, frame_size.y)), 1))
@@ -218,19 +218,10 @@ func _set_animated_icon(frames: SpriteFrames, cannon: SpriteFrames) -> void:
 		sprite.sprite_frames = pair[1]
 		sprite.scale = Vector2.ONE * factor
 		sprite.position = (icon_rect.custom_minimum_size / 2.0).floor()
-		var idle: StringName = _idle_animation(sprite.sprite_frames)
+		var idle: StringName = IdlePreview.idle_animation(sprite.sprite_frames)
 		sprite.visible = idle != &""
 		if sprite.visible:
 			sprite.play(idle)
-
-# Animación en reposo de unos frames ("default" o "spin"); vacía si no hay.
-func _idle_animation(frames: SpriteFrames) -> StringName:
-	if frames == null:
-		return &""
-	for animation: StringName in [&"default", &"spin"]:
-		if frames.has_animation(animation):
-			return animation
-	return &""
 
 func _stop_sprite(sprite: AnimatedSprite2D) -> void:
 	sprite.stop()

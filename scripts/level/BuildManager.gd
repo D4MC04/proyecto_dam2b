@@ -15,7 +15,10 @@ var tutorial_hints: TutorialHints
 
 var _preview: Node2D
 var _range: Node2D
-var _sprite: Sprite2D
+# La torreta de la vista previa en reposo (base y cañón), semitransparente como un todo.
+var _ghost: CanvasGroup
+var _base_sprite: AnimatedSprite2D
+var _cannon_sprite: AnimatedSprite2D
 var _last_cell: Vector2i = Vector2i(-9999, -9999)
 var _last_data: TurretData
 # A false cuando el nivel ha acabado: no se coloca nada ni se enseña la vista previa.
@@ -36,9 +39,14 @@ func _ready() -> void:
 	_preview.add_child(_range)
 	_range.draw.connect(_draw_range)
 
-	_sprite = Sprite2D.new()
-	_sprite.modulate = Color(1, 1, 1, 0.6)
-	_preview.add_child(_sprite)
+	# CanvasGroup: la transparencia se aplica a la torreta entera, sin que la base se vea a través del cañón.
+	_ghost = CanvasGroup.new()
+	_ghost.self_modulate = Color(1, 1, 1, 0.6)
+	_preview.add_child(_ghost)
+	_base_sprite = AnimatedSprite2D.new()
+	_ghost.add_child(_base_sprite)
+	_cannon_sprite = AnimatedSprite2D.new()
+	_ghost.add_child(_cannon_sprite)
 
 func _unhandled_input(event: InputEvent) -> void:
 
@@ -67,6 +75,10 @@ func _try_place(mouse_pos: Vector2) -> void:
 				_deselect_all()
 				return
 			state.inspect_placed(grid.turrets[cell])
+			# Solo una seleccionada a la vez: se suelta la de la tienda.
+			if _tutorial_allows(TutorialHints.Action.RELEASE_TURRET):
+				state.selected_turret = null
+				_hide_preview()
 		return
 
 	# Clic donde no se puede construir (el espacio, o cualquier sitio sin torreta de la tienda elegida):
@@ -142,10 +154,15 @@ func _update_preview(mouse_pos: Vector2) -> void:
 		_hide_preview()
 		return
 
+	if data != _last_data:
+		# Solo al cambiar de torreta: al moverse de casilla el reposo sigue sin reiniciarse.
+		_base_sprite.sprite_frames = data.sprite_frames
+		_cannon_sprite.sprite_frames = data.cannon
+		IdlePreview.play_idle(_base_sprite)
+		IdlePreview.play_idle(_cannon_sprite)
 	if cell != _last_cell or data != _last_data:
 		_last_cell = cell
 		_last_data = data
-		_sprite.texture = data.icon
 		_preview.global_position = grid.center(cell)
 		_range.queue_redraw()
 	grid.set_preview_cell(cell)

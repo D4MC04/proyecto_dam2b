@@ -25,7 +25,7 @@ const HINT_END_MARGIN: float = 1.0
 @onready var idle_view: Control = %IdleView
 @onready var detail_view: Control = %DetailView
 @onready var icon_pad: Control = %IconPad
-@onready var icon_rect: TextureRect = %IconRect
+@onready var icon_rect: IdlePreview = %IconRect
 @onready var name_label: Label = %NameLabel
 @onready var type_tag: PanelContainer = %TypeTag
 @onready var type_label: Label = %TypeLabel
@@ -110,7 +110,8 @@ func _damage_text(turret: Turret) -> String:
 func show_inspected(data: Resource) -> void:
 	var info: InspectableData = data as InspectableData
 	if info != null:
-		_show_detail(info.get_inspect_icon(), info.get_inspect_name(), info.get_inspect_tag(),
+		icon_rect.show_frames(info.get_inspect_frames(), info.get_inspect_icon())
+		_show_detail(info.get_inspect_name(), info.get_inspect_tag(),
 				info.get_inspect_accent(), info.get_stats(), info.get_inspect_description())
 	else:
 		_show_idle()
@@ -120,12 +121,11 @@ func _show_idle() -> void:
 	detail_view.hide()
 	idle_view.show()
 
-func _show_detail(icon: Texture2D, title: String, tag: String, accent: Color,
+func _show_detail(title: String, tag: String, accent: Color,
 		stats: Array[StatEntry], description: String) -> void:
 	idle_view.hide()
 	detail_view.show()
 	_accent = accent
-	icon_rect.texture = icon
 	icon_pad.queue_redraw()
 	name_label.text = _wrap_name(title.to_upper())
 	type_label.text = tag
