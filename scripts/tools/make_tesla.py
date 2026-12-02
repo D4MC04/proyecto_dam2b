@@ -53,8 +53,9 @@ C_RAMP = [CYAN_D, CYAN, CYAN_L, WHITE]
 TOWERS = [(5.5, 15.5), (25.5, 15.5)]
 TOWER_R = 4.2
 TOWER_CAP_R = 2.2
-# Mitad del ancho del cristal a la altura del centro.
-CRYSTAL_SIDE = 4.6
+# Cristal: rombo de pendiente 1:2 (2·ax + ay <= CRYSTAL_SIZE) y mitad de su ancho a la altura del centro.
+CRYSTAL_SIZE = 8
+CRYSTAL_SIDE = 4.5
 
 
 # --- Utilidades de píxel.
@@ -118,20 +119,27 @@ def arc(im: Image.Image, rng: random.Random, p0: tuple, p1: tuple, core: tuple, 
 	d.point((round(p1[0]), round(p1[1])), fill=WHITE)
 
 
-def pip(im: Image.Image, pts: list) -> None:
-	# Piloto violeta: claro el primer píxel.
-	for i, p in enumerate(pts):
-		put(im, [p], V_LIGHT if i == 0 else V_MID)
-
-
-# --- Placa: octógono de una pieza con borde biselado y un rombo en relieve que llega a las torres.
+# --- Placa: marco de metal de una pieza, rombo en relieve que llega a las torres y blindaje violeta.
 # Todo se mide en píxeles enteros desde el centro (ax, ay = 0 en las dos columnas y filas centrales):
 # así las diagonales bajan exactamente 1 px por fila, sin tramos rectos junto a los vértices.
 PLATE_HALF = 14      # medio lado del octógono
 PLATE_DIAG = 19      # ax + ay máximo (esquinas cortadas)
-RIM = 2              # ancho del borde biselado
-RHOMB_FLOOR = 7      # ax + ay del suelo violeta del rombo
-RHOMB_BAND = (9, 10)  # ax + ay de la banda en relieve (entre dos contornos, en 8 y 11)
+FRAME = 2            # ancho del marco; lo cierra por dentro una línea negra (edge = FRAME + 1)
+CANAL = FRAME + 2    # canal de luz justo dentro del marco
+RHOMB_FLOOR = 5      # ax + ay del suelo violeta del rombo
+RHOMB_BAND = (7, 8)  # ax + ay de la banda en relieve (entre dos contornos, en 6 y 9)
+PANEL_START = RHOMB_BAND[1] + 2  # ax + ay desde el que empieza el blindaje
+FRAME_RAMP = [M_DARK, M_MID, M_LIGHT, M_HI]
+LIGHT_V = [V_DEEP, V_DARK, V_MID, V_LIGHT, V_PALE]
+LIGHT_C = [CYAN_D, CYAN_D, CYAN, CYAN_L, WHITE]
+
+
+def metrics(x: int, y: int) -> tuple:
+	# ax, ay y distancia en píxeles al borde del octógono (0 = contorno; negativo = fuera).
+	ax, ay = abs(x - CX) - 0.5, abs(y - CY) - 0.5
+	edge_side = PLATE_HALF - max(ax, ay)
+	edge_diag = PLATE_DIAG - (ax + ay)
+	return ax, ay, min(edge_side, edge_diag)
 
 
 def face_tone(left: bool, top: bool, diagonal: bool, light=M_LIGHT, mid=M_MID, dark=M_DARK) -> tuple:
@@ -142,16 +150,22 @@ def face_tone(left: bool, top: bool, diagonal: bool, light=M_LIGHT, mid=M_MID, d
 
 
 def make_plate() -> Image.Image:
+	# Marco de una pieza, sin juntas: la luz gira suave alrededor (clara arriba a la izquierda, oscura abajo
+	# a la derecha, cambiando a mitad de cara) y el canto exterior es un tono más claro que el interior.
 	def fn(x, y):
-		ax, ay = abs(x - CX) - 0.5, abs(y - CY) - 0.5
-		left, top = x < CX, y < CY
-		edge_side = PLATE_HALF - max(ax, ay)
-		edge_diag = PLATE_DIAG - (ax + ay)
-		edge = min(edge_side, edge_diag)
+		ax, ay, edge = metrics(x, y)
 		if edge < 0:
 			return None
-		if edge == 0:
+		if edge == 0 or edge == FRAME + 1:
 			return OUTLINE
+		left, top = x < CX, y < CY
+		if edge <= FRAME:
+			dx, dy = x - CX, y - CY
+			l = -(dx + dy) / (math.hypot(dx, dy) * math.sqrt(2))
+			idx = 0 if l < -0.55 else (1 if l < 0.05 else (2 if l < 0.7 else 3))
+			if edge == 2:
+				idx = max(0, idx - 1)
+			return FRAME_RAMP[idx]
 		s = ax + ay
 		if s <= RHOMB_FLOOR:
 			return V_DEEP
@@ -159,16 +173,46 @@ def make_plate() -> Image.Image:
 			return OUTLINE
 		if RHOMB_BAND[0] <= s <= RHOMB_BAND[1]:
 			return face_tone(left, top, True)
-		if edge <= RIM:
-			if edge_diag <= edge_side:
-				return face_tone(left, top, True)
-			# Caras rectas: arriba e izquierda con luz, abajo y derecha en sombra.
-			return face_tone(left and ax >= ay, top and ay >= ax, False)
 		return M_MID
-	im = paint(fn)
-	for (x, y) in ((8, 8), (22, 8), (8, 22), (22, 22)):
-		pip(im, [(x, y), (x + 1, y)])
-	return im
+	return paint(fn)
+
+
+def light_tone(shade: int, state: str, step: int, left: bool, base: int = 2) -> tuple:
+	# Luz de la placa: en reposo se aviva el lado de la torre que lanza el arco; cian al cargar
+	# (primero el lado izquierdo), casi blanca al disparar y apagada al enfriar.
+	if state == "cool":
+		return LIGHT_V[max(0, base - 1 + shade)]
+	if state == "fire":
+		return LIGHT_C[min(4, base + 1 + shade)]
+	if state == "charge":
+		if step >= 1 or left:
+			return LIGHT_C[max(0, min(4, base + shade))]
+		return LIGHT_V[min(4, base + 1 + shade)]
+	lit = (left and step in (0, 1)) or (not left and step in (3, 4))
+	return LIGHT_V[max(0, min(4, base + (1 if lit else 0) + shade))]
+
+
+def in_panel(x: int, y: int) -> bool:
+	ax, ay, edge = metrics(x, y)
+	return edge >= CANAL + 1 and ax + ay >= PANEL_START
+
+
+def armor_pixel(x: int, y: int, state: str, step: int):
+	# Canal de luz junto al marco y paneles de blindaje violeta entre el marco y el rombo.
+	ax, ay, edge = metrics(x, y)
+	if edge < 1 or ax + ay < PANEL_START or edge < CANAL:
+		return None
+	left, top = x < CX, y < CY
+	shade = 1 if (left and top) else (-1 if not (left or top) else 0)
+	# Sin canal sobre la punta del cristal, para que no la toque: ahí sigue el blindaje.
+	if edge == CANAL and not (ay > ax and ax < 3):
+		return light_tone(shade, state, step, left)
+	# Bisel del panel: la fila junto al canal, clara arriba a la izquierda.
+	up_out = not in_panel(x, y - (1 if top else -1))
+	side_out = not in_panel(x - (1 if left else -1), y)
+	if (up_out or side_out) and edge == CANAL + 1:
+		return V_MID if shade >= 0 else V_DARK
+	return V_DARK if shade > 0 else V_DEEP
 
 
 def draw_tower(im: Image.Image, tx: float, ty: float, cap: tuple, hi: tuple) -> None:
@@ -191,8 +235,9 @@ def draw_tower(im: Image.Image, tx: float, ty: float, cap: tuple, hi: tuple) -> 
 
 
 def crystal_v(dx: float, dy: float) -> float:
-	# Columna hexagonal afilada arriba y abajo: <= 1 es dentro.
-	return max(abs(dx) / CRYSTAL_SIDE, (abs(dy) + abs(dx) * 0.9) / 8.6)
+	# Rombo de pendiente 1:2 (1 px de ancho cada 2 filas), medido en píxeles enteros: <= 1 es dentro.
+	ax, ay = max(abs(dx) - 0.5, 0), max(abs(dy) - 0.5, 0)
+	return (2 * ax + ay) / CRYSTAL_SIZE
 
 
 def draw_crystal(im: Image.Image, mode: str, rng: random.Random, filaments: list, glint) -> None:
@@ -241,6 +286,36 @@ def draw_crystal(im: Image.Image, mode: str, rng: random.Random, filaments: list
 				else:
 					col = WHITE if dd <= 0.8 else (CYAN_L if mode in ("hot", "fire") else V_LIGHT)
 				im.putpixel((x, y), col)
+	merge_outlines(im)
+
+
+def merge_outlines(im: Image.Image) -> None:
+	# Si el contorno del cristal queda pegado a otro contorno de la placa (el del rombo), el de fuera toma
+	# el color de lo que tiene detrás: queda una sola línea oscura compartida, sin bultos de 2 px.
+	# Junto a las torres no se toca, para no deformarlas.
+	def inside(x, y):
+		return 0 <= x < SIZE and 0 <= y < SIZE and crystal_v(x - CX, y - CY) <= 1
+
+	def is_rim(x, y):
+		return not inside(x, y) and any(inside(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+	px = im.load()
+	changes = []
+	for y in range(SIZE):
+		for x in range(SIZE):
+			if not is_rim(x, y):
+				continue
+			sx = 1 if x > CX else -1
+			for (dx, dy) in ((sx, 0), (0, 1 if y > CY else -1)):
+				q = (x + dx, y + dy)
+				r = (x + 2 * dx, y + 2 * dy)
+				near_tower = any((q[0] - tx) ** 2 + (q[1] - ty) ** 2 < 4.8 ** 2 for tx, ty in TOWERS)
+				if not (0 <= r[0] < SIZE and 0 <= r[1] < SIZE) or inside(*q) or is_rim(*q) or near_tower:
+					continue
+				if px[q] == OUTLINE and px[r][3] and px[r] != OUTLINE:
+					changes.append((q, px[r]))
+	for q, col in changes:
+		px[q] = col
 
 
 def draw_turret(state: str, step: int) -> Image.Image:
@@ -277,6 +352,15 @@ def draw_turret(state: str, step: int) -> Image.Image:
 		for sy in (-1, 1):
 			for ox in (-3, 3):
 				arc(im, rng, (CX + ox * 0.4, CY + sy * 6), (CX + ox + (step * 2 - 1), CY + sy * 13.5), CYAN_L, 1.2, 2.0)
+	# Blindaje y canal de luz donde se ve la placa (no bajo las torres, el cristal ni los arcos).
+	plate = make_plate()
+	ip, pp = im.load(), plate.load()
+	for y in range(SIZE):
+		for x in range(SIZE):
+			if ip[x, y] == pp[x, y] and pp[x, y] != OUTLINE:
+				col = armor_pixel(x, y, state, step)
+				if col:
+					ip[x, y] = col
 	return im
 
 
