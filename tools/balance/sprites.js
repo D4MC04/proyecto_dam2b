@@ -232,7 +232,13 @@ const SpritesTab = (() => {
 		const slots = { main: { title: "Torreta", layers } };
 		for (const [key, kind, title] of [["upgrade_frames", "upgrade", "Mejora"]]) {
 			for (const node of await framesNodes(n, key)) {
-				slots[kind] = { title, layers: [{ label: title, model: buildFrames(node), preferred: ["default"] }] };
+				const model = buildFrames(node);
+				if (model.anims.base && model.anims.cannon) {
+					// Mejora en dos capas (base y cañón sin girar), como en el juego: el cañón encima.
+					slots[kind] = { title, layers: [{ label: "Base", model, preferred: ["base"] }, { label: "Cañón", model, preferred: ["cannon"] }] };
+				} else {
+					slots[kind] = { title, layers: [{ label: title, model, preferred: ["default"] }] };
+				}
 			}
 		}
 		return slots;
