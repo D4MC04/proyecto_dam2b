@@ -1,6 +1,6 @@
 """Genera los sprites de la familia del cañón: Cañón de plasma (nivel 1), Cañón doble (nivel 2) y
-Lanza dorada (nivel 3), sus animaciones de disparo, la bala de plasma y la animación de mejora del
-nivel 2 al 3.
+Lanza dorada (nivel 3), sus animaciones de disparo, la bala de plasma y las animaciones de mejora
+del nivel 1 al 2 y del 2 al 3 (en dos capas: placa y cañón, que en el juego gira).
 
 Uso (desde la raíz del proyecto):
 	python scripts/tools/make_cannon_turrets.py              # escribe assets y resources
@@ -456,7 +456,7 @@ def plasma_bullet() -> Image.Image:
 	return sheet
 
 
-# ---------------------------------------------------------------- Animación de mejora del 2 al 3
+# ---------------------------------------------------------------- Animaciones de mejora (placa y cañón)
 
 TF_FPS = 25
 TF_FRAMES = 56
@@ -473,8 +473,8 @@ def _ease(t: float, a: float, b: float) -> float:
 	return p * p * (3 - 2 * p)
 
 
-def transform_state_12(t: float) -> Grid:
-	"""Torreta a los t segundos de la mejora del Cañón de plasma al Cañón doble. Tiempos (s):
+def transform_state_12(t: float) -> tuple:
+	"""Placa y cañón (todo lo que va sobre la placa) a los t segundos de la mejora del Cañón de plasma al Cañón doble. Tiempos (s):
 	0,04-0,4 las luces de la placa elevada pasan de cian a verde en círculo; 0,4 el cañón baja 1 px ("clac") y se parte a lo largo; 0,55-1,05 las dos mitades se
 	apartan hasta su sitio; 1,1 sus bocas pasan a verde (chispas); 1,1-1,3 baja por cada tubo su aro
 	verde desde la boca; 1,3-1,6 las cápsulas se ensanchan 1 px hacia fuera y a 1,6 cierran con
@@ -528,13 +528,7 @@ def transform_state_12(t: float) -> Grid:
 	if t < 1.7:
 		for y, s in enumerate(['####', '#32#', '#21#', '####']):
 			g.put(14 + y, 14, s)
-	lift(g)
-	out = base_grid
-	for y in range(32):
-		for x in range(32):
-			if g.rows[y][x] != ' ':
-				out.rows[y][x] = g.rows[y][x]
-	return out
+	return base_grid, lift(g)
 
 
 TF_EVENTS_12 = [
@@ -551,8 +545,8 @@ def _ring_order(g: Grid, chars: str) -> list:
 	return sorted(pts, key=lambda p: (math.atan2(p[0] - 15.5, -(p[1] - 15.5)) + 2 * math.pi) % (2 * math.pi))
 
 
-def transform_state_23(t: float) -> Grid:
-	"""Torreta a los t segundos de la mejora: cada pieza del Cañón doble se mueve hasta su sitio en la
+def transform_state_23(t: float) -> tuple:
+	"""Placa y cañón (todo lo que va sobre la placa) a los t segundos de la mejora: cada pieza del Cañón doble se mueve hasta su sitio en la
 	Lanza dorada. Tiempos (s): 0,04-0,4 las luces de la placa pasan a oro en círculo; 0,4-0,7 las
 	cápsulas se apartan y encajan con un "clac"; 0,7-0,9 cada cañón se abre 1 px hacia fuera
 	y baja, y su aro sube hasta la boca, que a 0,9 se abre en el freno oro (chispas); 1,0 la lente
@@ -621,13 +615,7 @@ def transform_state_23(t: float) -> Grid:
 		# Ya en la forma de la Lanza: las ventanas se abren vacías y entra el dardo
 		mode = 'empty' if t < 1.85 else ('half' if t < 2.0 else 'full')
 		l3_chassis(g, mode, mode, 'full')
-	lift(g)
-	out = base_grid
-	for y in range(32):
-		for x in range(32):
-			if g.rows[y][x] != ' ':
-				out.rows[y][x] = g.rows[y][x]
-	return out
+	return base_grid, lift(g)
 
 
 # Chispas y vapor: (tiempo, x, y, tipo) en coordenadas de la torreta
@@ -653,16 +641,20 @@ def _particles(events: list) -> list:
 	return parts
 
 
-def transform_frames(to_level: int) -> list:
-	"""Animación de mejora al nivel to_level (2 o 3)."""
+def transform_frames(to_level: int) -> tuple:
+	"""Animación de mejora al nivel to_level (2 o 3) en dos capas: (placa, cañón). En el juego la del
+	cañón gira hacia donde apuntaba la torreta; las chispas y el vapor salen de piezas del cañón y van
+	en su capa."""
 	state = transform_state_12 if to_level == 2 else transform_state_23
 	parts = _particles(TF_EVENTS_12 if to_level == 2 else TF_EVENTS_23)
 	spark_cols = ('i', 'h') if to_level == 2 else ('n', 'l')
-	frames = []
+	bases = []
+	cannons = []
 	for f in range(TF_FRAMES):
 		t = f / TF_FPS
-		frame = Image.new('RGBA', (TF_SIZE, TF_SIZE), (0, 0, 0, 0))
-		frame.alpha_composite(state(t).image(), (TF_OFF, TF_OFF))
+		plate_grid, cannon_grid = state(t)
+		bases.append(_framed(plate_grid.image()))
+		frame = _framed(cannon_grid.image())
 		for (t0, x, y, kind, vx, vy) in parts:
 			age = t - t0
 			life = SPARK_LIFE if kind == 'spark' else STEAM_LIFE
@@ -680,13 +672,24 @@ def transform_frames(to_level: int) -> list:
 				for dy in range(size):
 					if 0 <= px + dx < TF_SIZE and 0 <= py + dy < TF_SIZE:
 						frame.alpha_composite(Image.new('RGBA', (1, 1), col), (px + dx, py + dy))
-		frames.append(frame)
+		cannons.append(frame)
 	# El último frame es la torreta nueva en reposo
-	last = Image.new('RGBA', (TF_SIZE, TF_SIZE), (0, 0, 0, 0))
 	final = level2() if to_level == 2 else level3()
-	last.alpha_composite(compose(base(to_level), final.image()), (TF_OFF, TF_OFF))
-	frames[-1] = last
-	return frames
+	bases[-1] = _framed(base(to_level))
+	cannons[-1] = _framed(final.image())
+	return bases, cannons
+
+
+def _framed(img: Image.Image) -> Image.Image:
+	"""Torreta de 32x32 en el centro de un frame de TF_SIZE (para que quepan chispas y vapor)."""
+	frame = Image.new('RGBA', (TF_SIZE, TF_SIZE), (0, 0, 0, 0))
+	frame.alpha_composite(img, (TF_OFF, TF_OFF))
+	return frame
+
+
+def transform_composed(to_level: int) -> list:
+	"""Las dos capas de la mejora juntas, con el cañón hacia arriba (para la vista previa)."""
+	return [compose(b, c) for b, c in zip(*transform_frames(to_level))]
 
 
 # ---------------------------------------------------------------- Hojas y SpriteFrames
@@ -753,10 +756,14 @@ def write_assets() -> None:
 		compose(base(lvl), frames[0]).save(d + 't1_full_up.png')
 		write_sprite_frames(SF + tres[lvl], len(frames), 32, anims)
 	plasma_bullet().save(T + 'turret/t1_bullet_sheet.png')
-	strip(transform_frames(2)).save(T + 'turret_fusion/t1_transform_sheet.png')
-	strip(transform_frames(3)).save(T + 'turret_level3/t1_transform_sheet.png')
-	write_sprite_frames(SF + 'turret_fusion_transform.tres', TF_FRAMES, TF_SIZE,
-			[('default', list(range(TF_FRAMES)), float(TF_FPS))], 'res://' + T + 'turret_fusion/t1_transform_sheet.png')
+	# Mejoras: una hoja con los frames de la placa y detrás los del cañón; animaciones "base" y "cannon"
+	for to_level in (2, 3):
+		sheet = T + dirs[to_level] + '/t1_transform_sheet.png'
+		bases, cannons = transform_frames(to_level)
+		strip(bases + cannons).save(sheet)
+		write_sprite_frames(SF + tres[to_level].replace('_cannon', '_transform'), TF_FRAMES * 2, TF_SIZE,
+				[('base', list(range(TF_FRAMES)), float(TF_FPS)),
+				('cannon', list(range(TF_FRAMES, TF_FRAMES * 2)), float(TF_FPS))], 'res://' + sheet)
 
 
 # ---------------------------------------------------------------- Vista previa
@@ -808,7 +815,7 @@ def preview(out_dir: str) -> None:
 				duration=1000 // fps_out, loop=0, disposal=2)
 	# Mejoras del 1 al 2 y del 2 al 3, con medio segundo de la torreta de antes delante
 	for to_level in (2, 3):
-		frames = transform_frames(to_level)
+		frames = transform_composed(to_level)
 		before = Image.new('RGBA', (TF_SIZE, TF_SIZE), (0, 0, 0, 0))
 		old = level1() if to_level == 2 else level2()
 		before.alpha_composite(compose(base(to_level - 1), old.image()), (TF_OFF, TF_OFF))

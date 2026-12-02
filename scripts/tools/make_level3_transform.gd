@@ -34,19 +34,7 @@ func _initialize() -> void:
 	_rng.seed = 7
 	_base_2 = _template(BASE_2)
 	_base_3 = _template(BASE_3)
-	var frames: Array[Image] = []
-	var count: int = roundi((END_3 - START) * FPS)
-	for i: int in count:
-		frames.append(_frame(START + float(i) / FPS))
-	var error: Error = _save(_sheet(frames), DIR_3 + "t2_transform_sheet.png")
-	var list: Array = []
-	for i: int in count:
-		list.append([i, 1])
-	var text: String = _header(TRANSFORM_3_PATH, DIR_3 + "t2_transform_sheet.png") + _atlas_size(count, FRAME)
-	text += "[resource]\nanimations = [{\n"
-	text += '"frames": %s,\n"loop": false,\n"name": &"default",\n"speed": %d.0\n}]\n' % [_frame_list(list), FPS]
-	error = maxi(error, _store(TRANSFORM_3_PATH, text))
-	quit(error)
+	quit(_write_transform(END_3, DIR_3 + "t2_transform_sheet.png", TRANSFORM_3_PATH))
 
 
 # La base no se mueve: las franjas de aviso de las vainas suben y se recogen.
@@ -60,8 +48,8 @@ func _base_at(t: float) -> Image:
 	return image
 
 
-func _turret_at(t: float) -> Image:
-	var image: Image = _base_at(t)
+func _cannon_at(t: float) -> Image:
+	var image: Image = Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	var unload: float = _smooth(_seg(t, 0.4, 0.6))
 	if t < 0.5:
 		# Nivel 2 tal cual: el cohete sale por abajo y la barra se vacía.
@@ -142,12 +130,13 @@ func _turret_at(t: float) -> Image:
 	return image
 
 
-func _frame(t: float) -> Image:
-	var image: Image = Image.create(FRAME, FRAME, false, Image.FORMAT_RGBA8)
+# "Clac": baja 1 px al partirse y al cerrar las mordazas sobre el cohete.
+func _clack(t: float) -> int:
+	return 1 if (t >= 0.7 and t < 0.75) or (t >= 2.2 and t < 2.26) else 0
+
+
+func _emit_all(t: float, corner: Vector2i) -> void:
 	var center: Vector2 = Vector2(FRAME, FRAME) / 2.0
-	# "Clac": baja 1 px al partirse y al cerrar las mordazas sobre el cohete.
-	var dy: int = 1 if (t >= 0.7 and t < 0.75) or (t >= 2.2 and t < 2.26) else 0
-	var corner: Vector2i = Vector2i(OFFSET, OFFSET + dy)
 	if t >= 0.5 and not _emitted.has("caps"):
 		_emitted.append("caps")
 		for side: int in [-1, 1]:
@@ -161,6 +150,3 @@ func _frame(t: float) -> Image:
 			for side: int in [-1, 1]:
 				for k: int in 3:
 					_steam.append({"pos": center + Vector2(side * 12, -4), "vel": Vector2(side * (8 + k * 5), -5 - k * 3), "born": 2.25 + k * 0.05})
-	image.blend_rect(_turret_at(t), Rect2i(0, 0, SIZE, SIZE), corner)
-	_draw_particles(image, t)
-	return image

@@ -6,7 +6,8 @@ extends "res://scripts/tools/make_heavy_cannon.gd"
 ## Uso (usa las mismas piezas que make_heavy_cannon.gd):
 ##   godot --headless --path . -s scripts/tools/make_siege_transform.gd
 ##
-## Cada frame es de 64x64 con la torreta en el centro, para que quepan las chispas y el vapor.
+## Cada frame es de 64x64 con la torreta en el centro, para que quepan las chispas y el vapor. Va en
+## dos capas (animaciones "base" y "cannon"): en el juego la del cañón gira hacia donde apuntaba.
 ## Tiempos (s): 0,4 se descarga el cohete; 0,6 "clac", los vástagos se hunden en los pistones y los
 ## brazos se meten en el cañón; 1,0 a 1,4 los pistones se apartan y crecen hasta ser los depósitos, el
 ## cañón se ensancha en el tubo, la recámara crece hasta ser el cuerpo, la ventana se agranda y las
@@ -42,19 +43,33 @@ func _initialize() -> void:
 	_rng.seed = 3
 	_base_1 = _template(BASE_1)
 	_base_2 = _template(BASE_2)
+	quit(_write_transform(END, DIR_2 + "t2_transform_sheet.png", TRANSFORM_PATH))
+
+
+# Hoja con los frames de la base y detrás los del cañón, y su SpriteFrames con las animaciones "base"
+# y "cannon". En el juego la capa del cañón gira hacia donde apuntaba la torreta.
+func _write_transform(end: float, sheet: String, path: String) -> Error:
 	var frames: Array[Image] = []
-	var count: int = roundi((END - START) * FPS)
+	var cannons: Array[Image] = []
+	var count: int = roundi((end - START) * FPS)
 	for i: int in count:
-		frames.append(_frame(START + float(i) / FPS))
-	var error: Error = _save(_sheet(frames), DIR_2 + "t2_transform_sheet.png")
-	var list: Array = []
+		var layers: Array[Image] = _layers(START + float(i) / FPS)
+		frames.append(layers[0])
+		cannons.append(layers[1])
+	frames.append_array(cannons)
+	var error: Error = _save(_sheet(frames), sheet)
+	var base_list: Array = []
+	var cannon_list: Array = []
 	for i: int in count:
-		list.append([i, 1])
-	var text: String = _header(TRANSFORM_PATH, DIR_2 + "t2_transform_sheet.png") + _atlas_size(count, FRAME)
-	text += "[resource]\nanimations = [{\n"
-	text += '"frames": %s,\n"loop": false,\n"name": &"default",\n"speed": %d.0\n}]\n' % [_frame_list(list), FPS]
-	error = maxi(error, _store(TRANSFORM_PATH, text))
-	quit(error)
+		base_list.append([i, 1])
+		cannon_list.append([count + i, 1])
+	var text: String = _header(path, sheet) + _atlas_size(count * 2, FRAME)
+	text += "[resource]\nanimations = [%s, %s]\n" % [_animation(base_list, "base"), _animation(cannon_list, "cannon")]
+	return maxi(error, _store(path, text))
+
+
+func _animation(frames: Array, animation: String) -> String:
+	return '{\n"frames": %s,\n"loop": false,\n"name": &"%s",\n"speed": %d.0\n}' % [_frame_list(frames), animation, FPS]
 
 
 func _atlas_size(count: int, size: int) -> String:
@@ -90,8 +105,9 @@ func _base_at(t: float) -> Image:
 	return image
 
 
-func _turret_at(t: float) -> Image:
-	var image: Image = _base_at(t)
+# Todo lo que va sobre la base (la capa del cañón).
+func _cannon_at(t: float) -> Image:
+	var image: Image = Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	var unload: float = _smooth(_seg(t, 0.4, 0.6))
 	if t < 0.6:
 		# Nivel 1 tal cual, con el cohete saliendo por abajo y el cerrojo abierto.
@@ -163,12 +179,26 @@ func _turret_at(t: float) -> Image:
 	return image
 
 
-func _frame(t: float) -> Image:
-	var image: Image = Image.create(FRAME, FRAME, false, Image.FORMAT_RGBA8)
+# Frame de las dos capas a los t segundos: [base, cañón]. Las chispas y el vapor salen de piezas del
+# cañón y van en su capa.
+func _layers(t: float) -> Array[Image]:
+	var corner: Vector2i = Vector2i(OFFSET, OFFSET + _clack(t))
+	_emit_all(t, corner)
+	var base: Image = Image.create(FRAME, FRAME, false, Image.FORMAT_RGBA8)
+	base.blend_rect(_base_at(t), Rect2i(0, 0, SIZE, SIZE), corner)
+	var cannon: Image = Image.create(FRAME, FRAME, false, Image.FORMAT_RGBA8)
+	cannon.blend_rect(_cannon_at(t), Rect2i(0, 0, SIZE, SIZE), corner)
+	_draw_particles(cannon, t)
+	return [base, cannon]
+
+
+# "Clac": la torreta baja 1 px al desbloquearse y al cerrar con el cohete dentro.
+func _clack(t: float) -> int:
+	return 1 if (t >= 0.6 and t < 0.65) or (t >= 2.2 and t < 2.26) else 0
+
+
+func _emit_all(t: float, corner: Vector2i) -> void:
 	var center: Vector2 = Vector2(FRAME, FRAME) / 2.0
-	# "Clac": la torreta baja 1 px al desbloquearse y al cerrar con el cohete dentro.
-	var dy: int = 1 if (t >= 0.6 and t < 0.65) or (t >= 2.2 and t < 2.26) else 0
-	var corner: Vector2i = Vector2i(OFFSET, OFFSET + dy)
 	if t >= 0.6:
 		_emit("unlock", [center + Vector2(0, -6)], 25.0, t)
 	if t >= 1.35 and not _emitted.has("caps"):
@@ -182,9 +212,6 @@ func _frame(t: float) -> Image:
 			for side: int in [-1, 1]:
 				for k: int in 3:
 					_steam.append({"pos": center + Vector2(side * 12, -5), "vel": Vector2(side * (8 + k * 5), -5 - k * 3), "born": 2.25 + k * 0.05})
-	image.blend_rect(_turret_at(t), Rect2i(0, 0, SIZE, SIZE), corner)
-	_draw_particles(image, t)
-	return image
 
 
 # Chispas y vapor ya soltados, encima de la torreta.

@@ -131,11 +131,16 @@ func upgrade_selected() -> void:
 	turret.invested = old.invested + fused.cost
 	turret.kills = old.kills
 	turret.damage_dealt = old.damage_dealt
+	var old_aims: bool = old.aims_cannon()
+	var cannon_rotation: float = old.cannon.rotation
 	# Se saca del árbol ya (tree_exiting libera la casilla) para que no borre el registro de la nueva.
 	remove_child(old)
 	old.queue_free()
 	add_child(turret)
 	turret.global_position = grid.center(cell)
+	# El cañón sigue apuntando a donde apuntaba, también durante la animación de mejora.
+	if old_aims and turret.aims_cannon():
+		turret.cannon.rotation = cannon_rotation
 	turret.play_upgrade()
 	GameState.register_fusion(fused)
 	grid.register_turret(cell, turret)
