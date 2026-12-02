@@ -1593,7 +1593,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_destruida_0")
 }],
-"loop": false,
+"loop": 0,
 "name": &"destruida",
 "speed": 5.0
 }, {
@@ -1628,7 +1628,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_explosion_9")
 }],
-"loop": false,
+"loop": 0,
 "name": &"explosion",
 "speed": 12.0
 }, {
@@ -1921,7 +1921,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_fase_0_95")
 }],
-"loop": true,
+"loop": 1,
 "name": &"fase_0",
 "speed": 10.0
 }, {
@@ -2214,7 +2214,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_fase_1_95")
 }],
-"loop": true,
+"loop": 1,
 "name": &"fase_1",
 "speed": 10.0
 }, {
@@ -2507,7 +2507,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_fase_2_95")
 }],
-"loop": true,
+"loop": 1,
 "name": &"fase_2",
 "speed": 10.0
 }, {
@@ -2800,7 +2800,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_fase_3_95")
 }],
-"loop": true,
+"loop": 1,
 "name": &"fase_3",
 "speed": 10.0
 }]

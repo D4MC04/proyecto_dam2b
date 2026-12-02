@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://nuk2smf82mo5"]
 
 [ext_resource type="Texture2D" uid="uid://uoq5uscf6a3c" path="res://assets/sprites/turrets/turret2_fusion/t2_transform_sheet.png" id="1"]
 
@@ -665,7 +665,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_59")
 }],
-"loop": false,
+"loop": 0,
 "name": &"base",
 "speed": 25.0
 }, {
@@ -850,7 +850,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_119")
 }],
-"loop": false,
+"loop": 0,
 "name": &"cannon",
 "speed": 25.0
 }]

@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://fiommaokjibf"]
 
 [ext_resource type="Texture2D" uid="uid://c6mktufdgkx3p" path="res://assets/sprites/turrets/turret2_level3/t2_smoke_sheet.png" id="1"]
 
@@ -33,7 +33,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_3")
 }],
-"loop": false,
+"loop": 0,
 "name": &"default",
 "speed": 12.0
 }]

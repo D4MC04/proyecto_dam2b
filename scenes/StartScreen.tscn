@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://doo2hp50ema8i"]
 
-[ext_resource type="Script" path="res://scripts/screens/StartScreen.gd" id="1_start"]
+[ext_resource type="Script" uid="uid://bmeb4h0h73uqw" path="res://scripts/screens/StartScreen.gd" id="1_start"]
 [ext_resource type="Theme" uid="uid://bxeq0loigpcy1" path="res://assets/ui/menu_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/MenuBackground.tscn" id="3_background"]
 [ext_resource type="Script" uid="uid://bnok54y84qsmr" path="res://scripts/main_menu/Starfield.gd" id="4_stars"]
@@ -9,7 +9,7 @@
 [ext_resource type="Script" uid="uid://cu5uq2sgohj00" path="res://scripts/level_ui/OverlayFrame.gd" id="12_frame"]
 [ext_resource type="PackedScene" path="res://scenes/level_ui/ScreenHeader.tscn" id="13_header"]
 
-[node name="StartScreen" type="Control"]
+[node name="StartScreen" type="Control" unique_id=415078538]
 texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
@@ -20,7 +20,7 @@ grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_start")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1736686364]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,20 +29,20 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 1)
 
-[node name="MenuBackground" parent="." instance=ExtResource("3_background")]
+[node name="MenuBackground" parent="." unique_id=482400365 instance=ExtResource("3_background")]
 
-[node name="StarField" type="Node2D" parent="."]
+[node name="StarField" type="Node2D" parent="." unique_id=1921095719]
 script = ExtResource("4_stars")
 
-[node name="RingedPlanet" type="Sprite2D" parent="."]
+[node name="RingedPlanet" type="Sprite2D" parent="." unique_id=376350328]
 position = Vector2(820, 446)
 texture = ExtResource("5_planet")
 
-[node name="Vignette" type="Sprite2D" parent="."]
+[node name="Vignette" type="Sprite2D" parent="." unique_id=1795151933]
 texture = ExtResource("11_vignette")
 centered = false
 
-[node name="TitleBlock" type="VBoxContainer" parent="."]
+[node name="TitleBlock" type="VBoxContainer" parent="." unique_id=797351007]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -52,7 +52,7 @@ grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Title" type="Label" parent="TitleBlock"]
+[node name="Title" type="Label" parent="TitleBlock" unique_id=392008299]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -61,7 +61,7 @@ theme_override_font_sizes/font_size = 72
 text = "ASTRO ARTILLERY"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="TitleBlock"]
+[node name="Subtitle" type="Label" parent="TitleBlock" unique_id=238320300]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2509804, 0.8784314, 0.9411765, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -70,7 +70,7 @@ theme_override_font_sizes/font_size = 24
 text = "TOWER DEFENSE"
 horizontal_alignment = 1
 
-[node name="PressKeyLabel" type="Label" parent="."]
+[node name="PressKeyLabel" type="Label" parent="." unique_id=1048381038]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -84,7 +84,7 @@ theme_override_font_sizes/font_size = 24
 text = "START_PRESS_ANY_KEY"
 horizontal_alignment = 1
 
-[node name="SlotsScreen" type="Control" parent="."]
+[node name="SlotsScreen" type="Control" parent="." unique_id=1726739928]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -94,7 +94,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="SlotsCenter" type="CenterContainer" parent="SlotsScreen"]
+[node name="SlotsCenter" type="CenterContainer" parent="SlotsScreen" unique_id=918746337]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -103,34 +103,34 @@ offset_bottom = 104.0
 grow_horizontal = 2
 mouse_filter = 2
 
-[node name="SlotsPanel" type="PanelContainer" parent="SlotsScreen/SlotsCenter"]
+[node name="SlotsPanel" type="PanelContainer" parent="SlotsScreen/SlotsCenter" unique_id=369010427]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("12_frame")
 
-[node name="Margin" type="MarginContainer" parent="SlotsScreen/SlotsCenter/SlotsPanel"]
+[node name="Margin" type="MarginContainer" parent="SlotsScreen/SlotsCenter/SlotsPanel" unique_id=82454558]
 layout_mode = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 21
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 21
 
-[node name="Content" type="VBoxContainer" parent="SlotsScreen/SlotsCenter/SlotsPanel/Margin"]
+[node name="Content" type="VBoxContainer" parent="SlotsScreen/SlotsCenter/SlotsPanel/Margin" unique_id=1580032329]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="SlotsHeader" parent="SlotsScreen/SlotsCenter/SlotsPanel/Margin/Content" instance=ExtResource("13_header")]
+[node name="SlotsHeader" parent="SlotsScreen/SlotsCenter/SlotsPanel/Margin/Content" unique_id=483006036 instance=ExtResource("13_header")]
 unique_name_in_owner = true
 layout_mode = 2
 title = "START_SELECT_SAVE"
 text_size = 24
 
-[node name="SlotList" type="VBoxContainer" parent="SlotsScreen/SlotsCenter/SlotsPanel/Margin/Content"]
+[node name="SlotList" type="VBoxContainer" parent="SlotsScreen/SlotsCenter/SlotsPanel/Margin/Content" unique_id=115079754]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="ConfirmLayer" type="Control" parent="."]
+[node name="ConfirmLayer" type="Control" parent="." unique_id=1338311331]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -140,7 +140,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Dim" type="ColorRect" parent="ConfirmLayer"]
+[node name="Dim" type="ColorRect" parent="ConfirmLayer" unique_id=687365858]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -149,7 +149,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.7)
 
-[node name="ConfirmCenter" type="CenterContainer" parent="ConfirmLayer"]
+[node name="ConfirmCenter" type="CenterContainer" parent="ConfirmLayer" unique_id=381511887]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -158,24 +158,24 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ConfirmPanel" type="PanelContainer" parent="ConfirmLayer/ConfirmCenter"]
+[node name="ConfirmPanel" type="PanelContainer" parent="ConfirmLayer/ConfirmCenter" unique_id=138546145]
 layout_mode = 2
 script = ExtResource("12_frame")
 accent_color = Color(1, 0.23529412, 0.3529412, 1)
 accent_light_color = Color(1, 0.6666667, 0.74509805, 1)
 
-[node name="Margin" type="MarginContainer" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel"]
+[node name="Margin" type="MarginContainer" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel" unique_id=1481934991]
 layout_mode = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 21
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 21
 
-[node name="Content" type="VBoxContainer" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin"]
+[node name="Content" type="VBoxContainer" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin" unique_id=580083539]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="ConfirmTitle" type="Label" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content"]
+[node name="ConfirmTitle" type="Label" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content" unique_id=1647945042]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.6666667, 0.74509805, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -184,19 +184,19 @@ theme_override_font_sizes/font_size = 48
 text = "START_CONFIRM_TITLE"
 horizontal_alignment = 1
 
-[node name="ConfirmMessage" type="Label" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content"]
+[node name="ConfirmMessage" type="Label" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content" unique_id=1007980858]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "START_CONFIRM_DELETE"
 horizontal_alignment = 1
 
-[node name="Buttons" type="HBoxContainer" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content"]
+[node name="Buttons" type="HBoxContainer" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content" unique_id=519198627]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="ConfirmDeleteButton" type="Button" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content/Buttons"]
+[node name="ConfirmDeleteButton" type="Button" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content/Buttons" unique_id=488649197]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(132, 36)
 layout_mode = 2
@@ -205,14 +205,14 @@ theme_type_variation = &"DangerButton"
 theme_override_font_sizes/font_size = 24
 text = "BTN_DELETE"
 
-[node name="CancelButton" type="Button" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content/Buttons"]
+[node name="CancelButton" type="Button" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content/Buttons" unique_id=300610711]
 custom_minimum_size = Vector2(132, 36)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 24
 text = "BTN_CANCEL"
 
-[node name="InputBlocker" type="Control" parent="."]
+[node name="InputBlocker" type="Control" parent="." unique_id=645219388]
 visible = false
 layout_mode = 1
 anchors_preset = 15

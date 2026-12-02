@@ -14,7 +14,7 @@
 script = ExtResource("5_5io4s")
 shoot_sound = ExtResource("snd")
 name = "TURRET_ROCKET_LAUNCHER_NAME"
-cost = 200
+cost = 250
 attack_cooldown = 1.5
 icon = ExtResource("4_5bwje")
 sprite_frames = ExtResource("6_27bij")
