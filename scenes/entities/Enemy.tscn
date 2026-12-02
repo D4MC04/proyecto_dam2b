@@ -1,6 +1,11 @@
 [gd_scene format=3 uid="uid://ctmtdrb4lan53"]
 
 [ext_resource type="Script" uid="uid://bllbcmppgg75b" path="res://scripts/entities/Enemy.gd" id="1_7p1mj"]
+[ext_resource type="Shader" uid="uid://d4ni6iabw1rr0" path="res://resources/shaders/smooth_rotation.gdshader" id="2_smooth"]
+[ext_resource type="Script" uid="uid://ccvlv536lhkh2" path="res://scripts/entities/RotatingSprite.gd" id="3_rotating"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_smooth"]
+shader = ExtResource("2_smooth")
 
 [node name="Enemy" type="PathFollow2D" unique_id=987428534]
 rotates = false
@@ -8,6 +13,8 @@ loop = false
 script = ExtResource("1_7p1mj")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=384282756]
+material = SubResource("ShaderMaterial_smooth")
+script = ExtResource("3_rotating")
 offset = Vector2(0, 2)
 
 [node name="Area2D" type="Area2D" parent="." unique_id=1974079918]

@@ -2,6 +2,11 @@
 
 [ext_resource type="Script" uid="uid://xieoto7ddr6l" path="res://scripts/entities/Turret.gd" id="1_7itwv"]
 [ext_resource type="PackedScene" uid="uid://f2udr7eyp135" path="res://scenes/entities/Bullet.tscn" id="2_kl3vk"]
+[ext_resource type="Shader" uid="uid://d4ni6iabw1rr0" path="res://resources/shaders/smooth_rotation.gdshader" id="3_smooth"]
+[ext_resource type="Script" uid="uid://ccvlv536lhkh2" path="res://scripts/entities/RotatingSprite.gd" id="4_rotating"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_smooth"]
+shader = ExtResource("3_smooth")
 
 [node name="Turret" type="Node2D" unique_id=2084911007]
 script = ExtResource("1_7itwv")
@@ -10,6 +15,8 @@ bullet_scene = ExtResource("2_kl3vk")
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1933094868]
 
 [node name="Cannon" type="AnimatedSprite2D" parent="."]
+material = SubResource("ShaderMaterial_smooth")
+script = ExtResource("4_rotating")
 
 [node name="RangeDetector" type="Area2D" parent="." unique_id=1527193401]
 

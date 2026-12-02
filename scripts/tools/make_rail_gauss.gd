@@ -5,7 +5,7 @@ extends SceneTree
 ## Uso: godot --headless --path . -s scripts/tools/make_rail_gauss.gd
 ##
 ## - rail_base.png: la base de antes sin los dos cuadrados de las esquinas delanteras, con el borde del
-##   octógono cerrado como en la base del Cañón doble.
+##   octógono cerrado como en la base del Cañón de plasma.
 ## - rail_cannon_*_sheet.png: riel doble blindado (dos rieles gruesos con placas de blindaje y un canal
 ##   ancho entre ellos) con dos condensadores detrás, cada uno con un medidor de 4 celdas.
 ##   idle (4 frames): las celdas parpadean en cian una tras otra. charge (8): el canal pasa de apagado a

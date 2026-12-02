@@ -7,7 +7,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 ### Píxel
 - Todo en píxeles enteros: posiciones, tamaños, escalas (×1, ×2, ×3...) y pasos de animación se redondean. Nada de escalas como 1,5 ni sprites a medio píxel. Ejemplo: las posiciones animadas del menú se redondean en cada paso.
 - Diagonales y formas calculadas con pendientes de píxel entero (1:1, 1:2) y medidas desde el centro en píxeles enteros; con pendientes como 10,5:12 salen tramos rectos de 1-2 px junto a los vértices. Y un tono por cara, no por umbral píxel a píxel, o salen píxeles sueltos entre tonos. Ejemplo: el rombo y el borde de la placa de la Tesla de nivel 1.
-- Sin suavizado: texturas con filtro *nearest*, sin antialiasing en `_draw`, diagonales como escaleras de 1 px por fila (como `ClippedBoxStyle`).
+- Sin suavizado: texturas con filtro *nearest*, sin antialiasing en `_draw`, diagonales como escaleras de 1 px por fila (como `ClippedBoxStyle`). Excepción: los sprites que giran usan el shader de giro limpio (art.md › "Animación"), que mezcla solo 1 px de pantalla entre texels; girados en *nearest* sueltan píxeles y hacen dientes.
 - Monogram solo a 16, 32 o 48 px (a otros tamaños sale borrosa). Ver art.md › "Fuente".
 
 ### Estilo
@@ -18,7 +18,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Lo que emite luz (núcleos, motores, luces de aviso) usa los tonos claros del acento.
 - Torretas y naves se dibujan mirando hacia arriba.
 - La base de una torreta no gira y el cañón sí: en la base no van luces ni detalles de acento que solo encajan con el cañón mirando arriba, porque al girar quedan sueltos. Ejemplo: en el Lanzacohetes se quitaron las luces naranjas de las esquinas de la base.
-- La silueta de la base de las torretas (la placa octogonal) se respeta en todos los niveles: no se rellenan las esquinas ni se cuadra con placas o marcos, y el cañón no se sale de ella. Ejemplo: en el nivel 3 del Lanzacohetes se quitó un marco cuadrado.
+- La silueta de la base de las torretas (la placa octogonal) se respeta en todos los niveles: no se rellenan las esquinas ni se cuadra con placas, marcos ni salientes propios. Lo que va encima (cañones, cápsulas, protuberancias, una placa elevada) sí puede sobresalir un poco de ella. Ejemplos: en el nivel 3 del Lanzacohetes se quitó un marco cuadrado; la Lanza dorada perdió sus cuatro placas de esquina y volvió al octógono, y su lanza central sobresale por arriba.
 - Una torreta es una máquina que ocupa su placa, no un aparato suelto encima: el cuerpo llena el hueco de la placa (como el Cryo con su esfera y su aro de luces o el Amplificador con su gema y su cruz). Ejemplo: en la Tesla de nivel 1 se rechazó una escalera de Jacob (dos varillas sobre el pozo negro) porque "no es una torreta".
 - Sin vacíos grandes: el pozo oscuro de la placa no queda a la vista más que en franjas de 1 o 2 px. Ejemplo: en la Tesla de nivel 1 se rechazó un cristal pequeño rodeado de negro.
 - Las zonas de una torreta (marco de la placa, relleno, piezas) se separan con contorno oscuro `#0c0e16`, como el aro de la Lámpara de plasma: el gris, el gris oscuro y el violeta tienen una luminosidad parecida y sin esa línea se mezclan. Ejemplo: marco de 2 px en 8 piezas, cerrado por dentro con una línea negra, en la Tesla de nivel 1.
@@ -26,6 +26,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Lo de dentro no toca el marco: deja al menos 1 px de aire entre una punta o pieza y la línea interior del marco. Ejemplo: la punta del cristal de la Tesla de nivel 1.
 - La placa también se diseña: la octogonal lisa de siempre se ve genérica. Cada torreta le pone algo propio y grande (juntas, remaches, luces empotradas, un engaste o un chasis), sin recargar los laterales.
 - Cada nivel de una torreta cambia el diseño (otra idea o pieza principal), no solo el tamaño: un nivel que es el anterior más gordo no se distingue. Ejemplo: Lanzacohetes, nivel 2 con el cohete en una ventana y depósitos; nivel 3 con el cohete a la vista sobre raíles, depósitos esféricos y rebufo al disparar.
+- Los detalles de una pieza simétrica (luces, aros discontinuos y rejillas de la placa, franjas de una carcasa) son simétricos como ella: en la placa, el mismo dibujo en los cuatro cuartos; en un cuerpo, a izquierda y derecha. Solo la luz y la sombra rompen la simetría. Ejemplo: el aro verde de la placa del Cañón doble destacaba más abajo y a la derecha, y ahora sale del cuarto de arriba a la izquierda reflejado.
 
 ### Legibilidad
 - Se tiene que leer a ×1 sobre el fondo real del juego, no solo ampliado: la silueta y el color de acento bastan para saber qué es y distinguirlo de lo que tiene al lado.
@@ -47,6 +48,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Las animaciones en bucle cierran: el último frame enlaza con el primero sin salto.
 - Las de acción (disparo, carga, generar) acaban antes de que empiece la siguiente y en el mismo frame que el reposo (`default`).
 - Los cambios de forma son coherentes: cada pieza se mueve y se convierte en otra; nada aparece de la nada ni se disuelve píxel a píxel salvo que sea energía o humo.
+- Al estirar o mover una pieza, sus detalles (franjas, rejillas, bisel) se recalculan con ella en cada frame: al acabar solo puede cambiar el color, nunca dar un salto de forma o de sombra. Ejemplo: las cápsulas del Cañón doble al ensancharse en la mejora.
 - Los efectos que marcan un daño en área (explosiones) duran poco y llegan enseguida a su tamaño: si la bola de fuego sigue en pantalla después del daño, se ven naves cruzándola sin recibir nada. Ejemplo: la explosión del Lanzacohetes dura 0,32 s y se forma en 0,1 s.
 - Golpes pequeños (1 px de retroceso, un destello) antes que sacudidas o explosiones grandes, salvo que sea el momento fuerte (morir, el meteorito).
 
@@ -58,7 +60,12 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos veces, pasa a Reglas.
 
+- Entre bocetos de un nivel 1, prefiere el que es un "hermano menor" de los niveles 2 y 3 (mismo chasis y piezas, menos detalle) frente a formas nuevas (cúpula, proa). Ejemplo: el Cañón de plasma.
+- Rechaza las zonas oscuras con contorno en mitad de una pieza que se leen como un agujero (el hueco del centro de la placa del cañón); prefiere una pieza elevada con bisel y luces que sigan su borde, sin tocar la paleta de lo que la rodea. Ejemplo: la placa elevada de la familia del cañón.
+- Lo que gira (el cañón) se centra en la placa y en su eje subiendo o bajando la pieza que gira, no recortando la placa para que encaje solo en reposo. Ejemplo: la familia del cañón subió 1 px.
+- Rechaza los detalles que forman una cara (una lente con una fila de puntos debajo, dos ranuras a los lados) y los píxeles de sombra o brillo sueltos que no siguen una forma.
 - Avisos con objeto propio y animado antes que una caja de texto, y compactos: en el aviso de logro eligió la medalla colgante y la pidió más pequeña (de 237 a 132 px de ancho) y de uno en uno, nunca dos a la vez.
+- En movimiento prima la suavidad sobre el píxel perfecto: para girar cañones y naves eligió el muestreo suave (borde mezclado de 1 px de pantalla) frente a RotSprite en la rejilla del juego y a 16 direcciones fijas.
 - Pocos detalles en los laterales: los lados recargados cansan aunque cada detalle tenga sentido. Ejemplo: en el nivel 3 del Lanzacohetes se quitaron las franjas de aviso de la base que asomaban junto a los depósitos y los raíles pasaron de 8 luces a 3.
 - Diseños que continúan la familia de su torreta antes que ideas sueltas: en la Tesla de nivel 1 eligió las bobinas gemelas (2 bobinas → 4 de la Tormenta → la Lámpara) y pidió mezclarlas con el cristal en vez de cambiar de idea.
 - Placas con contraste de color y un marco claro antes que metal liso o detalles finos: en la Tesla de nivel 1 eligió el blindaje violeta (paneles violetas dentro de un marco gris de una pieza, con canal de luz) frente a nervios de luz sobre metal oscuro y espiras.

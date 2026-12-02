@@ -154,7 +154,7 @@ La primera vez que se juega un sector con algún poder desbloqueado (en la progr
   2. `STATION_BASE`: la estación del mapa ("si sus naves alcanzan la estación..."). Informativo.
   3. `STATION_HEALTH`: su vida en la barra (`Sidebar.station_header`). Informativo.
   4. `PREPARE`: "hay que preparar las defensas"; sin nada señalado. Informativo.
-  5. `PLACE_TURRETS`: los créditos (`Sidebar.credits_header`), el botón del Cañón doble (o la pestaña Torretas si no está abierta), las casillas de torreta libres y las torretas ya colocadas (siguen a la vista, sin borde, hasta que están las 3). Acaba cuando no queda ninguna libre (`LevelState.turret_placed`; el dinero da justo para las 3).
+  5. `PLACE_TURRETS`: los créditos (`Sidebar.credits_header`), el botón del Cañón de plasma (o la pestaña Torretas si no está abierta), las casillas de torreta libres y las torretas ya colocadas (siguen a la vista, sin borde, hasta que están las 3). Acaba cuando no queda ninguna libre (`LevelState.turret_placed`; el dinero da justo para las 3).
   6. `OPEN_WAVES`: la pestaña Oleadas (se mira en `_process`, porque cambiar de pestaña no emite nada).
   7. `INSPECT_ENEMY`: el bloque de la oleada que se ve (`Sidebar.get_viewed_wave_block()`); acaba al inspeccionar una nave (`LevelState.inspected_changed` con un `EnemyData`).
   8. `ENEMY_INFO`: la ficha de la izquierda (`InfoPanel`). Informativo.
