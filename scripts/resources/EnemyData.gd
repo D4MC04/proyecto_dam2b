@@ -44,6 +44,12 @@ func get_inspect_icon() -> Texture2D:
 		return sprite_frames.get_frame_texture("up", 0)
 	return null
 
+func get_inspect_frames() -> Array[SpriteFrames]:
+	var layers: Array[SpriteFrames] = []
+	if sprite_frames != null:
+		layers.append(sprite_frames)
+	return layers
+
 func get_inspect_name() -> String:
 	return tr(name)
 

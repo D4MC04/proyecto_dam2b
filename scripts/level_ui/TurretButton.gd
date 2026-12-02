@@ -97,21 +97,13 @@ func setup(turret_data: TurretData, money: int, locked: bool = false) -> void:
 func _setup_sprites() -> void:
 	base_sprite.sprite_frames = data.sprite_frames
 	cannon_sprite.sprite_frames = data.cannon
-	_play_idle(base_sprite)
-	_play_idle(cannon_sprite)
+	IdlePreview.play_idle(base_sprite)
+	IdlePreview.play_idle(cannon_sprite)
 
 # IconRect ocupa todo el ancho del botón: los sprites van en su centro.
 func _center_sprites() -> void:
 	base_sprite.position = (icon_rect.size / 2.0).floor()
 	cannon_sprite.position = base_sprite.position
-
-func _play_idle(sprite: AnimatedSprite2D) -> void:
-	if sprite.sprite_frames == null:
-		return
-	for animation: StringName in [&"default", &"spin"]:
-		if sprite.sprite_frames.has_animation(animation):
-			sprite.play(animation)
-			return
 
 func set_money(amount: int) -> void:
 	_money = amount

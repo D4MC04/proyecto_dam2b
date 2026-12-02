@@ -152,6 +152,13 @@ func get_attack_label() -> String:
 func get_inspect_icon() -> Texture2D:
 	return icon
 
+func get_inspect_frames() -> Array[SpriteFrames]:
+	var layers: Array[SpriteFrames] = []
+	for frames: SpriteFrames in [sprite_frames, cannon]:
+		if frames != null:
+			layers.append(frames)
+	return layers
+
 func get_inspect_name() -> String:
 	return tr(name)
 
