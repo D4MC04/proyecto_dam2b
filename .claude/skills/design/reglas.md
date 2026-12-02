@@ -32,6 +32,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Nada cambia de tamaño ni de sitio al cambiar el contenido (textos, páginas, valores): se reserva el sitio del caso más grande.
 
 ### Animación
+- Una torreta o una nave, se enseñe donde se enseñe (UI, menús, fichas, hologramas, vistas previas), va con su animación de reposo en bucle (torreta: base y cañón; nave: el motor de `up`), nunca un frame suelto. Se usa `IdlePreview` (o sus estáticas `idle_animation`/`play_idle` en sprites o dibujos sueltos). Ejemplo: el escáner de la ficha y las celdas de oleadas enseñaban un frame quieto.
 - Las animaciones en bucle cierran: el último frame enlaza con el primero sin salto.
 - Las de acción (disparo, carga, generar) acaban antes de que empiece la siguiente y en el mismo frame que el reposo (`default`).
 - Los cambios de forma son coherentes: cada pieza se mueve y se convierte en otra; nada aparece de la nada ni se disuelve píxel a píxel salvo que sea energía o humo.

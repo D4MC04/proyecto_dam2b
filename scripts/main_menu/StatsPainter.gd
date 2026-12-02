@@ -188,13 +188,14 @@ func _draw_ring(item: CanvasItem, grow: float) -> void:
 		OfficePaint.text(item, Vector2i(right - OfficePaint.text_width(count), y), count,
 				OfficePaint.METAL if i == rows.size() - 1 else color)
 
-# Frame de la animación "default" (la de reposo, como en el mapa) que toca ahora; null si no hay.
+# Frame del reposo (como en el mapa: "default", o "spin" en la Minigun) que toca ahora; null si no hay.
 func _idle_frame(frames: SpriteFrames) -> Texture2D:
-	if frames == null or not frames.has_animation(&"default"):
+	var animation: StringName = IdlePreview.idle_animation(frames)
+	if animation == &"":
 		return null
-	var count: int = frames.get_frame_count(&"default")
-	var speed: float = frames.get_animation_speed(&"default")
-	return frames.get_frame_texture(&"default", int(time * speed) % count if speed > 0.0 else 0)
+	var count: int = frames.get_frame_count(animation)
+	var speed: float = frames.get_animation_speed(animation)
+	return frames.get_frame_texture(animation, int(time * speed) % count if speed > 0.0 else 0)
 
 # "Volver" como ScreenButton: solo el contorno, con un relleno tenue al pasar el ratón.
 func _draw_back(item: CanvasItem) -> void:

@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/power_meteor.png" id="8_meteor_icon"]
 [ext_resource type="Texture2D" path="res://assets/ui/power_freeze.png" id="9_freeze_icon"]
 [ext_resource type="Texture2D" path="res://assets/ui/power_orbital.png" id="10_orbital_icon"]
+[ext_resource type="Script" path="res://scripts/level_ui/IdlePreview.gd" id="11_idle_preview"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_screen"]
 
@@ -74,7 +75,7 @@ custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="IconRect" type="TextureRect" parent="Content/Screen/DetailView/IconPad"]
+[node name="IconRect" type="Control" parent="Content/Screen/DetailView/IconPad"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -87,7 +88,7 @@ offset_top = -17.0
 offset_right = 17.0
 offset_bottom = 17.0
 mouse_filter = 2
-stretch_mode = 3
+script = ExtResource("11_idle_preview")
 
 [node name="NameLabel" type="Label" parent="Content/Screen/DetailView"]
 unique_name_in_owner = true

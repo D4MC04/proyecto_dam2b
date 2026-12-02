@@ -197,6 +197,7 @@ Estilo propio (torretas, enemigos nuevos, estación, tileset de espacio). Cada s
 - Cañones de torreta: `default` (reposo) y `fire_0`, `fire_1`... (disparo, sin bucle). `default` está en bucle en Cryo, Tesla, Rail y Disintegrator. El Cañón doble tiene `fire_0` y `fire_1`. La Minigun no tiene animación de disparo: tiene `spin`, en bucle, cuya velocidad lleva el código (ver [torretas.md](torretas.md)). En el Disintegrator, `fire_0` a `fire_2` son un bucle por nivel de haz. El Minero tiene `default` (4 frames, en bucle) y `generate` (7 frames, sin bucle).
 - Enemigos: todos tienen 3 frames. Las cuatro animaciones `up`, `down`, `left` y `right` existen en todos; en los que tienen el dibujo mirando hacia arriba, el giro se hace por código.
 - Los sprites de torreta y enemigo se dibujan mirando hacia arriba.
+- Fuera del mapa (UI, menús, fichas, hologramas, vistas previas) una torreta o una nave se enseña siempre en su animación de reposo en bucle, nunca un frame suelto: torreta con base y cañón (`default`, o `spin` en la Minigun) y nave con su `up` (el motor). Para eso está `IdlePreview` (ver [ui.md](ui.md) › "InfoPanel"), cuyas estáticas sirven también para sprites o dibujos sueltos. Excepción: los dibujos de radar (`SectorRadar`, el desbloqueo de sector), que son siluetas monocromas sin animación.
 
 ## Convención de nombres
 
