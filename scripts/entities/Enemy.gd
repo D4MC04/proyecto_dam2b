@@ -195,9 +195,10 @@ func show_heal(amount: float) -> void:
 	_flash_heal()
 
 # Onda verde que sube por la nave con el contorno brillando, como la del Amplificador en las torretas.
-# No pisa otro material (la disolución del camuflaje).
+# No pisa otro material (la disolución del camuflaje); el de giro limpio de RotatingSprite sí.
 func _flash_heal() -> void:
-	if sprite.material != null and sprite.material != _heal_scan:
+	var resting: bool = sprite.material == null or (sprite is RotatingSprite and (sprite as RotatingSprite).is_resting())
+	if not resting and sprite.material != _heal_scan:
 		return
 	if _heal_scan == null:
 		_heal_scan = ShaderMaterial.new()

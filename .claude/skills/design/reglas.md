@@ -6,7 +6,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 ### Píxel
 - Todo en píxeles enteros: posiciones, tamaños, escalas (×1, ×2, ×3...) y pasos de animación se redondean. Nada de escalas como 1,5 ni sprites a medio píxel. Ejemplo: las posiciones animadas del menú se redondean en cada paso.
-- Sin suavizado: texturas con filtro *nearest*, sin antialiasing en `_draw`, diagonales como escaleras de 1 px por fila (como `ClippedBoxStyle`).
+- Sin suavizado: texturas con filtro *nearest*, sin antialiasing en `_draw`, diagonales como escaleras de 1 px por fila (como `ClippedBoxStyle`). Excepción: los sprites que giran usan el shader de giro limpio (art.md › "Animación"), que mezcla solo 1 px de pantalla entre texels; girados en *nearest* sueltan píxeles y hacen dientes.
 - Monogram solo a 16, 32 o 48 px (a otros tamaños sale borrosa). Ver art.md › "Fuente".
 
 ### Estilo
@@ -57,4 +57,5 @@ Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos 
 - Lo que gira (el cañón) se centra en la placa y en su eje subiendo o bajando la pieza que gira, no recortando la placa para que encaje solo en reposo. Ejemplo: la familia del cañón subió 1 px.
 - Rechaza los detalles que forman una cara (una lente con una fila de puntos debajo, dos ranuras a los lados) y los píxeles de sombra o brillo sueltos que no siguen una forma.
 - Avisos con objeto propio y animado antes que una caja de texto, y compactos: en el aviso de logro eligió la medalla colgante y la pidió más pequeña (de 237 a 132 px de ancho) y de uno en uno, nunca dos a la vez.
+- En movimiento prima la suavidad sobre el píxel perfecto: para girar cañones y naves eligió el muestreo suave (borde mezclado de 1 px de pantalla) frente a RotSprite en la rejilla del juego y a 16 direcciones fijas.
 - Pocos detalles en los laterales: los lados recargados cansan aunque cada detalle tenga sentido. Ejemplo: en el nivel 3 del Lanzacohetes se quitaron las franjas de aviso de la base que asomaban junto a los depósitos y los raíles pasaron de 8 luces a 3.
