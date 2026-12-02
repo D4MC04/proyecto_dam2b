@@ -183,6 +183,9 @@ func _draw() -> void:
 	if data.is_amplifier():
 		# El aura, en ámbar.
 		AmpAura.draw_circle_aura(self, data.attack_range)
+	elif data.orbit and _orbit:
+		# Los anillos por los que giran las cargas, que se estiran con el alcance.
+		data.orbit.draw_rings(self, _orbit.range_radius(), BuildManager.RANGE_FILL_COLOR, BuildManager.RANGE_BORDER_COLOR)
 	elif attack_range_shape.shape:
 		# La forma del detector, que crece con el efecto de alcance del Amplificador.
 		BuildManager.draw_range_circle(self, attack_range_shape.shape, data.min_range)

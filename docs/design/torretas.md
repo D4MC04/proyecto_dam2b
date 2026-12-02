@@ -33,7 +33,7 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 | Cryo ventisca | Cryo | 500 | 12 | 96 | 2,0 | Onda mayor (`wave_scale` 1,5), frena al 35 % durante 4,5 s. Aspecto de vórtice: el aro del cañón acelera durante la recarga (ver [art.md](art.md)) |
 | Lanzamisiles | Lanzacohetes | 400 | 100 | 80 | 1,5 | Un solo cohete más gordo que el del nivel 1 (antes era una salva de 2 × 50) que explota en área de 25 px. Cohete de 300 px/s con estela y humo |
 | Tormenta | Tesla | 700 | 50 | 120 | 1,3 | Cadena de 6 objetivos, saltos de 80 px |
-| Cinturón | Orbitador | 700 | 85 | anillo 76-100 | 1,0 | Hasta 5 cargas, área de 26 px, giran a 110°/s |
+| Cinturón | Orbitador | 700 | 85 | 96 | 1,0 | Dos anillos elípticos cruzados en X en vez de uno redondo, 3 cargas por anillo, giran a 110°/s |
 | Rail Gauss | Rail | 1000 | 800 | 176 | 4,5 | Haz de 900 px y `half_width` 16 |
 | Aniquilador | Disintegrator | 900 | 60/130/280 por s | 128 | no se usa | Sube de nivel en la mitad de tiempo (`level_time` 0,75) |
 | Amplificador mayor | Amplificador | 800 | no ataca | aura 100 | no se usa | Las torretas de su aura ganan el efecto mayor |
@@ -47,7 +47,7 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 | Lanzamisiles II | 800 | Un solo cohete gigante de 120 de daño (antes salva de 2 × 60), alcance 80 → 90 (área y velocidad igual que el nivel 2). Ya tiene sus sprites propios (`turret2_level3/`) y su animación de mejora |
 | Cryo ventisca III | 1000 | Daño 12 → 15, alcance 96 → 112 (`wave_scale` 1,75), frena al 25 % durante 5 s |
 | Lámpara de plasma (diseño propio) | 1400 | Daño 50 → 60, 7 objetivos (8 por la fórmula, se deja en 7), saltos de 88 px, alcance 120 → 125. Sin mecánica nueva (excepción pedida). Sprites propios en `tesla_level3/` (ver [art.md](art.md)) |
-| Cinturón III (aspecto propio, sin mecánica nueva todavía) | 1400 | Cadencia 1,0 → 0,7 s, daño 85 → 103, área 28, hasta 6 cargas, 120°/s. Sprites propios en `orbiter_level3/` (diseño "Armilla", ver [art.md](art.md)) y animación de mejora |
+| Cinturón III (diseño propio) | 1400 | Tres anillos elípticos tipo átomo, 4 cargas por anillo; cadencia 1,0 → 0,7 s, daño 85 → 103, alcance 96 → 104, 120°/s. Sprites propios en `orbiter_level3/` (diseño "Armilla", ver [art.md](art.md)) y animación de mejora |
 | Rail Gauss III | 2000 | Daño 800 → 975, cadencia 4,5 → 4,25 s, haz de 1000 px y `half_width` 18, alcance 176 → 184 |
 | Aniquilador III | 1800 | 73/160/350 por s, `level_time` 0,375, alcance 128 → 136 |
 | Amplificador mayor III | 1600 | `amplifier_level` 3: efecto = `major` + (`major` − `normal`) / 2 (en la Tesla, redondeado) |
@@ -148,7 +148,7 @@ Funciones para la ficha:
 | `PulseData` | DAÑO, FRENADO (`-45%` con `slow_factor` 0,55), DURACIÓN (de la ralentización) |
 | `ChainData` | DAÑO, OBJETIVOS (`max_targets`), SALTO (`jump_range`) |
 | `BeamData` | DAÑO, PERFORA ("TODOS") |
-| `OrbitData` | DAÑO, ÁREA (`splash_radius`), CARGAS (`max_orbs`), GIRO (`orbit_speed`, en °/s) |
+| `OrbitData` | DAÑO, CARGAS (`orbs_per_ring`, con varios anillos «`ring_count` × `orbs_per_ring`»), GIRO (`orbit_speed`, en °/s) |
 | `FocusBeamData` | DPS (`35/70` si cabe en `StatEntry.MAX_VALUE_CHARS`, 7 caracteres; si no, una fila por nivel: DPS N1 `35`, DPS N2 `70`, DPS N3 `140`), T. NIVEL |
 
 Los valores usan `UiFormat.abbreviate`, `UiFormat.number` y `UiFormat.seconds`. Un stat nuevo es una entrada más en el `get_stats()` que toque; la ficha no cambia.
@@ -164,7 +164,7 @@ Recursos en `resources/turret_data/`:
 | `tesla` | Tesla | 350 | 1,3 | 110 | no gira | Cadena: 30 de daño, 3 enemigos, saltos de 64 px |
 | `rail` | Rail | 500 | 5,0 | 160 | 45 | Haz: 450 de daño a toda la línea, 700 px de largo |
 | `disintegrator` | Disintegrator | 450 | no se usa | 112 | 140 | Haz continuo: 35, 70 y 140 de daño/s |
-| `orbiter` | Orbitador | 350 | 1,6 | anillo 76-100 | no gira | Órbita: cargas de 50 de daño en área de 22 px, hasta 4, a 90°/s. Mejora: Cinturón (`orbiter_fusion`, 700): 1,0 s, 85 de daño, área 26, hasta 5, a 110°/s. Sin sonido |
+| `orbiter` | Orbitador | 350 | 1,6 | 88 (un anillo redondo) | no gira | Órbita: cargas de 50 de daño a un solo enemigo, 4 en su anillo, a 90°/s. Mejora: Cinturón (`orbiter_fusion`, 700): 1,0 s, 85 de daño, alcance 96, 2 anillos × 3 cargas, a 110°/s. Sin sonido |
 | `amplifier` | Amplificador | 400 | no se usa | aura 100 | no gira | Ninguno: amplifica a las torretas de alrededor |
 | `miner` | Minero | 300 | 5,0 (intervalo) | no tiene | no gira | Ninguno: +10€ cada 5 s de oleada (la Excavadora, +20€) |
 
@@ -289,10 +289,14 @@ Torreta de apoyo que da dinero (`miner.tres`, mejora `miner_fusion.tres` "Excava
 
 `scripts/entities/Orbit.gd` + `OrbitData`. Torreta: Orbitador (y sus mejoras, el Cinturón y el Cinturón III).
 
-- No apunta ni elige objetivo. El emisor no gira (`_is_static`) y `default` está en bucle. En cada cooldown, si hay menos de `max_orbs` cargas en órbita, reproduce `fire_0` y en `fire_frame` (3) genera una; con la órbita llena no hace nada. Genera también sin enemigos, así que entre oleadas se llena.
-- `Orbit` es un nodo hijo de la torreta (por encima de torretas y enemigos) y sus hijos son las cargas (`AnimatedSprite2D` con `orb_frames`). Todas giran juntas a `orbit_speed` °/s alrededor de la torreta, a medio camino entre `min_range` y el radio de `attack_range` (88 px: anillo 76-100, de 24 px de ancho). Cada carga nueva sale en espiral desde el borde del emisor (6 px) hasta la órbita en `deploy_time` s, frenando al final, y se coloca en medio del hueco más grande entre las que ya giran, así que quedan repartidas.
-- Ya en órbita, choca con el primer enemigo del rango cuyo centro quede a menos de medio ancho del anillo (12 px), aunque esté camuflado (no apunta, choca). Mientras sale en espiral no choca: por eso no alcanza a lo que pasa pegado a la torreta.
-- Al chocar hace `damage` a todos los enemigos a menos de `splash_radius` y deja `impact_frames` a escala `impact_scale` (2, un anillo de unos 23 px de radio).
+- No apunta ni elige objetivo. El emisor no gira (`_is_static`) y `default` está en bucle. En cada cooldown (`attack_cooldown`, la velocidad a la que salen las cargas), si queda sitio en algún anillo (`OrbitData.max_orbs()` = `ring_count` × `orbs_per_ring`), reproduce `fire_0` y en `fire_frame` (3) genera una; con todos llenos no hace nada. Genera también sin enemigos, así que entre oleadas se llena.
+- **Anillos.** Las cargas giran por `ring_count` anillos, elipses con el eje corto = `ring_ratio` × el largo, el primero inclinado `ring_tilt` grados y los demás repartidos a 180° ÷ `ring_count` (`OrbitData.ring_point()`). Orbitador: 1 anillo redondo. Cinturón: 2 elipses (0,45) cruzadas en X (45° y 135°), como sus giroscopios. Cinturón III: 3 elipses (0,4) tipo átomo (90°, 150° y 210°), como sus anillos. El alcance (radio de `attack_range`) es el del círculo que rodea todos los anillos: el eje largo de cada elipse mide eso, así que al subirlo (en los datos o con el Amplificador) se estiran todos. Orbitador 88 px, Cinturón 96 y Cinturón III 104 (cada uno con su `collision_shapes/`). Ya no usan `min_range`.
+- **Reparto.** Cada carga nueva va al anillo con menos cargas y, con empate, al primero: con los anillos vacíos se reparten por turnos (una al primero, una al segundo, una al tercero, otra al primero...) y, cuando una choca, la siguiente rellena ese anillo. Dentro de su anillo se coloca en medio del hueco más grande entre las que ya giran.
+- `Orbit` es un nodo hijo de la torreta (por encima de torretas y enemigos) y sus hijos son las cargas (`AnimatedSprite2D` con `orb_frames`). Todas avanzan a la vez `orbit_speed` °/s en el ángulo de su elipse. Cada carga nueva sale desde el borde del emisor (6 px) hasta su punto del anillo en `deploy_time` s, frenando al final.
+- Ya en su anillo, choca con el primer enemigo vivo cuyo centro quede a menos de `hit_radius` (10 px), aunque esté camuflado (no apunta, choca). Mientras sale no choca.
+- **Un solo objetivo.** Al chocar hace `damage` solo a ese enemigo, deja `impact_frames` sobre él (a escala 1, un chispazo de 16x16 como los impactos de bala) y la carga desaparece.
+- **Rango visible.** Con el ratón encima, en la vista previa de colocar y con la opción de ver alcances, las torretas de órbita no pintan un círculo: pintan cada anillo como la franja en la que chocan sus cargas (`hit_radius` a cada lado), con el relleno y el borde cian de siempre (`OrbitData.draw_rings()`).
+- **Panel de balanceo**: en la pestaña Torretas se editan el alcance, el cooldown, el daño, «Anillos» (`ring_count`), «Por anillo» (`orbs_per_ring`) y «Vel. giro» (`orbit_speed`).
 - Con un EMP las cargas se quedan quietas y no chocan; al venderla o mejorarla, las cargas desaparecen con ella.
 
 ### Effect

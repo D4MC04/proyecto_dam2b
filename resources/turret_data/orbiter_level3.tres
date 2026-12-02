@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/turrets/orbiter_level3/orbiter_full_up.png" id="2"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/orbiter_level3.tres" id="3"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/orbiter_level3_cannon.tres" id="4"]
-[ext_resource type="Shape2D" path="res://resources/collision_shapes/orbiter.tres" id="5"]
+[ext_resource type="Shape2D" path="res://resources/collision_shapes/orbiter_level3.tres" id="5"]
 [ext_resource type="Resource" path="res://resources/orbit_data/orbiter_level3.tres" id="6"]
 [ext_resource type="Resource" path="res://resources/amp_effects/orbiter.tres" id="amp"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/orbiter_level3_transform.tres" id="upgrade"]
@@ -17,7 +17,6 @@ attack_cooldown = 0.7
 icon = ExtResource("2")
 sprite_frames = ExtResource("3")
 attack_range = ExtResource("5")
-min_range = 76.0
 cannon = ExtResource("4")
 orbit = ExtResource("6")
 amp_effect = ExtResource("amp")

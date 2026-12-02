@@ -2,7 +2,7 @@ extends SceneTree
 ## Genera los sprites de los tres niveles del Orbitador (Orbitador, Cinturón y Armilla, en
 ## assets/sprites/turrets/orbiter/, orbiter_fusion/ y orbiter_level3/), las dos animaciones de mejora
 ## (orbiter_transform_sheet.png en orbiter_fusion/ y orbiter_level3/) y los SpriteFrames del nivel 3 y
-## de las mejoras en resources/sprite_frames/.
+## de las mejoras y los del impacto de los tres niveles en resources/sprite_frames/.
 ##
 ## Uso: godot --headless --path . -s scripts/tools/make_orbiter.gd
 ## Con `-- --preview=<carpeta>` solo escribe en esa carpeta los PNG del nivel 3 y de las dos mejoras.
@@ -10,7 +10,8 @@ extends SceneTree
 ## Por carpeta: orbiter_base.png (32x32), orbiter_cannon_idle_sheet.png (en bucle: 4 frames de 32x32,
 ## 8 en el nivel 3), orbiter_cannon_fire_sheet.png (6 frames de 32x32: el núcleo crece, destella en el
 ## frame 3, cuando sale la carga, y vuelve), orbiter_bullet_sheet.png (4 frames en bucle de 10x10, 12x12
-## en el nivel 3: la carga que orbita), orbiter_impact_sheet.png (6 frames de 24x24) y orbiter_full_up.png
+## en el nivel 3: la carga que orbita), orbiter_impact_sheet.png (5 frames de 16x16: el chispazo sobre la
+## nave a la que pega) y orbiter_full_up.png
 ## (icono con el núcleo encendido).
 ##
 ## La base es la plantilla del Cañón de plasma con las luces en violeta. El emisor no gira: aro de metal
@@ -26,10 +27,10 @@ extends SceneTree
 
 const SIZE: int = 32
 const ORB_SIZE: int = 10
-const IMPACT_SIZE: int = 24
+const IMPACT_SIZE: int = 16
 const IDLE_FRAMES: int = 4
 const FIRE_FRAMES: int = 6
-const IMPACT_FRAMES: int = 6
+const IMPACT_FRAMES: int = 5
 
 const OUTLINE: Color = Color("#0c0e16")
 # Metal gris azulado de las torretas, de sombra a luz (ver docs/design/art.md)
@@ -142,6 +143,8 @@ func _initialize() -> void:
 		var resource: String = "orbiter_fusion_transform.tres" if to_level == 2 else "orbiter_level3_transform.tres"
 		error = maxi(error, _write_frames(resource, [_animation(&"default", sheet, TRANSFORM_FRAME, frames.size(), false, TRANSFORM_FPS)]))
 	error = maxi(error, _write_level3_frames())
+	error = maxi(error, _write_frames("orbiter_impact.tres", [_animation(&"default", LEVEL_DIRS[0] + "orbiter_impact_sheet.png", IMPACT_SIZE, IMPACT_FRAMES, false, 14)]))
+	error = maxi(error, _write_frames("orbiter_fusion_impact.tres", [_animation(&"default", LEVEL_DIRS[1] + "orbiter_impact_sheet.png", IMPACT_SIZE, IMPACT_FRAMES, false, 14)]))
 	quit(error)
 
 
@@ -202,9 +205,16 @@ func _write_frames(file_name: String, animations: Array[Dictionary]) -> Error:
 	for animation: Dictionary in animations:
 		if not sheets.has(animation["sheet"]):
 			sheets.append(animation["sheet"])
-	var text: String = '[gd_resource type="SpriteFrames" format=3]\n\n'
+	var path: String = FRAMES_DIR + file_name
+	# Si el recurso ya existía, conserva su uid y el de sus texturas.
+	var old_text: String = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	var text: String = '[gd_resource type="SpriteFrames" format=3%s]\n\n' % _uid_in(old_text.get_slice("\n", 0))
 	for i: int in sheets.size():
-		text += '[ext_resource type="Texture2D" path="%s" id="%d"]\n' % [sheets[i], i + 1]
+		var uid: String = ""
+		for line: String in old_text.split("\n"):
+			if line.begins_with("[ext_resource") and line.contains('path="%s"' % sheets[i]):
+				uid = _uid_in(line)
+		text += '[ext_resource type="Texture2D"%s path="%s" id="%d"]\n' % [uid, sheets[i], i + 1]
 	text += "\n"
 	var index: int = 0
 	var blocks: PackedStringArray = []
@@ -218,7 +228,6 @@ func _write_frames(file_name: String, animations: Array[Dictionary]) -> Error:
 			index += 1
 		blocks.append('{\n"frames": [%s],\n"loop": %s,\n"name": &"%s",\n"speed": %d.0\n}' % [", ".join(frames), "true" if animation["loop"] else "false", animation["name"], animation["speed"]])
 	text += "[resource]\nanimations = [%s]\n" % ", ".join(blocks)
-	var path: String = FRAMES_DIR + file_name
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_error("No se pudo guardar %s" % path)
@@ -226,6 +235,14 @@ func _write_frames(file_name: String, animations: Array[Dictionary]) -> Error:
 	file.store_string(text)
 	print("Guardado %s" % path)
 	return OK
+
+
+## ' uid="..."' de una línea de cabecera o de ext_resource, o "" si no lleva.
+func _uid_in(line: String) -> String:
+	var start: int = line.find(' uid="')
+	if start < 0:
+		return ""
+	return line.substr(start, line.find('"', start + 6) - start + 1)
 
 
 func _save(image: Image, path: String) -> Error:
@@ -435,42 +452,59 @@ func _draw_orb_ring(center: Vector2, angle: float, front: bool) -> void:
 
 # --- Impacto ---
 
-## Destello, bola que se abre en un anillo violeta (doble en el Cinturón) y se deshace en chispas.
+## Chispazo sobre la nave a la que pega una carga (las cargas pegan a un solo enemigo): destello que
+## crece con cuatro chispas (en cruz en el Orbitador, en aspa en el Cinturón y ocho en el nivel 3), aro
+## que se abre (roto en ocho trozos en el nivel 3) y se deshace; en el Cinturón y el nivel 3 el centro
+## es blanco. A escala 1 en el juego, como los impactos de bala.
 func _make_impact(frame: int) -> Image:
-	if _level == 3:
-		return _make_level3_impact(frame)
 	_new_image(IMPACT_SIZE)
 	_rng.seed = 11 + frame
-	var center: Vector2 = Vector2(11.5, 11.5)
-	var core: Color = WHITE if _major else VIOLET[3]
+	var center: Vector2 = Vector2(7.5, 7.5)
+	var core: Color = WHITE if _level >= 2 else VIOLET[3]
 	match frame:
 		0:
-			_fill_circle(center, 4.0, VIOLET[2])
-			_fill_circle(center, 2.6, core)
+			_fill_circle(center, 2.6, VIOLET[2])
+			_fill_circle(center, 1.5, core)
 		1:
-			_fill_circle(center, 6.5, VIOLET[1])
-			_fill_circle(center, 5.0, VIOLET[2])
-			_fill_circle(center, 2.5, core)
+			_fill_circle(center, 4.2, VIOLET[1])
+			_fill_circle(center, 3.2, VIOLET[2])
+			_fill_circle(center, 2.0, core)
+			var sparks: int = 8 if _level == 3 else 4
+			for i: int in sparks:
+				var angle: float = i * TAU / sparks + (PI / 4.0 if _level == 2 else 0.0)
+				var point: Vector2 = center + Vector2.from_angle(angle) * 5.6
+				_put(roundi(point.x - 0.5), roundi(point.y - 0.5), core)
 		2:
-			_ring(center, 8.5, 2.0, VIOLET[2], 1.0)
-			_ring(center, 6.5, 1.0, VIOLET[1], 1.0)
-			_fill_circle(center, 2.0, VIOLET[2])
-			if _major:
-				_ring(center, 4.5, 1.0, core, 1.0)
+			_impact_ring(center, 6.2, 1.6, VIOLET[2], 1.0)
+			_fill_circle(center, 1.0, core)
 		3:
-			_ring(center, 10.0, 1.0, VIOLET[2], 1.0)
-			_ring(center, 8.5, 1.0, VIOLET[1], 0.8)
-			if _major:
-				_ring(center, 6.0, 1.0, VIOLET[2], 0.8)
+			_impact_ring(center, 7.2, 1.0, VIOLET[1], 0.8)
 		4:
-			_ring(center, 11.0, 1.0, VIOLET[1], 0.7, 0.5)
-		5:
-			_ring(center, 11.5, 1.0, VIOLET[0], 0.6, 0.25)
-	if frame >= 2:
-		for i: int in 8 - frame:
-			var spark: Vector2 = center + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.0, 10.0)
-			_put(roundi(spark.x), roundi(spark.y), VIOLET[2])
+			_impact_ring(center, 7.8, 1.0, VIOLET[0], 0.45)
+	if frame >= 3:
+		for i: int in 3:
+			var spark: Vector2 = center + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.0, 6.5)
+			_put(roundi(spark.x), roundi(spark.y), core if i == 0 else VIOLET[2])
 	return _image
+
+
+## Aro del chispazo: entero en el nivel 1 y 2 al abrirse y luego punteado; en el nivel 3, roto en ocho
+## trozos que se separan.
+func _impact_ring(center: Vector2, radius: float, width: float, color: Color, alpha: float) -> void:
+	if _level < 3:
+		_ring(center, radius, width, color, alpha, 1.0 if alpha >= 1.0 else 0.55)
+		return
+	var tinted: Color = color
+	tinted.a = alpha
+	for y: int in IMPACT_SIZE:
+		for x: int in IMPACT_SIZE:
+			var offset: Vector2 = Vector2(x, y) - center
+			var distance: float = offset.length()
+			if distance < radius - width or distance >= radius:
+				continue
+			if fposmod(offset.angle() / TAU * 8.0, 1.0) < 0.3 + (1.0 - alpha) * 0.4:
+				continue
+			_put(x, y, tinted)
 
 
 ## Anillo de grosor width por dentro de radius. Con density < 1 sale punteado.
@@ -622,43 +656,6 @@ func _make_level3_orb(frame: int) -> Image:
 	_fill_circle(center, 2.3, VIOLET[1])
 	_fill_circle(center, 1.5, VIOLET[2])
 	_fill_circle(center, 0.8, WHITE)
-	return _image
-
-
-## Impacto del nivel 3 (24x24): destello y un aro grueso que se rompe en ocho trozos que salen.
-func _make_level3_impact(frame: int) -> Image:
-	_new_image(IMPACT_SIZE)
-	_rng.seed = 31 + frame
-	var center: Vector2 = Vector2(11.5, 11.5)
-	if frame == 0:
-		_fill_circle(center, 4.2, VIOLET[2])
-		_fill_circle(center, 2.8, WHITE)
-	else:
-		var radius: float = [0.0, 6.5, 9.0, 10.5, 11.5, 11.5][frame]
-		var width: float = [0.0, 2.6, 2.0, 1.0, 1.0, 1.0][frame]
-		var alpha: float = [1.0, 1.0, 1.0, 0.85, 0.55, 0.3][frame]
-		for y: int in IMPACT_SIZE:
-			for x: int in IMPACT_SIZE:
-				var offset: Vector2 = Vector2(x, y) - center
-				var distance: float = offset.length()
-				if distance < radius - width or distance >= radius:
-					continue
-				if frame >= 2 and fposmod(offset.angle() / TAU * 8.0, 1.0) < 0.25 + frame * 0.1:
-					continue
-				var color: Color = VIOLET[1]
-				if frame == 1 and distance < radius - width + 1.0:
-					color = WHITE
-				elif frame < 4:
-					color = VIOLET[2]
-				color.a = alpha
-				_put(x, y, color)
-		if frame <= 2:
-			_fill_circle(center, 3.0 - frame * 0.6, VIOLET[2])
-			_fill_circle(center, 1.6 - frame * 0.4, WHITE)
-	if frame >= 2:
-		for i: int in 8 - frame:
-			var spark: Vector2 = center + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.0, 10.0)
-			_put(roundi(spark.x), roundi(spark.y), WHITE if i % 3 == 0 else VIOLET[2])
 	return _image
 
 
