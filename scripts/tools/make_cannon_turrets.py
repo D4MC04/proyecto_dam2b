@@ -6,12 +6,14 @@ Uso (desde la raíz del proyecto):
 	python scripts/tools/make_cannon_turrets.py              # escribe assets y resources
 	python scripts/tools/make_cannon_turrets.py --preview D  # solo láminas y GIF ampliados en D
 
-Los tres niveles comparten la misma placa octogonal y el mismo chasis: un bloque central de 10 px
+Los tres niveles comparten la misma placa (la octogonal de metal y, encima, una placa elevada con
+luces del color del nivel) y el mismo chasis: un bloque central de 10 px
 (columnas 11-20) con una lente, y una cápsula a cada lado. Lo que crece de nivel a nivel son las
 cápsulas, los cañones (1, 2 y 3) y el detalle. Las piezas se pintan con plantillas de texto (un
 carácter por píxel) o con rectángulos que se sombrean solos (contorno, bisel claro arriba y a la
 izquierda y cara oscura abajo). Los detalles son simétricos a izquierda y derecha y, en la placa, en
-los cuatro cuartos.
+los cuatro cuartos. Todo lo que va sobre la placa se dibuja aquí con el chasis en las filas 12-22 y
+luego sube LIFT px (ver lift()).
 """
 import math
 import os
@@ -36,16 +38,17 @@ GREEN_TO_GOLD = {'j': 'o', 'g': 'k', 'h': 'l', 'v': 'm', 'i': 'n'}
 # Rampa del fogonazo de cada nivel: oscuro, medio, claro, blanco
 FLASH = {1: '1233', 2: 'ghvi', 3: 'klmn'}
 
-# Placa del nivel 1: metal con las cuatro luces cian, una por esquina en diagonal
-BASE_1 = [
+# Placa de fuera, igual en los tres niveles: metal con luz arriba a la izquierda. El hueco del centro
+# lo tapa la placa elevada (ver plate()).
+BASE = [
 	'                                ',
 	'          ############          ',
 	'         #aaaaaaaaaaaa#         ',
 	'        #aabbbbbbbbbcaa#        ',
 	'       #aabbbbbbbbbcccaa#       ',
 	'      #aabbbbbbbbbcccccaa#      ',
-	'     #21bbbbbbbbbccccccc12#     ',
-	'    #a11bbbb########cccc11a#    ',
+	'     #aabbbbbbbbbcccccccaa#     ',
+	'    #aabbbbb########cccccaa#    ',
 	'   #aabbbbb##aaaaaa##cccccaa#   ',
 	'  #aabbbb##aaaaaaaaaa##ccccaa#  ',
 	' #aabbbbb#aaaaaaaaaaaa#cccccaa# ',
@@ -62,8 +65,8 @@ BASE_1 = [
 	' #aaccccc#aaaaaaaaaaaa#aaaaaaa# ',
 	'  #aacccc##aaaaaaaaaa##aaaaaa#  ',
 	'   #aaccccc##aaaaaa##aaaaaaa#   ',
-	'    #a11cccc########aaaa11a#    ',
-	'     #21cccccccccaaaaaaa12#     ',
+	'    #aaccccc########aaaaaaa#    ',
+	'     #aacccccccccaaaaaaaaa#     ',
 	'      #aaccccccccaaaaaaaa#      ',
 	'       #aacccccaaaaaaaaa#       ',
 	'        #aacccaaaaaaaaa#        ',
@@ -71,42 +74,21 @@ BASE_1 = [
 	'          ############          ',
 	'                                ',
 ]
-# Placa del nivel 2: la misma con un aro verde discontinuo (el del nivel 3 es este en oro)
-BASE_2 = [
-	'                                ',
-	'          ############          ',
-	'         #aaaaaaaaaaaa#         ',
-	'        #aabbbghhgbbcaa#        ',
-	'       #aabbbbbbbbbcccaa#       ',
-	'      #aabbbbbbbbbcccccaa#      ',
-	'     #hggbhhbbbbbccchhcggh#     ',
-	'    #aggbhbb########cchcgga#    ',
-	'   #aagbhbb##aaaaaa##cchcgaa#   ',
-	'  #aabbbb##aaaaaaaaaa##ccccaa#  ',
-	' #aabbbbb#aaaaaaaaaaaa#cccccaa# ',
-	' #abbbbb#aaaaaaaaaaaaaa#ccccca# ',
-	' #abbhb##aaaaaaaaaaaaaa##chcca# ',
-	' #abbhb#aaaaaaaaaaaaaaaa#chcca# ',
-	' #agbhb#aaaaaaaaaaaaaaaa#chcga# ',
-	' #ahbhb#aaaaaaaaaaaaaaaa#chaha# ',
-	' #ahbhb#aaaaaaaaaaaaaaaa#chaha# ',
-	' #agbhc#aaaaaaaaaaaaaaaa#ahaga# ',
-	' #abbhc#aaaaaaaaaaaaaaaa#ahaaa# ',
-	' #abchc##aaaaaaaaaaaaaa##ahaaa# ',
-	' #accccc#aaaaaaaaaaaaaa#aaaaaa# ',
-	' #aaccccc#aaaaaaaaaaaa#aaaaaaa# ',
-	'  #aacccc##aaaaaaaaaa##aaaaaa#  ',
-	'   #aagchcc##aaaaaa##aahagaa#   ',
-	'    #aggchcc########aahagga#    ',
-	'     #hggchhcccccaaahhaggh#     ',
-	'      #aaccccccccaaaaaaaa#      ',
-	'       #aacccccaaaaaaaaa#       ',
-	'        #aacccghhgaaaaa#        ',
-	'         #aaaaaaaaaaaa#         ',
-	'          ############          ',
-	'                                ',
-]
-BASE_3 = [''.join(GREEN_TO_GOLD.get(ch, ch) for ch in row) for row in BASE_2]
+# Placa elevada del centro: octógono de las columnas y filas 6-25 con chaflán de 4 px
+RAISED = (6, 6, 25, 25)
+RAISED_CUT = 4
+# Luces de la placa elevada de cada nivel: oscuro, medio, claro
+PLATE_RAMP = {1: '123', 2: 'ghv', 3: 'klm'}
+# Faro de cada esquina de la placa elevada: (columna, fila) desde la esquina de arriba a la izquierda
+# de RAISED y tono (0 oscuro, 1 medio, 2 claro). Sigue el chaflán y sale 1 px por cada canto recto;
+# se refleja en las cuatro esquinas.
+CORNER_LAMP = [(1, 3, 0), (2, 2, 1), (3, 1, 0), (1, 4, 0), (2, 3, 2), (3, 2, 2), (4, 1, 0), (2, 4, 0), (4, 2, 0),
+		(5, 1, 0), (1, 5, 0)]
+# Cian -> verde (luces de la placa al mejorar al nivel 2)
+CYAN_TO_GREEN = {'1': 'g', '2': 'h', '3': 'v'}
+# La torreta (todo lo que va sobre la placa) está LIFT px más arriba que como se dibuja, para que el
+# chasis quede centrado en la placa elevada y en el eje sobre el que gira el cañón.
+LIFT = 1
 
 
 def rgba(code: str) -> tuple:
@@ -167,6 +149,75 @@ def body(g: Grid, mask: set) -> None:
 			g.rows[y][x] = ch
 
 
+def lift(g: Grid) -> Grid:
+	"""Sube LIFT px todo lo dibujado (las filas de arriba se pierden)."""
+	g.rows = g.rows[LIFT:] + [[' '] * g.w for _ in range(LIFT)]
+	return g
+
+
+def _octagon(x0: int, y0: int, x1: int, y1: int, cut: int) -> set:
+	return {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)
+			if (x - x0) + (y - y0) >= cut and (x1 - x) + (y - y0) >= cut and (x - x0) + (y1 - y) >= cut
+			and (x1 - x) + (y1 - y) >= cut}
+
+
+def _edge(mask: set) -> set:
+	return {(x, y) for (x, y) in mask if any((x + dx, y + dy) not in mask for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+
+
+def _facing(p: tuple, mask: set) -> str:
+	"""'L' si el borde da arriba o a la izquierda (luz), 'D' abajo o a la derecha (sombra), 'M' ambos."""
+	x, y = p
+	lit = (x - 1, y) not in mask or (x, y - 1) not in mask
+	dark = (x + 1, y) not in mask or (x, y + 1) not in mask
+	if lit and dark:
+		return 'M'
+	return 'L' if lit else 'D'
+
+
+def plate(level: int) -> Grid:
+	"""Placa de un nivel: la de fuera (BASE) y, encima, la placa elevada con contorno, bisel claro de
+	2 px arriba y a la izquierda, 1 px oscuro abajo y a la derecha y sombra de 1 px sobre la de fuera.
+	Luces del color del nivel: un faro en cada esquina y una franja en el centro de cada lado."""
+	g = Grid()
+	for y, row in enumerate(BASE):
+		g.put(y, 0, row)
+	mask = _octagon(*RAISED, RAISED_CUT)
+	for (x, y) in mask:
+		for dx, dy in ((1, 1), (1, 0), (0, 1)):
+			q = (x + dx, y + dy)
+			if q not in mask and g.get(*q) not in ' #':
+				g.put(q[1], q[0], 'a')
+	for (x, y) in mask:
+		g.put(y, x, 'c')
+	rest = set(mask)
+	for layer in range(3):
+		edge = _edge(rest)
+		for p in edge:
+			f = _facing(p, rest)
+			if layer == 0:
+				g.put(p[1], p[0], '#')
+			elif layer == 1:
+				g.put(p[1], p[0], {'L': 'b', 'D': 'a', 'M': 'c'}[f])
+			elif f == 'L':
+				g.put(p[1], p[0], 'b')
+		rest -= edge
+	ramp = PLATE_RAMP[level]
+	x0, y0, x1, y1 = RAISED
+	for rx, ry, tone in CORNER_LAMP:
+		for x in (x0 + rx, x1 - rx):
+			for y in (y0 + ry, y1 - ry):
+				g.put(y, x, ramp[tone])
+	mid = ramp[0] + ramp[1] + ramp[1] + ramp[0]
+	c = (x0 + x1) // 2 - 1
+	for i, ch in enumerate(mid):
+		g.put(y0 + 1, c + i, ch)
+		g.put(y1 - 1, c + i, ch)
+		g.put(c + i, x0 + 1, ch)
+		g.put(c + i, x1 - 1, ch)
+	return g
+
+
 def flash(g: Grid, cx: int, top: int, ramp: str, big: bool) -> None:
 	"""Fogonazo encima de una boca cuya fila de arriba es `top`; cx es la columna de la derecha del
 	par central del tubo. Sin contorno (es un efecto)."""
@@ -208,7 +259,7 @@ def level1(state: str = 'idle') -> Grid:
 		flash(g, 16, top, FLASH[1], True)
 	elif state == 'after':
 		flash(g, 16, top, FLASH[1], False)
-	return g
+	return lift(g)
 
 
 # ---------------------------------------------------------------- Nivel 2: Cañón doble
@@ -241,7 +292,7 @@ def level2(fire_side: int = -1, state: str = 'idle') -> Grid:
 	if fire_side >= 0 and state in ('fire', 'after'):
 		empty = 'jj' if state == 'fire' else 'gg'
 		pod_details(g, 4, (empty, 'gh') if fire_side == 0 else ('gh', empty))
-	return g
+	return lift(g)
 
 
 # Cápsulas del nivel 2: de 9 px (columnas 3-11 y 20-28), entre las de 7 del nivel 1 y las de 11 del 3
@@ -299,7 +350,7 @@ def l3_lance_center(g: Grid, top: int, hot: bool = False) -> None:
 	for y in range(top + 4, 12):
 		g.put(y, 14, '#bc#')
 	# Dos aros de oro a lo largo de la lanza central
-	for ring in (8, 11):
+	for ring in (8, 10):
 		if top + 4 <= top + ring <= 11:
 			g.put(top + ring, 13, '#mllk#')
 
@@ -360,7 +411,8 @@ def level3(fire: str = '', step: int = 0) -> Grid:
 	"""fire: '' (reposo) o una lanza de LANCES. step: 1 fogonazo y retroceso con la recámara vacía,
 	2 el dardo (o la carga central) entrando, 3 cargado."""
 	g = Grid()
-	tops = {'left': 4, 'center': 0, 'right': 4}
+	# La lanza central se dibuja en la fila LIFT para que, ya subida, tenga la boca en la fila 0
+	tops = {'left': 4, 'center': LIFT, 'right': 4}
 	if fire and step == 1:
 		tops[fire] += 1
 	l3_lance_side(g, 7, tops['left'], BRAKE_HOT if fire == 'left' and step == 1 else BRAKE_L)
@@ -373,16 +425,13 @@ def level3(fire: str = '', step: int = 0) -> Grid:
 	if fire and step in (1, 2):
 		cx = {'left': 9, 'center': 16, 'right': 23}[fire]
 		flash(g, cx, tops[fire], FLASH[3], step == 1)
-	return g
+	return lift(g)
 
 
 # ---------------------------------------------------------------- Placas, iconos y balas
 
 def base(level: int) -> Image.Image:
-	g = Grid()
-	for y, row in enumerate({1: BASE_1, 2: BASE_2, 3: BASE_3}[level]):
-		g.put(y, 0, row)
-	return g.image()
+	return plate(level).image()
 
 
 def compose(back: Image.Image, front: Image.Image) -> Image.Image:
@@ -426,20 +475,16 @@ def _ease(t: float, a: float, b: float) -> float:
 
 def transform_state_12(t: float) -> Grid:
 	"""Torreta a los t segundos de la mejora del Cañón de plasma al Cañón doble. Tiempos (s):
-	0,04-0,4 se encienden en círculo las luces verdes de la placa (las cian de las esquinas pasan a
-	verde); 0,4 el cañón baja 1 px ("clac") y se parte a lo largo; 0,55-1,05 las dos mitades se
+	0,04-0,4 las luces de la placa elevada pasan de cian a verde en círculo; 0,4 el cañón baja 1 px ("clac") y se parte a lo largo; 0,55-1,05 las dos mitades se
 	apartan hasta su sitio; 1,1 sus bocas pasan a verde (chispas); 1,1-1,3 baja por cada tubo su aro
 	verde desde la boca; 1,3-1,6 las cápsulas se ensanchan 1 px hacia fuera y a 1,6 cierran con
 	"clac" (vapor) con la franja verde, la junta y los remaches; 1,7 la lente pasa a verde."""
 	g = Grid()
-	rows = [list(r) for r in BASE_1]
-	order = _ring_order(BASE_2)
+	base_grid = plate(1)
+	order = _ring_order(base_grid, PLATE_RAMP[1])
 	for i, (x, y) in enumerate(order):
 		if t >= 0.04 + 0.36 * i / len(order):
-			rows[y][x] = BASE_2[y][x]
-	base_grid = Grid()
-	for y, r in enumerate(rows):
-		base_grid.put(y, 0, ''.join(r))
+			base_grid.rows[y][x] = CYAN_TO_GREEN[base_grid.rows[y][x]]
 
 	split = _ease(t, 0.55, 1.05)
 	green = t >= 1.1
@@ -483,6 +528,7 @@ def transform_state_12(t: float) -> Grid:
 	if t < 1.7:
 		for y, s in enumerate(['####', '#32#', '#21#', '####']):
 			g.put(14 + y, 14, s)
+	lift(g)
 	out = base_grid
 	for y in range(32):
 		for x in range(32):
@@ -498,9 +544,10 @@ TF_EVENTS_12 = [
 ]
 
 
-def _ring_order(rows: list) -> list:
-	"""Píxeles de luz de la placa ordenados en círculo, empezando arriba y en el sentido del reloj."""
-	pts = [(x, y) for y, row in enumerate(rows) for x, ch in enumerate(row) if ch in 'jghvi']
+def _ring_order(g: Grid, chars: str) -> list:
+	"""Píxeles de luz de la placa (de los colores chars) ordenados en círculo, empezando arriba y en el
+	sentido del reloj."""
+	pts = [(x, y) for y, row in enumerate(g.rows) for x, ch in enumerate(row) if ch in chars]
 	return sorted(pts, key=lambda p: (math.atan2(p[0] - 15.5, -(p[1] - 15.5)) + 2 * math.pi) % (2 * math.pi))
 
 
@@ -514,14 +561,11 @@ def transform_state_23(t: float) -> Grid:
 	1,85-2,0 entra el dardo y 2,0 la ventana cierra con "clac" y vapor."""
 	g = Grid()
 	# Placa
-	rows = [list(r) for r in BASE_2]
-	order = _ring_order(BASE_2)
+	base_grid = plate(2)
+	order = _ring_order(base_grid, PLATE_RAMP[2])
 	for i, (x, y) in enumerate(order):
 		if t >= 0.04 + 0.36 * i / len(order):
-			rows[y][x] = GREEN_TO_GOLD[rows[y][x]]
-	base_grid = Grid()
-	for y, r in enumerate(rows):
-		base_grid.put(y, 0, ''.join(r))
+			base_grid.rows[y][x] = GREEN_TO_GOLD[base_grid.rows[y][x]]
 
 	open_p = _ease(t, 0.4, 0.7)
 	spread = round((L2_POD_LEFT - 1) * open_p)
@@ -537,7 +581,7 @@ def transform_state_23(t: float) -> Grid:
 	# Lanza central: sale del bloque hacia arriba
 	lance_p = _ease(t, 1.0, 1.5)
 	if lance_p > 0:
-		l3_lance_center(g, round(top_row - 4 - (top_row - 4) * lance_p) if lance_p < 1 else 0)
+		l3_lance_center(g, round(top_row - 4 - (top_row - 4 - LIFT) * lance_p))
 	# Cañones de los lados
 	move = _ease(t, 0.7, 0.85)
 	inners = []
@@ -577,6 +621,7 @@ def transform_state_23(t: float) -> Grid:
 		# Ya en la forma de la Lanza: las ventanas se abren vacías y entra el dardo
 		mode = 'empty' if t < 1.85 else ('half' if t < 2.0 else 'full')
 		l3_chassis(g, mode, mode, 'full')
+	lift(g)
 	out = base_grid
 	for y in range(32):
 		for x in range(32):
@@ -604,7 +649,7 @@ def _particles(events: list) -> list:
 		for _ in range(6 if kind == 'spark' else 4):
 			ang = rnd.uniform(0, 2 * math.pi) if kind == 'spark' else rnd.uniform(-2.4, -0.7)
 			speed = rnd.uniform(30, 60) if kind == 'spark' else rnd.uniform(10, 22)
-			parts.append((t0, x, y, kind, math.cos(ang) * speed, math.sin(ang) * speed))
+			parts.append((t0, x, y - LIFT, kind, math.cos(ang) * speed, math.sin(ang) * speed))
 	return parts
 
 
@@ -727,7 +772,7 @@ def preview(out_dir: str) -> None:
 		2: Image.open(T + 'turret_fusion/t1_bullet_sheet.png').convert('RGBA'),
 		3: Image.open(T + 'turret_level3/t1_bullet_sheet.png').convert('RGBA'),
 	}
-	muzzles = {1: [(0, -13)], 2: [(-6, -13), (6, -13)], 3: [(-7, -12), (0, -16), (7, -12)]}
+	muzzles = {1: [(0, -14)], 2: [(-6, -14), (6, -14)], 3: [(-7, -13), (0, -16), (7, -13)]}
 	cooldown = {1: 0.25, 2: 0.15, 3: 0.12}
 	# Disparo: torreta a x4 sobre el fondo, disparando hacia arriba, a 50 fps
 	for lvl, (frames, anims) in sheets.items():
