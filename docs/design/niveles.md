@@ -65,7 +65,7 @@ Los poderes se desbloquean con el progreso y no cuestan nada (solo tienen recarg
 - `add_money(amount)` suma y emite `money_changed(money)`.
 - `spend_money(amount)` devuelve `false` si no alcanza; si alcanza resta, emite `money_changed` y devuelve `true`.
 - `PERFECT_WAVE_BONUS` (25): premio por limpiar una oleada sin que llegue ningún enemigo a la estación. Lo aplica `Level._on_wave_cleared` (ver "Escena Level").
-- `selected_turret: TurretData` es la torreta que se colocará al hacer clic y la única fuente de la selección. Su setter emite `selected_turret_changed(data)` solo si el valor cambia. Lo escribe `LevelUI` cuando la barra lateral lo pide y `BuildManager` (a `null`) al cancelar con clic derecho.
+- `selected_turret: TurretData` es la torreta que se colocará al hacer clic y la única fuente de la selección. Su setter emite `selected_turret_changed(data)` solo si el valor cambia. Lo escribe `LevelUI` cuando la barra lateral lo pide y `BuildManager` (a `null`) al cancelar con clic derecho o al seleccionar una torreta colocada.
 - `inspected: Resource` es lo que enseña la ficha (de momento un `TurretData`; es `Resource` para que valga también para enemigos) y la única fuente de lo inspeccionado. Su setter emite `inspected_changed(data)` solo si el valor cambia. Empieza en null y solo lo escribe `LevelUI`; deseleccionar no lo toca. Al reiniciar se crea un `LevelState` nuevo, así que vuelve a null.
 
 ## Datos de nivel

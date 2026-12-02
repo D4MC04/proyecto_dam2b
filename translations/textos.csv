@@ -105,8 +105,8 @@ TURRET_TESLA_NAME,Tesla,Tesla
 TURRET_TESLA_DESC,Un rayo salta de enemigo en enemigo y alcanza a varios a la vez.,A bolt jumps from enemy to enemy and hits several at once.
 TURRET_TESLA_FUSION_NAME,Tormenta,Storm
 TURRET_TESLA_FUSION_DESC,Una tormenta eléctrica que salta entre hasta seis enemigos. Fusión de dos Tesla.,An electric storm that jumps between up to six enemies. Fusion of two Teslas.
-TURRET_TESLA_LEVEL3_NAME,Tormenta III,Storm III
-TURRET_TESLA_LEVEL3_DESC,Una tormenta eléctrica que salta entre hasta seis enemigos. Fusión de dos Tesla.,An electric storm that jumps between up to six enemies. Fusion of two Teslas.
+TURRET_TESLA_LEVEL3_NAME,Lámpara de plasma,Plasma Lamp
+TURRET_TESLA_LEVEL3_DESC,Una lámpara de plasma cuyo rayo salta entre hasta siete enemigos. Mejora de la Tormenta.,A plasma lamp whose bolt jumps between up to seven enemies. Upgrade of the Storm.
 TURRET_TURRET_NAME,Cañón doble,Twin Cannon
 TURRET_TURRET_DESC,Dispara ráfagas rápidas con sus dos cañones. Barata y fiable.,Fires quick bursts from its two barrels. Cheap and reliable.
 TURRET_TURRET_FUSION_NAME,Cañón cuádruple,Quad Cannon
@@ -150,7 +150,7 @@ HUD_WAVE_LAST,ÚLTIMA OLEADA,FINAL WAVE
 HUD_WAVE_SHORT,OL. %d/%d,WV. %d/%d
 WAVE_READY,LISTA,READY
 WAVE_IN_PROGRESS,EN CURSO,ONGOING
-WAVE_COMPLETE,COMPLETA,CLEARED
+WAVE_COMPLETE,LIMPIA,CLEARED
 BOSS_ALERT,ALERTA,ALERT
 BOSS_APPROACHING,%s ACERCÁNDOSE,%s INCOMING
 ACHIEVEMENT_TOAST,LOGRO: %s (%s),ACHIEVEMENT: %s (%s)

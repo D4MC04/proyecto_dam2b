@@ -1,5 +1,5 @@
 extends "res://scripts/tools/make_siege_transform.gd"
-## Genera la animación de mejora del Cañón de asedio (nivel 2) al Cañón de asedio III: cada pieza del
+## Genera la animación de mejora del Lanzamisiles (nivel 2) al Lanzamisiles II: cada pieza del
 ## nivel 2 se mueve y se convierte en una del nivel 3 (assets/sprites/turrets/turret2_level3/
 ## t2_transform_sheet.png y resources/sprite_frames/rocket_launcher_level3_transform.tres).
 ##
