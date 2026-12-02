@@ -100,7 +100,10 @@ func _on_area_entered(area: Area2D) -> void:
 			_hit_enemy(enemy as Enemy)
 		if data.hit_sound:
 			_play_hit_sound()
-		if data.impact_frames:
+		if data.explosion and data.splash_radius > 0:
+			# Generada al radio real (con el Amplificador incluido): sin escalar el pixel art.
+			Effect.spawn(get_parent(), ExplosionCache.get_frames(data.explosion, data.splash_radius * splash_scale), global_position)
+		elif data.impact_frames:
 			Effect.spawn(get_parent(), data.impact_frames, global_position, data.sprite_scale * splash_scale)
 		if _hit.size() > data.pierce:
 			queue_free()

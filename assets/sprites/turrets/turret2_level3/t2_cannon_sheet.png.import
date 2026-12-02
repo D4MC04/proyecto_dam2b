@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dltxj4b3yk1cq"
-path="res://.godot/imported/t2_impact_0.png-76488229036b08180cb619dee94c1e19.ctex"
+uid="uid://dflkat7aa0ida"
+path="res://.godot/imported/t2_cannon_sheet.png-9fa7026ce911bfea3b118e0278dc372b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/turrets/turret2_fusion/t2_impact_0.png"
-dest_files=["res://.godot/imported/t2_impact_0.png-76488229036b08180cb619dee94c1e19.ctex"]
+source_file="res://assets/sprites/turrets/turret2_level3/t2_cannon_sheet.png"
+dest_files=["res://.godot/imported/t2_cannon_sheet.png-9fa7026ce911bfea3b118e0278dc372b.ctex"]
 
 [params]
 

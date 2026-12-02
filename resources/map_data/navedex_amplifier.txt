@@ -1,4 +1,4 @@
-# Vitrina de la Navedex, Amplificador: el Amplificador en el centro (22,9) con un Cañón pesado y una Tesla
+# Vitrina de la Navedex, Amplificador: el Amplificador en el centro (22,9) con un Lanzacohetes y una Tesla
 # a 6 casillas, dentro de su aura, y un camino por debajo. Más grande que los demás, que
 # deja sitio a los lados de las tres torretas. Datos de scripts/tools/map_generator.gd.
 
