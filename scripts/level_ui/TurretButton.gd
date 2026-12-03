@@ -152,7 +152,7 @@ func _on_pressed() -> void:
 # Corchetes en L en ámbar dentro de las dos esquinas rectas de la torreta seleccionada.
 func _draw() -> void:
 	if _locked:
-		draw_texture(_get_locked_texture(Vector2i(size)), Vector2.ZERO)
+		draw_texture(get_locked_texture(Vector2i(size)), Vector2.ZERO)
 		return
 	if not _selected:
 		return
@@ -166,7 +166,8 @@ func _draw() -> void:
 		draw_rect(Rect2(x_start, corner.y, BRACKET_LENGTH, 1), SELECTED_COLOR)
 		draw_rect(Rect2(corner.x, y_start, 1, BRACKET_LENGTH), SELECTED_COLOR)
 
-static func _get_locked_texture(box_size: Vector2i) -> ImageTexture:
+## Plano oculto con candado de una torreta bloqueada (también en la Navedex).
+static func get_locked_texture(box_size: Vector2i) -> ImageTexture:
 	if not _locked_textures.has(box_size):
 		_locked_textures[box_size] = ImageTexture.create_from_image(_build_locked_image(box_size))
 	return _locked_textures[box_size]

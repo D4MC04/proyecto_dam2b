@@ -17,6 +17,8 @@ extends Control
 const SHIP_ZOOM: float = 2.0
 const TURRET_ZOOM: float = 1.0
 const TURRET_SCENE: PackedScene = preload("res://scenes/entities/Turret.tscn")
+# Caja del candado de una torreta no conocida: la silueta de 30x30 y su contorno.
+const LOCK_SIZE: Vector2i = Vector2i(34, 34)
 const ENEMY_SCENE: PackedScene = preload("res://scenes/entities/Enemy.tscn")
 # Escena de cada torreta base; las mejoras usan la de su base (ver _turret_base). Claves:
 # - "map": trozo de mapa (scenes/maps/<Nombre>Map.tscn, generado de resources/map_data/<nombre>.txt con
@@ -147,7 +149,7 @@ func _notification(what: int) -> void:
 		if is_visible_in_tree():
 			_rebuild()
 
-## Enseña la escena de `data`; `known` en falso la deja en silueta y sin habilidad.
+## Enseña la escena de `data`; `known` en falso deja la nave en silueta y sin habilidad, o la torreta con candado.
 func show_data(data: InspectableData, known: bool) -> void:
 	_data = data
 	_known = known
@@ -219,6 +221,13 @@ func _build_turret(data: TurretData, world: Vector2) -> void:
 	var base: String = _turret_base(data)
 	var scene: Dictionary = SCENES.get(base, {})
 	var turret_position: Vector2 = _build_map(base, scene, world)
+	if not _known:
+		# En su casilla, el candado de la tienda; sin torreta, ayudantes ni naves.
+		var lock: Sprite2D = Sprite2D.new()
+		lock.texture = TurretButton.get_locked_texture(LOCK_SIZE)
+		lock.position = turret_position
+		_level.add_child(lock)
+		return
 	# Como en partida, la torreta cuelga del BuildManager (la excavadora lee de él el estado del nivel).
 	var state: LevelState = LevelState.new()
 	state.wave_in_progress = true

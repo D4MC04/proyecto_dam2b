@@ -79,7 +79,8 @@ var office_tutorial_done: bool = false
 var powers_tutorial_done: bool = false
 # Enemigos que ya han salido en una partida, por nombre de archivo del EnemyData.
 var seen_enemies: Array[String] = []
-# Contadores acumulados entre partidas: wins, kills, turrets, powers, perfect_waves, spent y built_<torreta>.
+# Contadores acumulados entre partidas: wins, kills, turrets, powers, perfect_waves, spent, built_<torreta> y
+# upgraded_<mejora>.
 var stats: Dictionary = {}
 # Torretas fusionadas alguna vez, por nombre de archivo.
 var fused_turrets: Array[String] = []
@@ -236,6 +237,16 @@ func available_turrets(data: LevelData) -> Array[TurretData]:
 		if turret not in result:
 			result.append(turret)
 	return result
+
+## La Navedex enseña esta torreta: una base, si ya está desbloqueada con el progreso (como en
+## `available_turrets`); una mejora, si se ha construido alguna vez en esta partida.
+func knows_turret(data: TurretData) -> bool:
+	var index: int = GameData.turret_order.find(data)
+	if index >= 0:
+		return index <= current_level
+	var file: String = data.resource_path.get_file()
+	# `fused_turrets` cubre los niveles 2 de partidas guardadas antes de contar `upgraded_`.
+	return stats.has("upgraded_" + file.get_basename()) or file in fused_turrets
 
 ## Lo que desbloquea ganar el nivel de emergencia (el sector 0): la segunda torreta, que ya sale en el
 ## nivel 1. Solo la primera vez (antes de darlo por hecho con `complete_tutorial`).
