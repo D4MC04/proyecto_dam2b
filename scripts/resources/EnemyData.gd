@@ -11,6 +11,8 @@ const INSPECT_TAG: String = "TAG_ENEMY"
 @export var reward: int
 # Vida que quita a la estación al llegar al final del camino.
 @export var base_damage: int = 10
+# Blindaje (Shell): lo que resta a cada golpe; al haz continuo, a su daño por segundo (ver FocusBeam).
+@export var armor: float = 0.0
 @export var sprite_frames: SpriteFrames
 @export var collision_shape: Shape2D
 @export var rotate_sprite: bool = false
@@ -62,11 +64,18 @@ func get_inspect_accent() -> Color:
 func get_inspect_description() -> String:
 	return tr(description)
 
-## Filas de la ficha: vida, velocidad (px/s), recompensa y daño a la estación.
+## Daño que queda de un golpe de `amount` tras restar el blindaje: mínimo 1, sin pasar del propio golpe.
+func after_armor(amount: float) -> float:
+	return maxf(amount - armor, minf(amount, 1.0))
+
+## Filas de la ficha: vida, velocidad (px/s), recompensa, daño a la estación y blindaje si tiene.
 func get_stats() -> Array[StatEntry]:
-	return [
+	var stats: Array[StatEntry] = [
 		StatEntry.new("health", "STAT_HEALTH", UiFormat.number(hp)),
 		StatEntry.new("speed", "STAT_SPEED", UiFormat.number(speed)),
 		StatEntry.new("reward", "STAT_LOOT", UiFormat.money(reward)),
 		StatEntry.new("damage", "STAT_DAMAGE", UiFormat.number(base_damage)),
 	]
+	if armor > 0.0:
+		stats.append(StatEntry.new("armor", "STAT_ARMOR", UiFormat.number(armor)))
+	return stats
