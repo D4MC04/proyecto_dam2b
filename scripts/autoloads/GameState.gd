@@ -8,11 +8,20 @@ const LEGACY_PATH: String = "user://progress.cfg"
 const SECTION: String = "progress"
 # Estrellas máximas que da un nivel ganado.
 const MAX_STARS: int = 3
+## Sector que hay que ganar para desbloquear cada poder (sale desde el nivel siguiente).
+const POWER_UNLOCK_SECTORS: Dictionary[Powers.Power, int] = {
+	Powers.Power.METEOR: 2,
+	Powers.Power.ORBITAL: 4,
+	Powers.Power.FREEZE: 6,
+}
+## Fracción de vida por encima de la cual se ganan 2 estrellas (25 %).
+const TWO_STARS_HEALTH_FRACTION: float = 0.25
 
 signal progress_reset
 
-const MENU_THEME: Theme = preload("res://assets/ui/menu_theme.tres")
 const TOAST_TIME: float = 3.0
+# Hueco del aviso de logro con el borde derecho (o la barra del nivel). Arriba no hay: cuelga del borde.
+const TOAST_GAP: float = 12.0
 # Fases de un logro. Los de una sola fase se consiguen directamente en oro.
 const PHASE_NONE: int = 0
 const PHASE_BRONZE: int = 1
@@ -37,7 +46,10 @@ const ACHIEVEMENTS: Dictionary = {
 	"fusions": ["ACH_FUSIONS_NAME", "ACH_FUSIONS_DESC", [1, 5, GOAL_ALL]],
 	"powers": ["ACH_POWERS_NAME", "ACH_POWERS_DESC", [1, 25, 100]],
 	"perfect_waves": ["ACH_PERFECT_WAVES_NAME", "ACH_PERFECT_WAVES_DESC", [10, 30, 90]],
+	"hacker": ["ACH_HACKER_NAME", "ACH_HACKER_DESC", [1]],
 }
+## Logros secretos: hasta conseguirlos, la vitrina tampoco enseña su descripción.
+const SECRET_ACHIEVEMENTS: Array[String] = ["hacker"]
 # Logros de antes de las fases (lista `unlocked` de las ranuras viejas): id viejo -> [id nuevo, fase mínima].
 const LEGACY_ACHIEVEMENTS: Dictionary = {
 	"first_win": ["first_win", PHASE_GOLD],
@@ -59,9 +71,16 @@ const LEGACY_ACHIEVEMENTS: Dictionary = {
 var current_level: int = 1
 # El nivel de emergencia (el nivel de prueba con el tutorial) ya se ha hecho, saltado o abandonado.
 var tutorial_done: bool = false
+# Cómo acabó el nivel de emergencia: true si se ganó (salió su pantalla de victoria); false si se saltó o se abandonó.
+var tutorial_won: bool = false
+# El tutorial de la oficina (al llegar a ella después del nivel de emergencia) ya se ha hecho.
+var office_tutorial_done: bool = false
+## El mini tutorial de los poderes (al tener el primero) ya ha salido.
+var powers_tutorial_done: bool = false
 # Enemigos que ya han salido en una partida, por nombre de archivo del EnemyData.
 var seen_enemies: Array[String] = []
-# Contadores acumulados entre partidas: wins, kills, turrets, powers, perfect_waves, spent y built_<torreta>.
+# Contadores acumulados entre partidas: wins, kills, turrets, powers, perfect_waves, spent, built_<torreta> y
+# upgraded_<mejora>.
 var stats: Dictionary = {}
 # Torretas fusionadas alguna vez, por nombre de archivo.
 var fused_turrets: Array[String] = []
@@ -71,10 +90,22 @@ var achievement_phases: Dictionary[String, int] = {}
 var level_stars: Dictionary[int, int] = {}
 # Segundos jugados en niveles, en tiempo real.
 var play_time: float = 0.0
+# Códigos del panel de acceso de la oficina ya usados en esta partida (su ventaja no se repite).
+var used_codes: Array[String] = []
+# Dinero extra para el próximo nivel que se empiece (código del panel de acceso).
+var bonus_money: int = 0
 # Ranura de la partida en curso (1..SLOT_COUNT). 0 = ninguna: mientras tanto no se guarda nada.
 var active_slot: int = 0
 
+## Ancho que ocupa por la derecha la barra del nivel: los avisos salen a su izquierda (0 fuera del nivel).
+var toast_right_margin: float = 0.0:
+	set(value):
+		toast_right_margin = value
+		_place_toasts()
+
 var _toasts: VBoxContainer
+# Avisos pendientes de salir; el primero es el que se está viendo.
+var _toast_queue: Array[AchievementToast] = []
 
 func _ready() -> void:
 	_make_toast_layer()
@@ -96,6 +127,16 @@ func load_slot(slot: int) -> void:
 	var done: Variant = file.get_value(SECTION, "tutorial_done", false)
 	if typeof(done) == TYPE_BOOL:
 		tutorial_done = done
+	var won: Variant = file.get_value(SECTION, "tutorial_won", false)
+	if typeof(won) == TYPE_BOOL:
+		tutorial_won = won
+	# Las partidas de antes del tutorial de la oficina no lo tienen: si ya pasaron el nivel de emergencia, ya conocen la oficina.
+	var office_done: Variant = file.get_value(SECTION, "office_tutorial_done", tutorial_done)
+	if typeof(office_done) == TYPE_BOOL:
+		office_tutorial_done = office_done
+	var powers_done: Variant = file.get_value(SECTION, "powers_tutorial_done", false)
+	if typeof(powers_done) == TYPE_BOOL:
+		powers_tutorial_done = powers_done
 	var seen: Variant = file.get_value(SECTION, "seen_enemies", [])
 	if typeof(seen) == TYPE_ARRAY:
 		for key: Variant in seen:
@@ -111,6 +152,10 @@ func load_slot(slot: int) -> void:
 	if stats.has("towers"):
 		stats["turrets"] = stats.get("turrets", 0) + stats["towers"]
 		stats.erase("towers")
+	_load_list(file, "used_codes", used_codes)
+	var bonus: Variant = file.get_value(SECTION, "bonus_money", 0)
+	if typeof(bonus) == TYPE_INT and bonus >= 0:
+		bonus_money = bonus
 	achievement_phases = _read_phases(file)
 	var time: Variant = file.get_value(SECTION, "play_time", 0.0)
 	if typeof(time) == TYPE_FLOAT and time >= 0.0:
@@ -166,18 +211,61 @@ func is_unlocked(i: int) -> bool:
 	# Para volver a la progresión normal: `return i < current_level`.
 	return true
 
-# Se llama al ganar el nivel número `number` (desde 1): si era el más alto desbloqueado, abre el siguiente.
-func complete_level(number: int) -> void:
+## Se llama al ganar el nivel número `number` (desde 1): si era el más alto desbloqueado, abre el siguiente.
+## Devuelve lo que se desbloquea, en orden, para enseñarlo en la victoria; vacío si no hay nada nuevo.
+func complete_level(number: int) -> Array[UnlockInfo]:
+	var unlocks: Array[UnlockInfo] = []
 	if number != current_level or number >= GameData.levels.size():
-		return
+		return unlocks
 	current_level += 1
 	_save()
+	# Los desbloqueos van un sector por delante: ganar el nivel N da la torreta N + 2 (índice N + 1), que
+	# sale desde el nivel N + 1.
+	_add_turret_unlock(unlocks, number + 1)
+	unlocks.append(UnlockInfo.from_sector(current_level))
+	return unlocks
 
-## Estrellas que da ganar con la estación a `health` de `max_health`: 3 sin daño, 2 con más de la mitad, 1 si no.
+## Torretas que se pueden usar en el nivel `data`: las suyas más las ya desbloqueadas con el progreso, que
+## son permanentes (con `current_level` K se tienen las K + 1 primeras de `GameData.turret_order`). El nivel
+## de emergencia solo usa las suyas.
+func available_turrets(data: LevelData) -> Array[TurretData]:
+	var result: Array[TurretData] = data.turrets.duplicate()
+	if data == GameData.emergency_level:
+		return result
+	for index: int in mini(current_level + 1, GameData.turret_order.size()):
+		var turret: TurretData = GameData.turret_order[index]
+		if turret not in result:
+			result.append(turret)
+	return result
+
+## La Navedex enseña esta torreta: una base, si ya está desbloqueada con el progreso (como en
+## `available_turrets`); una mejora, si se ha construido alguna vez en esta partida.
+func knows_turret(data: TurretData) -> bool:
+	var index: int = GameData.turret_order.find(data)
+	if index >= 0:
+		return index <= current_level
+	var file: String = data.resource_path.get_file()
+	# `fused_turrets` cubre los niveles 2 de partidas guardadas antes de contar `upgraded_`.
+	return stats.has("upgraded_" + file.get_basename()) or file in fused_turrets
+
+## Lo que desbloquea ganar el nivel de emergencia (el sector 0): la segunda torreta, que ya sale en el
+## nivel 1. Solo la primera vez (antes de darlo por hecho con `complete_tutorial`).
+func complete_emergency() -> Array[UnlockInfo]:
+	var unlocks: Array[UnlockInfo] = []
+	if not tutorial_done:
+		_add_turret_unlock(unlocks, 1)
+	return unlocks
+
+# Añade la torreta de índice `index` de `GameData.turret_order`, si existe.
+func _add_turret_unlock(unlocks: Array[UnlockInfo], index: int) -> void:
+	if index < GameData.turret_order.size():
+		unlocks.append(UnlockInfo.from_turret(GameData.turret_order[index]))
+
+## Estrellas que da ganar con la estación a `health` de `max_health`: 3 sin daño, 2 con más del 25 % de la vida, 1 si no.
 func stars_for_health(health: int, max_health: int) -> int:
 	if health >= max_health:
 		return MAX_STARS
-	if health * 2 > max_health:
+	if float(health) > float(max_health) * TWO_STARS_HEALTH_FRACTION:
 		return 2
 	return 1
 
@@ -192,9 +280,32 @@ func record_level_stars(number: int, stars: int) -> void:
 	level_stars[number] = clampi(stars, 1, MAX_STARS)
 	_save()
 
-## El nivel de emergencia se ha acabado, saltado o abandonado: no vuelve a salir.
-func complete_tutorial() -> void:
+## El nivel de emergencia se ha acabado, saltado o abandonado: no vuelve a salir. `won`: si se ganó.
+func complete_tutorial(won: bool) -> void:
 	tutorial_done = true
+	tutorial_won = won
+	_save()
+
+## Poderes que se pueden usar en el nivel número `level_number` (desde 1; 0 el nivel de emergencia, que no
+## lleva). Como las torretas, son permanentes: cuenta el nivel que se juega y el progreso (`current_level`).
+func unlocked_powers(level_number: int) -> Array[Powers.Power]:
+	var result: Array[Powers.Power] = []
+	if level_number < 1:
+		return result
+	var reached: int = maxi(level_number, current_level)
+	for power: Powers.Power in POWER_UNLOCK_SECTORS:
+		if reached > POWER_UNLOCK_SECTORS[power]:
+			result.append(power)
+	return result
+
+## El mini tutorial de los poderes ha salido: no vuelve a salir.
+func complete_powers_tutorial() -> void:
+	powers_tutorial_done = true
+	_save()
+
+## El tutorial de la oficina se ha hecho: no vuelve a salir.
+func complete_office_tutorial() -> void:
+	office_tutorial_done = true
 	_save()
 
 func has_seen_enemy(data: EnemyData) -> bool:
@@ -212,6 +323,31 @@ func mark_enemy_seen(data: EnemyData) -> void:
 func add_stat(key: String, amount: int = 1) -> void:
 	stats[key] = stats.get(key, 0) + amount
 	_check_achievements()
+
+## Anota un código del panel de acceso y guarda. Devuelve false si ya se había usado en esta partida.
+func use_code(code: String) -> bool:
+	if code in used_codes:
+		return false
+	used_codes.append(code)
+	_save()
+	return true
+
+## Da `amount` de dinero extra al empezar el próximo nivel.
+func add_bonus_money(amount: int) -> void:
+	bonus_money += amount
+	_save()
+
+## Dinero extra pendiente para el nivel que empieza; se gasta (vuelve a 0).
+func take_bonus_money() -> int:
+	var amount: int = bonus_money
+	if amount > 0:
+		bonus_money = 0
+		_save()
+	return amount
+
+## Da el logro secreto del panel de acceso (con su aviso, si no se tenía).
+func unlock_hacker() -> void:
+	_unlock("hacker")
 
 ## Suma segundos jugados. No guarda: ver flush().
 func add_play_time(seconds: float) -> void:
@@ -347,7 +483,7 @@ func _check_achievements() -> void:
 	if _update_phases(true):
 		_save()
 
-# Da el oro de un logro de una fase sin contador (flawless, all_levels).
+# Da el oro de un logro de una fase sin contador (flawless, all_levels, hacker).
 func _unlock(id: String) -> void:
 	if get_phase(id) == PHASE_GOLD:
 		return
@@ -380,26 +516,32 @@ func _make_toast_layer() -> void:
 	layer.layer = 200
 	add_child(layer)
 	_toasts = VBoxContainer.new()
-	_toasts.theme = MENU_THEME
 	_toasts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_toasts.position = Vector2(-12, 12)
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place_toasts()
 	layer.add_child(_toasts)
 
-# Aviso pequeño arriba a la derecha con el logro y su fase, en el color de la fase; se desvanece solo.
+func _place_toasts() -> void:
+	_toasts.offset_left = -TOAST_GAP - toast_right_margin
+	_toasts.offset_right = _toasts.offset_left
+	_toasts.offset_top = 0.0
+
+# Aviso arriba a la derecha: la medalla del logro con su fase (ver AchievementToast). Salen de uno en
+# uno: si ya hay uno, espera a que se vaya.
 func _show_toast(id: String, phase: int) -> void:
-	var label: Label = Label.new()
-	label.text = tr("ACHIEVEMENT_TOAST") % [tr(ACHIEVEMENTS[id][0]), phase_name(phase)]
-	label.add_theme_font_size_override("font_size", 24)
-	label.add_theme_color_override("font_color", PHASE_COLORS[phase])
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 4)
-	_toasts.add_child(label)
-	var tween: Tween = create_tween()
-	tween.tween_interval(TOAST_TIME)
-	tween.tween_property(label, "modulate:a", 0.0, 0.5)
-	tween.tween_callback(label.queue_free)
+	var toast: AchievementToast = AchievementToast.new()
+	toast.setup(id, tr(ACHIEVEMENTS[id][0]), phase, phase_name(phase), PHASE_COLORS[phase], TOAST_TIME)
+	# Diferida: no se puede añadir el siguiente mientras el anterior aún está saliendo del árbol.
+	toast.tree_exited.connect(_show_next_toast, CONNECT_DEFERRED)
+	_toast_queue.append(toast)
+	if _toast_queue.size() == 1:
+		_toasts.add_child(toast)
+
+func _show_next_toast() -> void:
+	_toast_queue.pop_front()
+	if not _toast_queue.is_empty():
+		_toasts.add_child(_toast_queue.front())
 
 func _load_list(file: ConfigFile, key: String, into: Array[String]) -> void:
 	var list: Variant = file.get_value(SECTION, key, [])
@@ -417,9 +559,14 @@ func reset_progress() -> void:
 func _set_defaults() -> void:
 	current_level = 1
 	tutorial_done = false
+	tutorial_won = false
+	office_tutorial_done = false
+	powers_tutorial_done = false
 	seen_enemies.clear()
 	stats.clear()
 	fused_turrets.clear()
+	used_codes.clear()
+	bonus_money = 0
 	achievement_phases.clear()
 	level_stars.clear()
 	play_time = 0.0
@@ -450,10 +597,15 @@ func _save() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value(SECTION, "current_level", current_level)
 	file.set_value(SECTION, "tutorial_done", tutorial_done)
+	file.set_value(SECTION, "tutorial_won", tutorial_won)
+	file.set_value(SECTION, "office_tutorial_done", office_tutorial_done)
+	file.set_value(SECTION, "powers_tutorial_done", powers_tutorial_done)
 	file.set_value(SECTION, "seen_enemies", seen_enemies)
 	file.set_value(SECTION, "stats", stats)
 	file.set_value(SECTION, "fused_turrets", fused_turrets)
 	file.set_value(SECTION, "achievements", achievement_phases)
+	file.set_value(SECTION, "used_codes", used_codes)
+	file.set_value(SECTION, "bonus_money", bonus_money)
 	file.set_value(SECTION, "play_time", play_time)
 	file.set_value(SECTION, "level_stars", level_stars)
 	file.set_value(SECTION, "saved_at", int(Time.get_unix_time_from_system()))

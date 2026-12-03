@@ -4,7 +4,7 @@ class_name LevelUI
 # Estado de la UI: decide qué pantalla se ve y si el árbol está en pausa.
 enum UiState { PLAYING, PAUSED, LOST, WON }
 # Peticiones que la UI pasa a Game.
-enum Action { RESTART, QUIT, NEXT_LEVEL }
+enum Action { RESTART, QUIT }
 
 signal action_requested(action: Action)
 
@@ -16,21 +16,30 @@ const SLOW_MOTION_HOLD_TIME: float = 0.2
 # Respiro de la victoria, en segundos de tiempo real: el juego sigue a velocidad normal (se ve
 # explotar al último enemigo) antes de pausarse y enseñar la pantalla.
 const VICTORY_BREATH_TIME: float = 0.6
-# Valor de Engine.time_scale con el botón ×2 activo.
+# Valores de Engine.time_scale que recorre la fila de velocidad (×1, ×2, ×4).
+const NORMAL_SPEED: float = 1.0
 const FAST_SPEED: float = 2.0
+const FASTEST_SPEED: float = 4.0
+const SPEEDS: Array[float] = [NORMAL_SPEED, FAST_SPEED, FASTEST_SPEED]
 # Viñeta roja de vida baja: se enciende por debajo de esta fracción y late entre estas intensidades.
 const LOW_HEALTH_FRACTION: float = 0.25
 const VIGNETTE_MIN_INTENSITY: float = 0.25
 const VIGNETTE_MAX_INTENSITY: float = 0.8
 const VIGNETTE_PULSE_TIME: float = 0.5
 # Texto de la opción de salir de la pausa: normal y en el nivel de emergencia, donde salir es saltarlo.
-const QUIT_TEXT: String = "BTN_QUIT"
+const QUIT_TEXT: String = "BTN_SURRENDER"
 const SKIP_TEXT: String = "TUTORIAL_SKIP"
 # Acción del tutorial que corresponde a cada poder.
 const POWER_ACTIONS: Dictionary[Powers.Power, TutorialHints.Action] = {
 	Powers.Power.METEOR: TutorialHints.Action.POWER_METEOR,
 	Powers.Power.FREEZE: TutorialHints.Action.POWER_FREEZE,
 	Powers.Power.ORBITAL: TutorialHints.Action.POWER_ORBITAL,
+}
+# Propiedad de InfoPanel con el botón de cada poder.
+const POWER_BUTTONS: Dictionary[Powers.Power, StringName] = {
+	Powers.Power.METEOR: &"meteor_button",
+	Powers.Power.FREEZE: &"freeze_button",
+	Powers.Power.ORBITAL: &"orbital_button",
 }
 
 @onready var game_over_screen: GameOverScreen = %GameOverScreen
@@ -58,14 +67,18 @@ var _spawner: Spawner
 var _powers: Powers
 # Secuencia en curso antes de enseñar la pantalla (cámara lenta de LOST o respiro de WON); null si no hay.
 var _screen_delay: Tween
-# Velocidad ×2 elegida con el botón; vuelve a false al perder, ganar, reiniciar o salir.
-var _fast_speed: bool = false
+# Velocidad elegida en la barra (×1, ×2 o ×4); vuelve a ×1 al perder, ganar, reiniciar o salir.
+var _speed: float = NORMAL_SPEED
 # Latido de la viñeta; null si está apagada.
 var _vignette_pulse: Tween
-# En el nivel de emergencia no hay poderes: ni se ven ni responden las teclas.
-var _powers_enabled: bool = true
+# Poderes desbloqueados en este nivel: los únicos que se ven y se pueden usar.
+var _unlocked_powers: Array[Powers.Power] = []
+
+func _exit_tree() -> void:
+	GameState.toast_right_margin = 0.0
 
 func _ready() -> void:
+	GameState.toast_right_margin = sidebar.custom_minimum_size.x
 	_update_fps_label()
 	Settings.changed.connect(_update_fps_label.unbind(1))
 	for screen: OverlayScreen in _screens_by_state.values():
@@ -76,7 +89,7 @@ func _ready() -> void:
 	turret_actions.upgrade_requested.connect(_on_upgrade_requested)
 	sidebar.next_wave_requested.connect(_on_next_wave_requested)
 	sidebar.auto_waves_toggled.connect(_on_auto_waves_toggled)
-	sidebar.fast_speed_toggled.connect(_on_fast_speed_toggled)
+	sidebar.speed_change_requested.connect(_on_speed_change_requested)
 	info_panel.meteor_button.pressed.connect(_use_power.bind(Powers.Power.METEOR))
 	info_panel.freeze_button.pressed.connect(_use_power.bind(Powers.Power.FREEZE))
 	info_panel.orbital_button.pressed.connect(_use_power.bind(Powers.Power.ORBITAL))
@@ -95,9 +108,9 @@ func _update_fps_label() -> void:
 func _process(_delta: float) -> void:
 	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 
-func setup(state: LevelState, turrets: Array[TurretData], level_number: int, spawner: Spawner, has_next_level: bool, base: Base) -> void:
-	victory_screen.set_option_visible(OverlayScreen.Option.NEXT_LEVEL, has_next_level)
+func setup(state: LevelState, turrets: Array[TurretData], level_number: int, sector_name: String, spawner: Spawner, base: Base) -> void:
 	level_indicator.set_level_number(level_number)
+	level_indicator.set_sector_name(sector_name)
 	_connect_spawner(spawner)
 	# La base es nueva en cada nivel o reinicio, así que no hay conexión anterior que quitar.
 	base.health_changed.connect(sidebar.set_station_health)
@@ -130,24 +143,36 @@ func setup(state: LevelState, turrets: Array[TurretData], level_number: int, spa
 	info_panel.show_inspected(state.inspected)
 	info_panel.show_sellable(state.sellable_turret)
 	turret_actions.show_for(state.sellable_turret, state.money)
-	# El tutorial solo sale en el nivel de emergencia, que lo arranca después con start_emergency.
+	# El tutorial del nivel de emergencia lo arranca después start_emergency, y el de los poderes, start_powers_tutorial.
 	tutorial_hints.stop()
-	_set_powers_enabled(true)
+	_set_unlocked_powers(GameState.unlocked_powers(level_number))
 	pause_menu.set_option_text(OverlayScreen.Option.QUIT, QUIT_TEXT)
 
 ## Monta el nivel de emergencia (el nivel de prueba) sobre lo que dejó setup: rótulo "SECTOR 0", sin poderes
 ## y con el tutorial de NOVA. Game lo llama justo después de setup.
 func start_emergency(level: Level) -> void:
-	level_indicator.set_title(tr("HUD_EMERGENCY"))
-	_set_powers_enabled(false)
+	level_indicator.set_title(tr("HUD_EMERGENCY"), "HUD_EMERGENCY_NAME")
+	var no_powers: Array[Powers.Power] = []
+	_set_unlocked_powers(no_powers)
 	# En la pausa, "Salir" es "Saltar": sale del nivel de emergencia y lo da por hecho (Game._quit_to_menu).
 	pause_menu.set_option_text(OverlayScreen.Option.QUIT, SKIP_TEXT)
 	tutorial_hints.start(level)
 
-func _set_powers_enabled(enabled: bool) -> void:
-	_powers_enabled = enabled
-	info_panel.meteor_button.get_parent().visible = enabled
-	info_panel.powers_header.visible = enabled
+## Si ya hay algún poder desbloqueado y NOVA aún no los ha explicado, arranca su mini tutorial (una vez
+## por partida guardada). Game lo llama justo después de setup en los sectores.
+func start_powers_tutorial(level: Level) -> void:
+	if _unlocked_powers.is_empty() or GameState.powers_tutorial_done:
+		return
+	GameState.complete_powers_tutorial()
+	tutorial_hints.start_powers(level)
+
+# Solo se ven los botones de los poderes desbloqueados; sin ninguno, ni la fila ni su cabecera "PODERES".
+func _set_unlocked_powers(powers: Array[Powers.Power]) -> void:
+	_unlocked_powers = powers
+	for power: Powers.Power in POWER_BUTTONS:
+		(info_panel.get(POWER_BUTTONS[power]) as Control).visible = power in powers
+	info_panel.meteor_button.get_parent().visible = not powers.is_empty()
+	info_panel.powers_header.visible = not powers.is_empty()
 
 ## Powers es nuevo en cada nivel o reinicio: los botones pasan a leer el nuevo. Va antes que setup.
 func setup_powers(powers: Powers) -> void:
@@ -175,9 +200,9 @@ func _set_vignette(active: bool) -> void:
 	_vignette_pulse.tween_method(func(value: float) -> void: material.set_shader_parameter(&"intensity", value),
 			VIGNETTE_MAX_INTENSITY, VIGNETTE_MIN_INTENSITY, VIGNETTE_PULSE_TIME).set_trans(Tween.TRANS_SINE)
 
-# Los poderes solo se usan jugando (y no en el nivel de emergencia).
+# Los poderes solo se usan jugando y si están desbloqueados (en el nivel de emergencia no hay ninguno).
 func _use_power(power: Powers.Power) -> void:
-	if _powers_enabled and is_instance_valid(_powers) and _ui_state == UiState.PLAYING and tutorial_hints.allows(POWER_ACTIONS[power]):
+	if power in _unlocked_powers and is_instance_valid(_powers) and _ui_state == UiState.PLAYING and tutorial_hints.allows(POWER_ACTIONS[power]):
 		_powers.use(power)
 
 # Cualquier clic sobre la interfaz suelta la torreta colocada, menos en el recuadro de Mejorar y Vender:
@@ -239,8 +264,9 @@ func _spawner_connections(spawner: Spawner) -> Array[Array]:
 	]
 
 func _on_wave_started(index: int, total: int) -> void:
-	if _spawner.wave_has_boss(index):
-		boss_alert.show_alert(tr("ENEMY_NODRIZA_NAME"))
+	var boss: EnemyData = _spawner.get_wave_boss(index)
+	if boss != null:
+		boss_alert.show_alert(boss.get_inspect_name())
 	else:
 		wave_announcer.show_wave(index + 1, total)
 	sidebar.set_current_wave(index)
@@ -259,13 +285,10 @@ func _refresh_wave_controls() -> void:
 	var total: int = _spawner.waves.size()
 	if not _spawner.is_clear():
 		sidebar.set_wave_status(Sidebar.WaveStatus.IN_PROGRESS, index + 1, total)
-		level_indicator.set_wave(index + 1, total)
 	elif _spawner.has_waves_left():
 		sidebar.set_wave_status(Sidebar.WaveStatus.READY, index + 2, total)
-		level_indicator.set_wave(index + 2, total)
 	else:
 		sidebar.set_wave_status(Sidebar.WaveStatus.COMPLETE, index + 1, total)
-		level_indicator.set_wave(index + 1, total)
 
 func _on_next_wave_requested() -> void:
 	if is_instance_valid(_spawner):
@@ -275,25 +298,26 @@ func _on_auto_waves_toggled(enabled: bool) -> void:
 	if is_instance_valid(_spawner):
 		_spawner.auto_waves = enabled
 
-# El botón ×2 solo cambia la velocidad jugando; set_state sigue siendo quien escribe Engine.time_scale.
-func _on_fast_speed_toggled(enabled: bool) -> void:
-	_set_fast_speed(enabled)
+# La fila de velocidad solo cambia la velocidad jugando; set_state sigue siendo quien escribe Engine.time_scale.
+func _on_speed_change_requested(speed: float) -> void:
+	_set_speed(speed)
 	if _ui_state == UiState.PLAYING:
 		set_state(UiState.PLAYING)
 
-func _set_fast_speed(enabled: bool) -> void:
-	_fast_speed = enabled
-	sidebar.show_fast_speed(enabled)
+func _set_speed(speed: float) -> void:
+	_speed = speed
+	sidebar.show_speed(speed)
 
 ## Pasa el resumen de la partida a las pantallas de derrota y victoria. Game lo llama antes de
 ## set_state(LOST) o set_state(WON).
 func show_run_stats(stats: RunStats) -> void:
 	game_over_screen.show_run_stats(stats)
-	victory_screen.show_run_stats(stats)
 
-## Estrellas ganadas en esta victoria, para la pantalla de victoria. Game lo llama antes de set_state(WON).
-func show_victory_stars(stars: int) -> void:
+## Estrellas ganadas en esta victoria y lo que desbloquea, para la pantalla de victoria. Game lo llama
+## antes de set_state(WON).
+func show_victory(stars: int, unlocks: Array[UnlockInfo]) -> void:
 	victory_screen.set_stars(stars)
+	victory_screen.set_unlocks(unlocks)
 
 # Única función que cambia qué pantalla se ve, la pausa del árbol y Engine.time_scale.
 func set_state(new_state: UiState) -> void:
@@ -307,8 +331,8 @@ func set_state(new_state: UiState) -> void:
 		_screen_delay = null
 	# La derrota y la victoria devuelven la velocidad a ×1; la pausa la conserva para volver a ella.
 	if new_state == UiState.LOST or new_state == UiState.WON:
-		_set_fast_speed(false)
-	Engine.time_scale = FAST_SPEED if _fast_speed and new_state == UiState.PLAYING else 1.0
+		_set_speed(NORMAL_SPEED)
+	Engine.time_scale = _speed if new_state == UiState.PLAYING else NORMAL_SPEED
 	# Con cualquier pantalla abierta (o en camino, durante la cámara lenta o el respiro) no se puede
 	# seleccionar torreta.
 	sidebar.set_selection_locked(new_state != UiState.PLAYING)
@@ -382,8 +406,11 @@ func _handle_shortcut(event: InputEvent) -> bool:
 		sidebar.press_next_wave()
 	elif event.is_action_pressed("toggle_auto"):
 		sidebar.auto_wave_button.button_pressed = not sidebar.auto_wave_button.button_pressed
-	elif event.is_action_pressed("toggle_speed"):
-		sidebar.speed_button.button_pressed = not sidebar.speed_button.button_pressed
+	# Coincidencia exacta: sin ella, Mayús+F contaría también como F.
+	elif event.is_action_pressed("speed_up", false, true):
+		sidebar.step_speed(1)
+	elif event.is_action_pressed("speed_down", false, true):
+		sidebar.step_speed(-1)
 	elif event.is_action_pressed("power_meteor"):
 		_use_power(Powers.Power.METEOR)
 	elif event.is_action_pressed("power_freeze"):
@@ -402,14 +429,12 @@ func _on_option_chosen(option: OverlayScreen.Option) -> void:
 			_request_action(Action.RESTART)
 		OverlayScreen.Option.QUIT:
 			_request_action(Action.QUIT)
-		OverlayScreen.Option.NEXT_LEVEL:
-			_request_action(Action.NEXT_LEVEL)
 		OverlayScreen.Option.SETTINGS:
 			# Las opciones las abre PauseScreen dentro de la propia pausa: LevelUI sigue en PAUSED.
 			pass
 
 # Quita la pausa y la pantalla antes de avisar a Game.
 func _request_action(action: Action) -> void:
-	_set_fast_speed(false)
+	_set_speed(NORMAL_SPEED)
 	set_state(UiState.PLAYING)
 	action_requested.emit(action)

@@ -3,7 +3,7 @@ extends Node
 
 signal enemy_died(reward: int)
 signal enemy_reached_end(damage: int)
-## Se emite al morir la Nodriza (el jefe).
+## Se emite al morir un jefe (`EnemyData.is_boss`).
 signal boss_died
 ## Se emite al empezar cada oleada, con su índice (desde 0) y el total de oleadas.
 signal wave_started(index: int, total: int)
@@ -16,7 +16,6 @@ signal all_waves_cleared
 ## Se emite al cambiar `auto_waves`.
 signal auto_waves_changed(enabled: bool)
 
-const NODRIZA: EnemyData = preload("res://resources/enemy_data/nodriza.tres")
 const ENEMY_SCENE: PackedScene = preload("res://scenes/entities/Enemy.tscn")
 ## Al partirse: segundos que se ve agrietada, separación en px entre trozos al salir (de lado,
 ## según su dibujo), cuánto más se alejan y en cuántos segundos vuelven al camino.
@@ -29,6 +28,9 @@ const SPLIT_RETURN_TIME: float = 0.35
 const AUTO_WAVE_DELAY: float = 1.5
 ## Segundos entre el arranque de una oleada y su tiempo 0 (las entradas cuentan desde ahí).
 const WAVE_START_DELAY: float = 2.5
+
+## Último enemigo que llegó a la estación (null si ninguno).
+var last_leaker: EnemyData
 
 ## Con AUTO activo, la siguiente oleada empieza sola cuando el nivel queda limpio.
 var auto_waves: bool = false:
@@ -55,13 +57,6 @@ var _alive: Dictionary[Enemy, bool] = {}
 var _pending_splits: int = 0
 # Segundos que faltan para que AUTO lance la siguiente oleada; negativo si no hay cuenta atrás.
 var _auto_countdown: float = -1.0
-# Los caminos empiezan 2 casillas fuera del mapa: el portal y la salida de las naves van
-# 40 px más adelante, media casilla dentro del borde, para que se vean.
-const PORTAL_OFFSET: float = 40.0
-
-# Portales abiertos de la oleada actual, por índice de camino.
-var _portals: Dictionary[int, Portal] = {}
-
 func setup(p: Array[Path2D], w: Array[WaveData]) -> void:
 	paths = p
 	waves = w
@@ -76,13 +71,19 @@ func start_next_wave() -> bool:
 	_elapsed = -WAVE_START_DELAY
 	_next_index = 0
 	_spawning = true
-	_open_portals()
 	wave_started.emit(_wave_index, waves.size())
 	return true
 
-## La oleada `index` trae la Nodriza (el jefe).
-func wave_has_boss(index: int) -> bool:
-	return waves[index].groups.any(func(group: SpawnGroup) -> bool: return group.enemy_data == NODRIZA and group.count > 0)
+## Solo para pruebas (DevLaunch): da por jugadas las `count` primeras oleadas, dejando al menos una.
+func skip_waves(count: int) -> void:
+	_wave_index = clampi(count, 0, waves.size() - 1) - 1
+
+## El jefe de la oleada `index`, o null si no trae ninguno.
+func get_wave_boss(index: int) -> EnemyData:
+	for group: SpawnGroup in waves[index].groups:
+		if group.enemy_data.is_boss and group.count > 0:
+			return group.enemy_data
+	return null
 
 func can_start_next_wave() -> bool:
 	return is_clear() and has_waves_left()
@@ -93,6 +94,10 @@ func has_waves_left() -> bool:
 ## Índice de la última oleada lanzada; -1 si aún no ha empezado ninguna.
 func get_wave_index() -> int:
 	return _wave_index
+
+## Multiplicador de vida de la última oleada lanzada; 1 si aún no ha empezado ninguna.
+func get_health_multiplier() -> float:
+	return waves[_wave_index].health_multiplier if _wave_index >= 0 else 1.0
 
 ## La oleada actual aún tiene entradas pendientes.
 func is_spawning() -> bool:
@@ -118,19 +123,19 @@ func _process(delta: float) -> void:
 		return
 	_elapsed += delta
 	while _next_index < _entries.size() and _entries[_next_index].time <= _elapsed:
-		_spawn(_entries[_next_index])
+		_spawn(_entries[_next_index], _elapsed - _entries[_next_index].time)
 		_next_index += 1
 	if _next_index >= _entries.size():
 		_spawning = false
-		_close_portals()
 		wave_spawn_finished.emit(_wave_index)
 		_check_cleared()
 
-func _spawn(entry: SpawnEntry) -> void:
+## lag: segundos que el frame llega tarde respecto al tiempo de la entrada (tirón o velocidad x4).
+func _spawn(entry: SpawnEntry, lag: float) -> void:
 	var index: int = entry.path_index % paths.size()
-	_spawn_enemy(entry.enemy_data, paths[index], PORTAL_OFFSET).spawn_in()
-	if _portals.has(index):
-		_portals[index].flash_exit()
+	# Los caminos empiezan 2 casillas fuera del mapa: las naves entran volando desde fuera de la pantalla.
+	# Se adelanta lo que ya habría avanzado en ese retraso, para que las del grupo mantengan su separación.
+	_spawn_enemy(entry.enemy_data, paths[index], lag * entry.enemy_data.speed)
 
 func _spawn_enemy(data: EnemyData, path: Path2D, progress: float) -> Enemy:
 	var enemy: Enemy = ENEMY_SCENE.instantiate()
@@ -144,29 +149,6 @@ func _spawn_enemy(data: EnemyData, path: Path2D, progress: float) -> Enemy:
 	enemy.died.connect(_on_enemy_died.bind(enemy))
 	return enemy
 
-# Abre un portal a la entrada de cada camino que use la oleada.
-func _open_portals() -> void:
-	for entry: SpawnEntry in _entries:
-		var index: int = entry.path_index % paths.size()
-		if _portals.has(index):
-			continue
-		var portal: Portal = Portal.new()
-		var curve: Curve2D = paths[index].curve
-		portal.position = curve.sample_baked(PORTAL_OFFSET)
-		# La grieta (horizontal en Portal) queda atravesada al camino; girada en múltiplos de 90° para no deformar los píxeles.
-		var direction: Vector2 = curve.sample_baked(PORTAL_OFFSET + 1.0) - portal.position
-		# La Nodriza sale con un temblor más fuerte.
-		if _entries.any(func(e: SpawnEntry) -> bool: return e.path_index % paths.size() == index and e.enemy_data == NODRIZA):
-			portal.shake_strength = Portal.BOSS_SHAKE
-		portal.rotation = snappedf(direction.angle() + PI / 2.0, PI / 2.0)
-		paths[index].add_child(portal)
-		_portals[index] = portal
-
-func _close_portals() -> void:
-	for portal: Portal in _portals.values():
-		portal.close()
-	_portals.clear()
-
 func _on_enemy_died(reward: int, enemy: Enemy) -> void:
 	if not _alive.erase(enemy):
 		return
@@ -176,7 +158,7 @@ func _on_enemy_died(reward: int, enemy: Enemy) -> void:
 		_pending_splits += 1
 		_crack(enemy)
 	enemy_died.emit(reward)
-	if enemy.data == NODRIZA:
+	if enemy.data.is_boss:
 		boss_died.emit()
 	_check_cleared()
 
@@ -214,6 +196,7 @@ func _split(data: EnemyData, path: Path2D, progress: float, sprite_rotation: flo
 func _on_enemy_reached_end(damage: int, enemy: Enemy) -> void:
 	if not _alive.erase(enemy):
 		return
+	last_leaker = enemy.data
 	enemy_reached_end.emit(damage)
 	_check_cleared()
 

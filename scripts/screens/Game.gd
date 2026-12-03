@@ -14,6 +14,8 @@ var _level_scene: PackedScene
 var _transitioning: bool = false
 # El nivel es el nivel de emergencia (el nivel de prueba del tutorial), no un sector.
 var _is_emergency: bool = false
+# El nivel de emergencia se ha ganado (salió su pantalla de victoria): NOVA felicita en la oficina.
+var _emergency_won: bool = false
 
 func _ready() -> void:
 	_level_scene = load(level.scene_file_path)
@@ -58,17 +60,21 @@ func _fade_white(from_alpha: float, to_alpha: float, layer: CanvasLayer = null) 
 
 func _setup_level() -> void:
 	level.setup(level_data)
+	# Solo en depuración con argumentos de prueba: dinero y oleada de partida (antes de preparar la UI).
+	DevLaunch.apply_to_level(level, level_data)
 	level.lost.connect(_on_level_lost)
 	level.won.connect(_on_level_won)
 	# Posición del nivel en la lista + 1; 0 si no está (no se muestra número)
 	var level_number: int = GameData.levels.find(level_data) + 1
-	var has_next_level: bool = level_number > 0 and level_number < GameData.levels.size()
 	level.build_manager.tutorial_hints = ui.tutorial_hints
 	ui.setup_powers(level.get_node(^"Powers"))
-	ui.setup(level.game_state, level.turrets, level_number, level.spawner, has_next_level, level.base)
+	ui.setup(level.game_state, level.turrets, level_number, level_data.sector_name, level.spawner, level.base)
 	_is_emergency = level_data == GameData.emergency_level
+	_emergency_won = false
 	if _is_emergency:
 		ui.start_emergency(level)
+	else:
+		ui.start_powers_tutorial(level)
 
 func _on_level_lost() -> void:
 	GameState.flush()
@@ -77,16 +83,18 @@ func _on_level_lost() -> void:
 	ui.set_state(LevelUI.UiState.LOST)
 
 func _on_level_won() -> void:
-	# Si no está en la lista, find devuelve -1 y el número es 0: no desbloquea nada.
+	# Si no está en la lista (el nivel de emergencia), find devuelve -1 y el número es 0.
 	var number: int = GameData.levels.find(level_data) + 1
-	GameState.complete_level(number)
+	# Lo que se desbloquea se enseña en la propia pantalla de victoria, después de las estrellas.
+	var unlocks: Array[UnlockInfo] = GameState.complete_emergency() if _is_emergency else GameState.complete_level(number)
 	var stars: int = GameState.stars_for_health(level.base.health, level.base.max_health)
 	GameState.record_level_stars(number, stars)
-	ui.show_victory_stars(stars)
+	ui.show_victory(stars, unlocks)
 	# El nivel de emergencia sale con su pantalla de victoria, pero no cuenta como victoria ni da logros.
-	if not _is_emergency:
+	if _is_emergency:
+		_emergency_won = true
+	else:
 		GameState.register_win(number, level.base.health == level.base.max_health)
-	ui.show_run_stats(level.get_run_stats())
 	ui.set_state(LevelUI.UiState.WON)
 
 func _on_action_requested(action: LevelUI.Action) -> void:
@@ -95,16 +103,6 @@ func _on_action_requested(action: LevelUI.Action) -> void:
 			_restart_level()
 		LevelUI.Action.QUIT:
 			_quit_to_menu()
-		LevelUI.Action.NEXT_LEVEL:
-			_next_level()
-
-# Monta el siguiente nivel de la lista por el mismo camino que el reinicio.
-func _next_level() -> void:
-	var next_index: int = GameData.levels.find(level_data) + 1
-	if next_index <= 0 or next_index >= GameData.levels.size():
-		return
-	level_data = GameData.levels[next_index]
-	_restart_level()
 
 # Barrido a blanco, cambio de nivel con la pantalla tapada y fundido de vuelta.
 func _restart_level() -> void:
@@ -123,12 +121,11 @@ func _restart_level() -> void:
 	await _fade_white(1.0, 0.0, layer)
 
 # Salir del nivel de emergencia (ganado, perdido, desde la pausa o con "Saltar") lo da por hecho: no se repite.
-# Del nivel de emergencia se vuelve a la oficina; de un sector, a la selección de nivel.
+# Se vuelve siempre a la oficina, del nivel de emergencia y de cualquier sector.
 func _quit_to_menu() -> void:
 	if _is_emergency:
-		GameState.complete_tutorial()
+		GameState.complete_tutorial(_emergency_won)
 	var menu: Node = load(MAIN_MENU_PATH).instantiate()
-	menu.start_on_level_selection = not _is_emergency
 	var tree: SceneTree = get_tree()
 	var old_scene: Node = tree.current_scene
 	tree.root.add_child(menu)

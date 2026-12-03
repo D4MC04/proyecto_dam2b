@@ -2,16 +2,17 @@ class_name Navedex
 extends Control
 ## Archivo del menú, dentro de la tablet de la oficina (MainMenu se acerca a ella y esto aparece encima):
 ## el terminal de frente con sus botones físicos NAVES / TORRETAS / Volver. En la pantalla, lo elegido
-## manda: arriba la vitrina con su escena en vivo (NavedexShowcase), debajo nombre, versiones, descripción
-## y stats con barra en una columna, y abajo un carrusel para elegir. Los que aún no han salido en una partida se ven en
-## silueta y con "???".
+## manda: arriba la vitrina con su escena en vivo (NavedexShowcase), debajo nombre, descripción y stats
+## con barra, y abajo un carrusel para elegir. Las naves no vistas se ven en silueta, y las torretas sin
+## desbloquear y las mejoras nunca construidas, con el candado de la tienda; todas con "???".
 
 signal back_pressed
 
 const ENEMY_DIR: String = "res://resources/enemy_data/"
 const ENEMY_FILES: Array[String] = [
-	"dart_verde", "dart_rojo", "dart_morado", "dart_hielo", "wasp", "nave_normal",
-	"nave_agresiva", "ariete", "acorazado", "nodriza", "reparadora",
+	"dart_rojo", "wasp", "streak", "vanguard", "nave_normal", "nave_agresiva", "cruiser", "shell",
+	"ariete", "acorazado", "nodriza", "reparadora",
+	"damper",
 	"espectro", "divisora", "fragmento_divisora_central",
 	"saboteadora",
 ]
@@ -45,19 +46,16 @@ const SCREEN_RECT: Rect2i = Rect2i(15, 17, 117, 132)
 const BUTTON_LEDS: Array[int] = [32, 74, 115]
 const LIGHT_STRIP_Y: int = 153
 const BAR_HEIGHT: int = 3
-# Lado de cada punto de versión de torreta.
-const PIP_SIZE: int = 6
 
 @onready var tablet: Control = %Tablet
 @onready var showcase: NavedexShowcase = %Showcase
+@onready var spacer: Control = %Spacer
 @onready var ships_button: Button = %ShipsButton
 @onready var turrets_button: Button = %TurretsButton
-@onready var version_row: HBoxContainer = %VersionRow
-@onready var version_pips: HBoxContainer = %VersionPips
 @onready var fusion_label: Label = %FusionLabel
 @onready var name_label: Label = %NameLabel
 @onready var description_label: Label = %DescriptionLabel
-@onready var stat_rows: VBoxContainer = %StatRows
+@onready var stat_rows: GridContainer = %StatRows
 @onready var prev_button: Button = %PrevButton
 @onready var next_button: Button = %NextButton
 @onready var carousel: HBoxContainer = %Carousel
@@ -68,6 +66,8 @@ const PIP_SIZE: int = 6
 var _entries: Array[InspectableData] = []
 var _selected: int = 0
 var _cells: Array[EnemyCell] = []
+# El candado de cada celda, encima de ella.
+var _locks: Array[TextureRect] = []
 # Cadena de versiones de la torreta mostrada (base, mejora...) y cuál se ve.
 var _versions: Array[TurretData] = []
 var _version_index: int = 0
@@ -103,6 +103,11 @@ func _ready() -> void:
 		@warning_ignore("integer_division")
 		cell.pressed.connect(_step.bind(i - CAROUSEL_CELLS / 2))
 		_cells.append(cell)
+		var lock: TextureRect = TextureRect.new()
+		lock.texture = TurretButton.get_locked_texture(Vector2i(CELL_SIZE, CELL_SIZE))
+		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(lock)
+		_locks.append(lock)
 	_open_tab(TAB_ENEMIES)
 	visibility_changed.connect(_on_visibility_changed)
 
@@ -179,15 +184,17 @@ func _open_tab(tab: int) -> void:
 	_entries.clear()
 	_stat_max.clear()
 	var enemies: bool = tab == TAB_ENEMIES
-	# Naves: la vitrina crece con el hueco. Torretas: alto fijo y los stats se reparten el hueco.
+	# Naves: la vitrina crece con el hueco. Torretas: alto fijo y el hueco va entre los stats y el carrusel.
 	showcase.custom_minimum_size.y = SHIP_SHOWCASE_MIN_HEIGHT if enemies else TURRET_SHOWCASE_HEIGHT
 	showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL if enemies else Control.SIZE_FILL
-	stat_rows.size_flags_vertical = Control.SIZE_FILL if enemies else Control.SIZE_EXPAND_FILL
-	# Las naves no tienen versiones: la fila se oculta y su hueco va a la vitrina.
-	version_row.visible = not enemies
-	for file: String in (ENEMY_FILES if enemies else TURRET_FILES):
-		var data: InspectableData = load((ENEMY_DIR if enemies else TURRET_DIR) + file + ".tres") as InspectableData
-		_entries.append(data)
+	spacer.size_flags_vertical = Control.SIZE_FILL if enemies else Control.SIZE_EXPAND_FILL
+	if enemies:
+		for file: String in ENEMY_FILES:
+			_entries.append(load(ENEMY_DIR + file + ".tres") as InspectableData)
+	else:
+		# En el orden en que se desbloquean.
+		_entries.append_array(GameData.turret_order)
+	for data: InspectableData in _entries:
 		_collect_stat_max(data)
 	_select(0)
 
@@ -217,7 +224,9 @@ func _select(index: int) -> void:
 		var data: InspectableData = _entries[posmod(index + i - CAROUSEL_CELLS / 2, _entries.size())]
 		var cell: EnemyCell = _cells[i]
 		cell.setup(data, 0)
-		cell.icon_rect.modulate = Color.WHITE if _is_known(data) else Color.BLACK
+		var known: bool = _is_known(data)
+		_locks[i].visible = not known and data is TurretData
+		cell.icon_rect.modulate = Color.WHITE if known else Color.TRANSPARENT if data is TurretData else Color.BLACK
 		@warning_ignore("integer_division")
 		cell.set_pressed_no_signal(i == CAROUSEL_CELLS / 2)
 	_versions.clear()
@@ -228,10 +237,11 @@ func _select(index: int) -> void:
 		turret = turret.fusion
 	_show_entry(_entries[index])
 
-# Las torretas siempre se conocen; las naves, solo si ya han salido en una partida.
+# Naves: si ya han salido en una partida. Torretas: ver GameState.knows_turret().
 func _is_known(data: InspectableData) -> bool:
-	var enemy: EnemyData = data as EnemyData
-	return enemy == null or GameState.has_seen_enemy(enemy)
+	if data is TurretData:
+		return GameState.knows_turret(data as TurretData)
+	return GameState.has_seen_enemy(data as EnemyData)
 
 # Pasa a la versión anterior (-1) o siguiente (+1) de la torreta.
 func _change_version(step: int) -> void:
@@ -246,10 +256,10 @@ func _show_entry(data: InspectableData) -> void:
 	# Invisibles (no ocultas) en las naves para que el nombre no se mueva.
 	prev_button.modulate.a = 1.0 if turret != null else 0.0
 	next_button.modulate.a = 1.0 if turret != null else 0.0
-	fusion_label.visible = turret != null and turret.fusion != null
+	fusion_label.visible = seen and turret != null and turret.fusion != null
 	if fusion_label.visible:
-		fusion_label.text = tr("NAVEDEX_UPGRADE") % turret.fusion.get_inspect_name().to_upper()
-	_update_pips()
+		var upgrade_name: String = turret.fusion.get_inspect_name().to_upper() if _is_known(turret.fusion) else UNKNOWN_TEXT
+		fusion_label.text = tr("NAVEDEX_UPGRADE") % upgrade_name
 	showcase.show_data(data, seen)
 	name_label.text = data.get_inspect_name().to_upper() if seen else UNKNOWN_TEXT
 	description_label.text = data.get_inspect_description() if seen else ""
@@ -261,25 +271,14 @@ func _show_entry(data: InspectableData) -> void:
 		for i: int in stats.size():
 			stat_rows.add_child(_make_stat_row(stats[i], i))
 
-# Un punto por versión de la torreta; encendido el de la que se ve.
-func _update_pips() -> void:
-	for pip: Node in version_pips.get_children():
-		version_pips.remove_child(pip)
-		pip.queue_free()
-	for i: int in _versions.size():
-		var pip: ColorRect = ColorRect.new()
-		pip.custom_minimum_size = Vector2(PIP_SIZE, PIP_SIZE)
-		pip.color = OfficePaint.CYAN if i == _version_index else OfficePaint.SCREEN_LINE
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		version_pips.add_child(pip)
-
 # Fila del stat con una barra debajo: su valor frente al más alto de la pestaña (si no es un número, vacía).
 func _make_stat_row(entry: StatEntry, index: int) -> Control:
 	var box: VBoxContainer = VBoxContainer.new()
-	# Cada fila se queda en el centro de su parte del hueco, así que se reparten por igual.
-	box.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 1)
-	box.add_child(StatRow.create(entry, index))
+	# Dos columnas: el fondo alterno va por filas, no por stat.
+	@warning_ignore("integer_division")
+	box.add_child(StatRow.create(entry, index / 2))
 	var bar: ColorRect = ColorRect.new()
 	bar.color = OfficePaint.SCREEN_LINE
 	bar.custom_minimum_size.y = BAR_HEIGHT

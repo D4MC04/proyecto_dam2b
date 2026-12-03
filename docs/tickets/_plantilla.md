@@ -1,11 +1,10 @@
 # Título corto del ticket
 
-Creador: nombre
-Responsable: nombre (vacío si nadie lo ha cogido)
 Estado: propuesta
 Prioridad: media
 Modelo recomendado: sonnet
 Esfuerzo recomendado: medium
+Bocetos: 3 · GIF  (solo si es un diseño visual: cuántos y cómo verlos, imagen, GIF o mini-escena; ver .claude/skills/design/SKILL.md)
 
 ## Por qué
 Qué mejora en el juego o qué problema arregla. Una o dos frases.

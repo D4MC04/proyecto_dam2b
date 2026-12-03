@@ -11,11 +11,12 @@ signal power_used(power: Power)
 
 ## Recarga de cada poder, en segundos de juego.
 const COOLDOWNS: Dictionary[Power, float] = {
-	Power.METEOR: 45.0,
-	Power.FREEZE: 60.0,
+	Power.METEOR: 60.0,
+	Power.FREEZE: 90.0,
 	Power.ORBITAL: 75.0,
 }
 const METEOR_RADIUS: float = 40.0
+# Daño base: se multiplica por la vida de la oleada (ver _wave_damage).
 const METEOR_DAMAGE: float = 150.0
 # Caída del meteorito: sale de este desplazamiento respecto al punto y tarda METEOR_FALL_TIME.
 const METEOR_FALL_OFFSET: Vector2 = Vector2(-90, -150)
@@ -25,8 +26,8 @@ const METEOR_SPARK_INTERVAL: float = 0.04
 const METEOR_SHAKE_DAMAGE: int = 60
 # La marca de quemado se apaga en este tiempo.
 const METEOR_SCORCH_TIME: float = 3.0
-const FREEZE_FACTOR: float = 0.3
-const FREEZE_TIME: float = 4.0
+const FREEZE_FACTOR: float = 0.55
+const FREEZE_TIME: float = 3.5
 # Onda de hielo: sale de la base y llega al borde del área en FREEZE_WAVE_TIME; la escarcha crece en FREEZE_GROW_TIME y se derrite en FREEZE_MELT_TIME.
 const FREEZE_WAVE_TIME: float = 1.2
 # Distancia (px) entre el frente de la onda y el último eco.
@@ -40,7 +41,8 @@ const FREEZE_FLAKE_FALL: float = 140.0
 # Ataque orbital: el rayo cae en el borde izquierdo (ORBITAL_FALL_TIME), barre la fila elegida hasta el
 # borde derecho durante ORBITAL_TIME y se va hacia arriba en ORBITAL_EXIT_TIME.
 const ORBITAL_TIME: float = 2.0
-const ORBITAL_DPS: float = 400.0
+# Golpe que recibe una vez cada enemigo que toca el rayo (daño base, como METEOR_DAMAGE).
+const ORBITAL_DAMAGE: float = 150.0
 const ORBITAL_HALF_WIDTH: float = 6.0
 const ORBITAL_HALF_HEIGHT: float = 16.0
 const ORBITAL_FALL_TIME: float = 0.15
@@ -102,6 +104,8 @@ var _aimed_power: int = -1
 var _orbital_row: float = 0.0
 var _orbital_elapsed: float = ORBITAL_END_TIME
 var _orbital_shake_left: float = 0.0
+# Enemigos ya golpeados en este ataque.
+var _orbital_hit: Array[Enemy] = []
 var _orbital_spark_left: float = 0.0
 # x global del próximo tramo de estela quemada.
 var _orbital_scorch_x: float = 0.0
@@ -128,8 +132,11 @@ func _process(delta: float) -> void:
 		if was_sweeping and _orbital_elapsed >= ORBITAL_FALL_TIME:
 			for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 				var offset: Vector2 = (enemy.global_position - beam).abs()
-				if enemy.hp > 0 and offset.x <= ORBITAL_HALF_WIDTH and offset.y <= ORBITAL_HALF_HEIGHT:
-					enemy.take_damage(ORBITAL_DPS * delta)
+				# Cuenta el cuerpo de la nave: basta con que toque el rayo.
+				var reach: float = enemy.effect_scale() * Enemy.EFFECT_SIZE / 2.0
+				if enemy.hp > 0 and enemy not in _orbital_hit and offset.x <= ORBITAL_HALF_WIDTH + reach and offset.y <= ORBITAL_HALF_HEIGHT + reach:
+					_orbital_hit.append(enemy)
+					enemy.take_damage(_wave_damage(ORBITAL_DAMAGE))
 			_burn_row(beam, delta)
 			if _orbital_elapsed >= ORBITAL_SWEEP_END:
 				Effect.spawn(self, ORBITAL_FLASH_FRAMES, beam)
@@ -255,7 +262,11 @@ func _explode(target: Vector2) -> void:
 	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		# hp > 0: los que ya han muerto este frame siguen en el grupo hasta liberarse.
 		if enemy.hp > 0 and enemy.global_position.distance_to(target) <= METEOR_RADIUS:
-			enemy.take_damage(METEOR_DAMAGE)
+			enemy.take_damage(_wave_damage(METEOR_DAMAGE))
+
+# El daño sube igual que la vida de las naves de la oleada en curso (o de la última que salió).
+func _wave_damage(base_damage: float) -> float:
+	return base_damage * (get_parent() as Level).spawner.get_health_multiplier()
 
 func _freeze() -> void:
 	_cooldown_left[Power.FREEZE] = COOLDOWNS[Power.FREEZE]
@@ -355,6 +366,7 @@ func _fire_orbital(row_y: float) -> void:
 	set_process(true)
 	_orbital_row = row_y
 	_orbital_elapsed = 0.0
+	_orbital_hit.clear()
 	_orbital_spark_left = 0.0
 	_orbital_scorch_x = Level.GAME_AREA_RECT.position.x
 	power_used.emit(Power.ORBITAL)

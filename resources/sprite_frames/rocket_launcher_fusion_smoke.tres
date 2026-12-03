@@ -1,22 +1,22 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://y2wgg3nnpsc1"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/turrets/turret2_fusion/t2_smoke_sheet.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://vwf6of4vw66d" path="res://assets/sprites/turrets/turret2_fusion/t2_smoke_sheet.png" id="1"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_0"]
 atlas = ExtResource("1")
-region = Rect2(0, 0, 7, 7)
+region = Rect2(0, 0, 9, 9)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1"]
 atlas = ExtResource("1")
-region = Rect2(7, 0, 7, 7)
+region = Rect2(9, 0, 9, 9)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_2"]
 atlas = ExtResource("1")
-region = Rect2(14, 0, 7, 7)
+region = Rect2(18, 0, 9, 9)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_3"]
 atlas = ExtResource("1")
-region = Rect2(21, 0, 7, 7)
+region = Rect2(27, 0, 9, 9)
 
 [resource]
 animations = [{
@@ -33,7 +33,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_3")
 }],
-"loop": false,
+"loop": 0,
 "name": &"default",
-"speed": 8.0
+"speed": 12.0
 }]

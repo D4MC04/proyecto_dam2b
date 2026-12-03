@@ -10,13 +10,13 @@
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Tesla/CharginTurret.wav" id="chg"]
 [ext_resource type="Resource" path="res://resources/amp_effects/tesla.tres" id="amp"]
 [ext_resource type="Resource" path="res://resources/turret_data/tesla_level3.tres" id="level3"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/tesla_fusion_transform.tres" id="transform"]
 
 [resource]
 script = ExtResource("1")
 shoot_sound = ExtResource("snd")
 charge_sound = ExtResource("chg")
 name = "TURRET_TESLA_FUSION_NAME"
-cost = 700
 attack_cooldown = 1.3
 icon = ExtResource("4")
 sprite_frames = ExtResource("5")
@@ -26,4 +26,5 @@ chain = ExtResource("3")
 amp_effect = ExtResource("amp")
 description = "TURRET_TESLA_FUSION_DESC"
 fusion = ExtResource("level3")
+upgrade_frames = ExtResource("transform")
 metadata/_custom_type_script = "uid://dmo7ci57slbqu"

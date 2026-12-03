@@ -5,9 +5,9 @@ class_name AmpEffect
 ## con el Amplificador mayor.
 
 enum Kind {
-	## Cañón doble: alcance × (1 + valor).
+	## Cañón de plasma: alcance × (1 + valor).
 	RANGE,
-	## Cañón pesado: área de explosión × (1 + valor).
+	## Lanzacohetes: área de explosión × (1 + valor).
 	SPLASH,
 	## Minigun: llega a la cadencia máxima con menos calor (el umbral se divide entre el valor).
 	HEAT,

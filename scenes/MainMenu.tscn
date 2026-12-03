@@ -5,15 +5,9 @@
 [ext_resource type="PackedScene" uid="uid://ds51ueya6tle1" path="res://scenes/SpaceBody.tscn" id="9_body"]
 [ext_resource type="Texture2D" uid="uid://7udnrdhnrwfo" path="res://assets/sprites/planets/asteroide_1.png" id="12_asteroide1"]
 [ext_resource type="Theme" uid="uid://bxeq0loigpcy1" path="res://assets/ui/menu_theme.tres" id="13_theme"]
-[ext_resource type="Script" uid="uid://mb67t4tqyohq" path="res://scripts/main_menu/Comets.gd" id="14_comets"]
-[ext_resource type="Script" uid="uid://dd6xsyc7ng8u7" path="res://scripts/main_menu/Asteroids.gd" id="17_asteroids"]
-[ext_resource type="Script" uid="uid://pdd67yive1em" path="res://scripts/main_menu/Satellites.gd" id="18_satellites"]
 [ext_resource type="Script" uid="uid://cu5uq2sgohj00" path="res://scripts/level_ui/OverlayFrame.gd" id="20_frame"]
-[ext_resource type="PackedScene" path="res://scenes/level_ui/ScreenHeader.tscn" id="21_header"]
 [ext_resource type="PackedScene" path="res://scenes/Navedex.tscn" id="22_navedex"]
-[ext_resource type="Script" uid="uid://da11cc2tt2ny8" path="res://scripts/main_menu/Skirmish.gd" id="23_skirmish"]
 [ext_resource type="PackedScene" path="res://scenes/MenuBackground.tscn" id="24_background"]
-[ext_resource type="Script" uid="uid://d2ksqjroaxlx6" path="res://scripts/main_menu/Outpost.gd" id="25_outpost"]
 [ext_resource type="Texture2D" uid="uid://bykflanuslq17" path="res://assets/sprites/backgrounds/menu/menu_vignette.png" id="26_vignette"]
 [ext_resource type="Texture2D" uid="uid://7sb0q5toos63" path="res://assets/sprites/backgrounds/menu/menu_planet.png" id="27_planet"]
 [ext_resource type="Script" path="res://scripts/main_menu/RadarConsole.gd" id="29_radar"]
@@ -22,7 +16,6 @@
 [ext_resource type="Script" path="res://scripts/main_menu/OfficeDoor.gd" id="32_door"]
 [ext_resource type="Script" path="res://scripts/main_menu/CombatScoreboard.gd" id="33_scoreboard"]
 [ext_resource type="Script" path="res://scripts/main_menu/OptionsConsole.gd" id="34_maintenance"]
-[ext_resource type="Script" path="res://scripts/main_menu/TurnArrow.gd" id="35_arrow"]
 [ext_resource type="Script" path="res://scripts/main_menu/OfficeLights.gd" id="37_lights"]
 [ext_resource type="Texture2D" path="res://assets/sprites/office/left_static.png" id="38_left_room"]
 [ext_resource type="Texture2D" path="res://assets/sprites/office/center_static.png" id="39_center_room"]
@@ -38,10 +31,35 @@
 [ext_resource type="Script" path="res://scripts/level_ui/SectorRadar.gd" id="28_radar"]
 [ext_resource type="Script" path="res://scripts/level_ui/SectorCard.gd" id="29_card"]
 [ext_resource type="Script" path="res://scripts/main_menu/OptionsCloseUp.gd" id="48_options_close"]
+[ext_resource type="Script" path="res://scripts/main_menu/TurnEdges.gd" id="49_turn_edges"]
+[ext_resource type="Script" path="res://scripts/main_menu/IntroDialog.gd" id="50_intro"]
+[ext_resource type="Texture2D" path="res://assets/ui/guide_portrait.png" id="51_portrait"]
+[ext_resource type="Script" path="res://scripts/main_menu/OfficeTutorial.gd" id="52_office_tutorial"]
+[ext_resource type="Script" path="res://scripts/main_menu/SectorsCloseUp.gd" id="53_sectors_close"]
+[ext_resource type="Script" path="res://scripts/main_menu/StatsCloseUp.gd" id="54_stats_close"]
+[ext_resource type="Script" path="res://scripts/main_menu/AccessCloseUp.gd" id="55_access_close"]
+[ext_resource type="Script" path="res://scripts/main_menu/AccessPanel.gd" id="56_access_panel"]
+[ext_resource type="Script" path="res://scripts/main_menu/DiscoBall.gd" id="57_disco_ball"]
 
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_radar"]
 shader = ExtResource("41_radar_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sectors_screen"]
+shader = ExtResource("41_radar_shader")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_intro_portrait"]
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.054902, 0.0862745, 0.14902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.109804, 0.454902, 0.588235, 1)
+anti_aliasing = false
 
 [node name="MainMenu" type="Control" unique_id=576679633]
 texture_filter = 1
@@ -74,15 +92,6 @@ script = ExtResource("2_stars")
 position = Vector2(820, 138)
 texture = ExtResource("27_planet")
 
-[node name="Comets" type="Node2D" parent="Space" unique_id=273898892]
-script = ExtResource("14_comets")
-
-[node name="Asteroids" type="Node2D" parent="Space" unique_id=413824944]
-script = ExtResource("17_asteroids")
-
-[node name="Satellites" type="Node2D" parent="Space" unique_id=840616863]
-script = ExtResource("18_satellites")
-
 [node name="Planets" type="Node2D" parent="Space" unique_id=1569682466]
 
 [node name="Asteroide1" parent="Space/Planets" unique_id=359384108 instance=ExtResource("9_body")]
@@ -92,17 +101,6 @@ scale = Vector2(0.355, 0.33500007)
 frame_progress = 0.39863676
 sheet = ExtResource("12_asteroide1")
 fps = 10.0
-
-[node name="Outpost" type="Node2D" parent="Space" unique_id=753478624]
-modulate = Color(0.62, 0.66, 0.74, 1)
-position = Vector2(110, 172)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("25_outpost")
-
-[node name="Skirmish" type="Node2D" parent="Space" unique_id=1817480808 node_paths=PackedStringArray("outpost")]
-script = ExtResource("23_skirmish")
-outpost = NodePath("../Outpost")
-lanes = Array[Vector2]([Vector2(0.06, 0.2), Vector2(0.28, 0.42)])
 
 [node name="Vignette" type="Sprite2D" parent="Space" unique_id=1700312252]
 texture = ExtResource("26_vignette")
@@ -233,9 +231,18 @@ layout_mode = 3
 anchors_preset = 0
 offset_left = 524.0
 offset_top = 87.0
-offset_right = 924.0
+offset_right = 900.0
 offset_bottom = 417.0
 script = ExtResource("33_scoreboard")
+
+[node name="AccessPanel" type="Control" parent="Office/Views/LeftView"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 456.0
+offset_top = 230.0
+offset_right = 508.0
+offset_bottom = 342.0
+script = ExtResource("56_access_panel")
 
 [node name="CenterView" type="Control" parent="Office/Views"]
 layout_mode = 3
@@ -315,24 +322,26 @@ offset_right = 735.0
 offset_bottom = 506.0
 script = ExtResource("31_medals")
 
-[node name="TurnLeftArrow" type="Control" parent="Office"]
-layout_mode = 3
-anchors_preset = 0
-offset_left = 16.0
-offset_top = 248.0
-offset_right = 38.0
-offset_bottom = 292.0
-script = ExtResource("35_arrow")
+[node name="DiscoBall" type="Control" parent="Office"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("57_disco_ball")
 
-[node name="TurnRightArrow" type="Control" parent="Office"]
-layout_mode = 3
-anchors_preset = 0
-offset_left = 922.0
-offset_top = 248.0
-offset_right = 944.0
-offset_bottom = 292.0
-script = ExtResource("35_arrow")
-direction = 1
+[node name="TurnEdges" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("49_turn_edges")
 
 [node name="PanelDim" type="ColorRect" parent="."]
 visible = false
@@ -343,6 +352,22 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.6)
+
+[node name="SectorsCloseUp" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("53_sectors_close")
+
+[node name="Screen" type="ColorRect" parent="SectorsCloseUp"]
+material = SubResource("ShaderMaterial_sectors_screen")
+layout_mode = 0
+mouse_filter = 2
 
 [node name="LevelSelectionScreen" type="VBoxContainer" parent="." unique_id=2135136794]
 visible = false
@@ -370,13 +395,6 @@ theme_override_constants/margin_bottom = 6
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="SectorsSubtitle" type="Label" parent="LevelSelectionScreen/LevelsPanel/Margin/Content"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.72, 0.78, 1)
-theme_override_font_sizes/font_size = 16
-
 [node name="SectorsRow" type="HBoxContainer" parent="LevelSelectionScreen/LevelsPanel/Margin/Content"]
 layout_mode = 2
 size_flags_horizontal = 4
@@ -395,15 +413,24 @@ layout_mode = 2
 size_flags_vertical = 4
 script = ExtResource("29_card")
 
-[node name="VolverButton" type="Button" parent="LevelSelectionScreen/LevelsPanel/Margin/Content" unique_id=555534078]
-custom_minimum_size = Vector2(204, 36)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"ScreenButton"
-theme_override_font_sizes/font_size = 24
-text = "BTN_BACK"
+[node name="SectorsEscHint" type="Label" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 300.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme = ExtResource("13_theme")
+theme_override_colors/font_color = Color(0.3529412, 0.47843137, 0.5882353, 0.8)
+theme_override_font_sizes/font_size = 16
+text = "HINT_ESC_BACK"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="StatsScreen" type="VBoxContainer" parent="." unique_id=346163568]
+[node name="Navedex" parent="." unique_id=276684204 instance=ExtResource("22_navedex")]
+visible = false
+layout_mode = 1
+
+[node name="StatsCloseUp" type="Control" parent="."]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -411,44 +438,17 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-alignment = 1
+script = ExtResource("54_stats_close")
 
-[node name="StatsPanel" type="PanelContainer" parent="StatsScreen" unique_id=41152293]
-layout_mode = 2
-size_flags_horizontal = 4
-script = ExtResource("20_frame")
-
-[node name="Margin" type="MarginContainer" parent="StatsScreen/StatsPanel" unique_id=1651303938]
-layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 21
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 21
-
-[node name="Content" type="VBoxContainer" parent="StatsScreen/StatsPanel/Margin" unique_id=16778367]
-layout_mode = 2
-theme_override_constants/separation = 18
-
-[node name="Header" parent="StatsScreen/StatsPanel/Margin/Content" unique_id=1033965195 instance=ExtResource("21_header")]
-layout_mode = 2
-title = "HEADER_STATS"
-text_size = 24
-
-[node name="StatsLabel" type="Label" parent="StatsScreen/StatsPanel/Margin/Content" unique_id=1396226164]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-
-[node name="BackButton" type="Button" parent="StatsScreen/StatsPanel/Margin/Content" unique_id=1593982123]
-custom_minimum_size = Vector2(204, 36)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 24
-text = "BTN_BACK"
-
-[node name="Navedex" parent="." unique_id=276684204 instance=ExtResource("22_navedex")]
+[node name="AccessCloseUp" type="Control" parent="."]
 visible = false
 layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("55_access_close")
 
 [node name="OptionsCloseUp" type="Control" parent="."]
 visible = false
@@ -535,6 +535,182 @@ theme_override_font_sizes/font_size = 24
 text = "BTN_CANCEL"
 
 
+[node name="IntroDialog" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("13_theme")
+script = ExtResource("50_intro")
+
+[node name="Box" type="PanelContainer" parent="IntroDialog"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(528, 93)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -264.0
+offset_top = -105.0
+offset_right = 264.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("20_frame")
+decorated = false
+
+[node name="Margin" type="MarginContainer" parent="IntroDialog/Box"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="IntroDialog/Box/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PortraitFrame" type="PanelContainer" parent="IntroDialog/Box/Margin/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_intro_portrait")
+
+[node name="Portrait" type="TextureRect" parent="IntroDialog/Box/Margin/Row/PortraitFrame"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = ExtResource("51_portrait")
+expand_mode = 1
+
+[node name="Column" type="VBoxContainer" parent="IntroDialog/Box/Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="SpeakerLabel" type="Label" parent="IntroDialog/Box/Margin/Row/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92549, 0.698039, 0.235294, 1)
+theme_override_font_sizes/font_size = 32
+text = "NOVA"
+
+[node name="MessageLabel" type="Label" parent="IntroDialog/Box/Margin/Row/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(418, 37)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.8, 0.901961, 1, 1)
+theme_override_constants/line_spacing = -1
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+max_lines_visible = 2
+
+[node name="ContinueArrow" type="Control" parent="IntroDialog"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 242.0
+offset_top = -26.0
+offset_right = 252.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="OfficeTutorial" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("13_theme")
+script = ExtResource("52_office_tutorial")
+
+[node name="Box" type="PanelContainer" parent="OfficeTutorial"]
+custom_minimum_size = Vector2(528, 93)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -264.0
+offset_top = 95.0
+offset_right = 264.0
+offset_bottom = 188.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("20_frame")
+decorated = false
+
+[node name="Margin" type="MarginContainer" parent="OfficeTutorial/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="OfficeTutorial/Box/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="PortraitFrame" type="PanelContainer" parent="OfficeTutorial/Box/Margin/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_intro_portrait")
+
+[node name="Portrait" type="TextureRect" parent="OfficeTutorial/Box/Margin/Row/PortraitFrame"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("51_portrait")
+expand_mode = 1
+
+[node name="Column" type="VBoxContainer" parent="OfficeTutorial/Box/Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="SpeakerLabel" type="Label" parent="OfficeTutorial/Box/Margin/Row/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92549, 0.698039, 0.235294, 1)
+theme_override_font_sizes/font_size = 32
+text = "NOVA"
+
+[node name="MessageLabel" type="Label" parent="OfficeTutorial/Box/Margin/Row/Column"]
+custom_minimum_size = Vector2(418, 37)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.8, 0.901961, 1, 1)
+theme_override_constants/line_spacing = -1
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+max_lines_visible = 2
+
+[node name="ContinueArrow" type="Control" parent="OfficeTutorial"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 242.0
+offset_top = 174.0
+offset_right = 252.0
+offset_bottom = 184.0
+grow_horizontal = 2
+mouse_filter = 2
+
 [node name="RadarViewport" type="SubViewport" parent="."]
 transparent_bg = true
 canvas_item_default_texture_filter = 0
@@ -548,10 +724,10 @@ render_target_update_mode = 4
 [connection signal="pressed" from="Office/Views/CenterView/ArchiveTablet" to="." method="_on_archive_tablet_pressed"]
 [connection signal="pressed" from="Office/Views/LeftView/CombatScoreboard" to="." method="_on_combat_scoreboard_pressed"]
 [connection signal="pressed" from="Office/Views/CenterView/OptionsConsole" to="." method="_on_options_console_pressed"]
-[connection signal="pressed" from="Office/TurnLeftArrow" to="." method="_turn" binds= [-1]]
-[connection signal="pressed" from="Office/TurnRightArrow" to="." method="_turn" binds= [1]]
-[connection signal="pressed" from="LevelSelectionScreen/LevelsPanel/Margin/Content/VolverButton" to="." method="_close_panel"]
-[connection signal="pressed" from="StatsScreen/StatsPanel/Margin/Content/BackButton" to="." method="_close_panel"]
+[connection signal="back_pressed" from="StatsCloseUp" to="." method="_close_panel"]
+[connection signal="pressed" from="Office/Views/LeftView/AccessPanel" to="." method="_on_access_panel_pressed"]
+[connection signal="back_pressed" from="AccessCloseUp" to="." method="_close_panel"]
+[connection signal="code_accepted" from="AccessCloseUp" to="." method="_on_access_code_accepted"]
 [connection signal="back_pressed" from="Navedex" to="." method="_close_panel"]
 [connection signal="back_pressed" from="OptionsCloseUp" to="." method="_close_panel"]
 [connection signal="pressed" from="QuitConfirm/Center/Panel/Margin/Content/Buttons/QuitButton" to="." method="_on_quit_button_pressed"]

@@ -15,7 +15,10 @@ var tutorial_hints: TutorialHints
 
 var _preview: Node2D
 var _range: Node2D
-var _sprite: Sprite2D
+# La torreta de la vista previa en reposo (base y cañón), semitransparente como un todo.
+var _ghost: CanvasGroup
+var _base_sprite: AnimatedSprite2D
+var _cannon_sprite: AnimatedSprite2D
 var _last_cell: Vector2i = Vector2i(-9999, -9999)
 var _last_data: TurretData
 # A false cuando el nivel ha acabado: no se coloca nada ni se enseña la vista previa.
@@ -36,9 +39,14 @@ func _ready() -> void:
 	_preview.add_child(_range)
 	_range.draw.connect(_draw_range)
 
-	_sprite = Sprite2D.new()
-	_sprite.modulate = Color(1, 1, 1, 0.6)
-	_preview.add_child(_sprite)
+	# CanvasGroup: la transparencia se aplica a la torreta entera, sin que la base se vea a través del cañón.
+	_ghost = CanvasGroup.new()
+	_ghost.self_modulate = Color(1, 1, 1, 0.6)
+	_preview.add_child(_ghost)
+	_base_sprite = AnimatedSprite2D.new()
+	_ghost.add_child(_base_sprite)
+	_cannon_sprite = AnimatedSprite2D.new()
+	_ghost.add_child(_cannon_sprite)
 
 func _unhandled_input(event: InputEvent) -> void:
 
@@ -57,7 +65,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _try_place(mouse_pos: Vector2) -> void:
 
-	var cell: Vector2i = grid.cell(mouse_pos)
+	var cell: Vector2i = grid.slot_at(mouse_pos)
 	var data: TurretData = state.selected_turret
 	if grid.turrets.has(cell):
 		# Clic en una torreta ya colocada: se selecciona (ficha, vender y mejorar);
@@ -67,6 +75,10 @@ func _try_place(mouse_pos: Vector2) -> void:
 				_deselect_all()
 				return
 			state.inspect_placed(grid.turrets[cell])
+			# Solo una seleccionada a la vez: se suelta la de la tienda.
+			if _tutorial_allows(TutorialHints.Action.RELEASE_TURRET):
+				state.selected_turret = null
+				_hide_preview()
 		return
 
 	# Clic donde no se puede construir (el espacio, o cualquier sitio sin torreta de la tienda elegida):
@@ -86,7 +98,6 @@ func _try_place(mouse_pos: Vector2) -> void:
 	turret.data = data
 	add_child(turret)
 	turret.global_position = grid.center(cell)
-	turret.invested = data.cost
 	turret.play_build()
 
 	grid.register_turret(cell, turret)
@@ -116,15 +127,21 @@ func upgrade_selected() -> void:
 	var cell: Vector2i = grid.cell(old.global_position)
 	var turret: Turret = turret_scene.instantiate()
 	turret.data = fused
-	turret.invested = old.invested + fused.cost
 	turret.kills = old.kills
 	turret.damage_dealt = old.damage_dealt
+	var old_aims: bool = old.aims_cannon()
+	var cannon_rotation: float = old.cannon.rotation
 	# Se saca del árbol ya (tree_exiting libera la casilla) para que no borre el registro de la nueva.
 	remove_child(old)
 	old.queue_free()
 	add_child(turret)
 	turret.global_position = grid.center(cell)
+	# El cañón sigue apuntando a donde apuntaba, también durante la animación de mejora.
+	if old_aims and turret.aims_cannon():
+		turret.cannon.rotation = cannon_rotation
 	turret.play_upgrade()
+	# Aparte de `built_`, para no cambiar la torreta favorita.
+	GameState.add_stat("upgraded_" + fused.resource_path.get_file().get_basename())
 	GameState.register_fusion(fused)
 	grid.register_turret(cell, turret)
 	state.inspect_placed(turret)
@@ -136,23 +153,32 @@ func _update_preview(mouse_pos: Vector2) -> void:
 	if data == null:
 		_hide_preview()
 		return
-	var cell: Vector2i = grid.cell(mouse_pos)
+	var cell: Vector2i = grid.slot_at(mouse_pos)
 	# La vista previa solo se enseña en casillas libres.
 	if not grid.can_build(cell):
 		_hide_preview()
 		return
 
+	if data != _last_data:
+		# Solo al cambiar de torreta: al moverse de casilla el reposo sigue sin reiniciarse.
+		_base_sprite.sprite_frames = data.sprite_frames
+		_cannon_sprite.sprite_frames = data.cannon
+		IdlePreview.play_idle(_base_sprite)
+		IdlePreview.play_idle(_cannon_sprite)
 	if cell != _last_cell or data != _last_data:
 		_last_cell = cell
 		_last_data = data
-		_sprite.texture = data.icon
 		_preview.global_position = grid.center(cell)
 		_range.queue_redraw()
+	grid.set_preview_cell(cell)
 	_preview.visible = true
 
 func _hide_preview() -> void:
 
 	_preview.visible = false
+	# La vitrina de la Navedex usa un BuildManager sin Grid.
+	if grid != null:
+		grid.set_preview_cell(Vector2i(-9999, -9999))
 	_last_cell = Vector2i(-9999, -9999)
 	_last_data = null
 
@@ -162,6 +188,9 @@ func _draw_range() -> void:
 	# El Amplificador no ataca: enseña su aura en ámbar.
 	if _last_data.is_amplifier():
 		AmpAura.draw_circle_aura(_range, _last_data.attack_range)
+	elif _last_data.orbit and _last_data.attack_range is CircleShape2D:
+		# Torretas de órbita: los anillos por los que giran las cargas.
+		_last_data.orbit.draw_rings(_range, (_last_data.attack_range as CircleShape2D).radius, RANGE_FILL_COLOR, RANGE_BORDER_COLOR)
 	else:
 		draw_range_circle(_range, _last_data.attack_range, _last_data.min_range)
 

@@ -10,14 +10,13 @@ This cannot be undone."
 BTN_DELETE,Borrar,Delete
 BTN_CANCEL,Cancelar,Cancel
 HUD_LEVEL,SECTOR,SECTOR
-HUD_WAVE,OLEADA,WAVE
 TUTORIAL_SKIP,Saltar,Skip
 DEFEAT_TITLE,"SEÑAL
 PERDIDA","SIGNAL
 LOST"
 BTN_RETRY,Reintentar,Retry
-BTN_MENU,Menú,Menu
-SUMMARY_CAPTION,RESUMEN,SUMMARY
+BTN_MENU,Oficina,Office
+BTN_SURRENDER,Rendirse,Surrender
 HUD_STATION,ESTACIÓN,STATION
 HUD_CREDITS,CRÉDITOS,CREDITS
 HEADER_TURRETS,TORRETAS,TURRETS
@@ -35,7 +34,6 @@ HEADER_POWERS,PODERES,POWERS
 VICTORY_TITLE,"SECTOR
 ASEGURADO","SECTOR
 SECURED"
-BTN_NEXT_LEVEL,Siguiente sector,Next sector
 BTN_PLAY,Jugar,Play
 BTN_ARCHIVE,Archivo,Archive
 BTN_STATS,Stats,Stats
@@ -86,74 +84,77 @@ TURRET_MINIGUN_FUSION_DESC,"Más daño y alcance, dispara aún más rápido y ag
 TURRET_MINIGUN_LEVEL3_NAME,Minigun pesada III,Heavy Minigun III
 TURRET_MINIGUN_LEVEL3_DESC,"Más daño y alcance, dispara aún más rápido y aguanta más antes de sobrecalentarse.","More damage and range, fires even faster and lasts longer before overheating."
 TURRET_ORBITER_NAME,Orbitador,Orbiter
-TURRET_ORBITER_DESC,Genera cargas de plasma que giran a su alrededor y explotan al chocar. No llega a lo que pasa pegado a ella.,Creates plasma charges that orbit around it and explode on impact. Can't reach what passes right next to it.
+TURRET_ORBITER_DESC,Genera cargas de plasma que giran a su alrededor y golpean a la primera nave que tocan.,Creates plasma charges that orbit around it and strike the first ship they touch.
 TURRET_ORBITER_FUSION_NAME,Cinturón,Belt
-TURRET_ORBITER_FUSION_DESC,"Rodea la torreta de un cinturón de plasma: genera más cargas, más rápido y más fuertes.","Surrounds the turret with a plasma belt: more charges, faster and stronger."
+TURRET_ORBITER_FUSION_DESC,"Sus cargas giran por dos anillos cruzados, repartidas entre los dos.","Its charges orbit along two crossed rings, shared between both."
 TURRET_ORBITER_LEVEL3_NAME,Cinturón III,Belt III
-TURRET_ORBITER_LEVEL3_DESC,"Rodea la torreta de un cinturón de plasma: genera más cargas, más rápido y más fuertes.","Surrounds the turret with a plasma belt: more charges, faster and stronger."
+TURRET_ORBITER_LEVEL3_DESC,"Tres anillos de plasma, como un átomo: más cargas, más rápidas y más fuertes.","Three plasma rings, like an atom: more charges, faster and stronger."
 TURRET_RAIL_NAME,Rail,Rail
 TURRET_RAIL_DESC,"Tras cargar, dispara un haz que atraviesa a todos los enemigos de la línea.","After charging, fires a beam that pierces every enemy in the line."
 TURRET_RAIL_FUSION_NAME,Rail Gauss,Gauss Rail
 TURRET_RAIL_FUSION_DESC,Un haz ancho y larguísimo que barre toda la línea. Fusión de dos Rail.,"A wide, extra-long beam that sweeps the whole line. Fusion of two Rails."
 TURRET_RAIL_LEVEL3_NAME,Rail Gauss III,Gauss Rail III
 TURRET_RAIL_LEVEL3_DESC,Un haz ancho y larguísimo que barre toda la línea. Fusión de dos Rail.,"A wide, extra-long beam that sweeps the whole line. Fusion of two Rails."
-TURRET_ROCKET_LAUNCHER_NAME,Cañón pesado,Heavy Cannon
-TURRET_ROCKET_LAUNCHER_DESC,Balas lentas y potentes que hacen mucho daño en cada impacto.,"Slow, powerful shells that deal heavy damage on each hit."
-TURRET_ROCKET_LAUNCHER_FUSION_NAME,Cañón de asedio,Siege Cannon
-TURRET_ROCKET_LAUNCHER_FUSION_DESC,Dispara salvas de dos proyectiles explosivos seguidos que caen uno encima del otro. Fusión de dos Cañones pesados.,Fires salvos of two explosive shells in a row that land on top of each other. Fusion of two Heavy Cannons.
-TURRET_ROCKET_LAUNCHER_LEVEL3_NAME,Cañón de asedio III,Siege Cannon III
-TURRET_ROCKET_LAUNCHER_LEVEL3_DESC,Dispara salvas de dos proyectiles explosivos seguidos que caen uno encima del otro. Fusión de dos Cañones pesados.,Fires salvos of two explosive shells in a row that land on top of each other. Fusion of two Heavy Cannons.
+TURRET_ROCKET_LAUNCHER_NAME,Lanzacohetes,Rocket Launcher
+TURRET_ROCKET_LAUNCHER_DESC,Lanza cohetes que explotan al impactar y dañan a todas las naves de alrededor.,Fires rockets that explode on impact and damage every ship around.
+TURRET_ROCKET_LAUNCHER_FUSION_NAME,Lanzamisiles,Rocket Launcher II
+TURRET_ROCKET_LAUNCHER_FUSION_DESC,Lanza un cohete más grande con una explosión más potente. Fusión de dos Lanzacohetes.,Fires a bigger rocket with a stronger blast. Fusion of two Rocket Launchers.
+TURRET_ROCKET_LAUNCHER_LEVEL3_NAME,Lanzamisiles II,Rocket Launcher III
+TURRET_ROCKET_LAUNCHER_LEVEL3_DESC,Lanza un cohete gigante desde sus raíles con una explosión enorme. Mejora del Lanzamisiles.,Launches a giant rocket from its rails with a huge blast. Upgrade of the Rocket Launcher II.
 TURRET_TESLA_NAME,Tesla,Tesla
 TURRET_TESLA_DESC,Un rayo salta de enemigo en enemigo y alcanza a varios a la vez.,A bolt jumps from enemy to enemy and hits several at once.
 TURRET_TESLA_FUSION_NAME,Tormenta,Storm
 TURRET_TESLA_FUSION_DESC,Una tormenta eléctrica que salta entre hasta seis enemigos. Fusión de dos Tesla.,An electric storm that jumps between up to six enemies. Fusion of two Teslas.
-TURRET_TESLA_LEVEL3_NAME,Tormenta III,Storm III
-TURRET_TESLA_LEVEL3_DESC,Una tormenta eléctrica que salta entre hasta seis enemigos. Fusión de dos Tesla.,An electric storm that jumps between up to six enemies. Fusion of two Teslas.
-TURRET_TURRET_NAME,Cañón doble,Twin Cannon
-TURRET_TURRET_DESC,Dispara ráfagas rápidas con sus dos cañones. Barata y fiable.,Fires quick bursts from its two barrels. Cheap and reliable.
-TURRET_TURRET_FUSION_NAME,Cañón cuádruple,Quad Cannon
-TURRET_TURRET_FUSION_DESC,Cuatro cañones y una ráfaga muy rápida. Fusión de dos Cañones dobles.,Four barrels and a very fast burst. Fusion of two Twin Cannons.
-TURRET_TURRET_LEVEL3_NAME,Cañón cuádruple III,Quad Cannon III
-TURRET_TURRET_LEVEL3_DESC,Cuatro cañones y una ráfaga muy rápida. Fusión de dos Cañones dobles.,Four barrels and a very fast burst. Fusion of two Twin Cannons.
-ENEMY_ACORAZADO_NAME,Acorazado,Dreadnought
-ENEMY_ACORAZADO_DESC,Blindaje pesado. Muy lento y difícil de abatir.,Heavy armor. Very slow and hard to bring down.
-ENEMY_ARIETE_NAME,Ariete,Ram
-ENEMY_ARIETE_DESC,Nave de embestida con casco reforzado.,Ramming ship with a reinforced hull.
-ENEMY_DART_HIELO_NAME,Dart de hielo,Ice Dart
-ENEMY_DART_HIELO_DESC,Caza ligero de casco azul. Frágil y veloz.,Light fighter with a blue hull. Fragile and fast.
-ENEMY_DART_MORADO_NAME,Dart morado,Purple Dart
-ENEMY_DART_MORADO_DESC,Caza ligero de casco morado. Frágil y veloz.,Light fighter with a purple hull. Fragile and fast.
-ENEMY_DART_ROJO_NAME,Dart rojo,Red Dart
-ENEMY_DART_ROJO_DESC,"Caza ligero y rápido. Frágil, pero llega en enjambres.","Fast light fighter. Fragile, but comes in swarms."
-ENEMY_DART_VERDE_NAME,Dart verde,Green Dart
-ENEMY_DART_VERDE_DESC,Caza ligero de casco verde. Frágil y veloz.,Light fighter with a green hull. Fragile and fast.
+TURRET_TESLA_LEVEL3_NAME,Lámpara de plasma,Plasma Lamp
+TURRET_TESLA_LEVEL3_DESC,Una lámpara de plasma cuyo rayo salta entre hasta siete enemigos. Mejora de la Tormenta.,A plasma lamp whose bolt jumps between up to seven enemies. Upgrade of the Storm.
+TURRET_TURRET_NAME,Cañón de plasma,Plasma Cannon
+TURRET_TURRET_DESC,Dispara bolas de plasma rápidas con su único cañón. Barata y fiable.,Fires quick plasma bolts from its single barrel. Cheap and reliable.
+TURRET_TURRET_FUSION_NAME,Cañón de plasma II,Double Plasma Cannon
+TURRET_TURRET_FUSION_DESC,Dos cañones que se turnan en una ráfaga muy rápida. Mejora del Cañón de plasma.,Two barrels taking turns in a very fast burst. Upgrade of the Plasma Cannon.
+TURRET_TURRET_LEVEL3_NAME,Cañón de plasma III,Triple Plasma Cannon
+TURRET_TURRET_LEVEL3_DESC,Tres lanzas de oro disparan dardos rápidos y certeros.,Three golden lances fire fast and precise darts.
+ENEMY_ACORAZADO_NAME,Juggernaut,Juggernaut
+ENEMY_ACORAZADO_DESC,El tanque: muy lento y con muchísimo blindaje.,The tank: very slow and heavily armored.
+ENEMY_ARIETE_NAME,Ram,Ram
+ENEMY_ARIETE_DESC,"Lenta, pero si llega a la estación le hace un daño enorme.","Slow, but if it reaches the station it does huge damage."
+ENEMY_CRUISER_NAME,Cruiser,Cruiser
+ENEMY_CRUISER_DESC,Nave de combate pesada. Aguanta el doble que un Corsair a la misma velocidad.,Heavy combat ship. Takes twice what a Corsair can at the same speed.
+ENEMY_DAMPER_NAME,Damper,Damper
+ENEMY_DAMPER_DESC,"Sus planchas aplanan los golpes fuertes: ninguno le quita más de 25. Mejor pegarle rápido que fuerte.","Its plates flatten heavy blows: no hit takes more than 25. Better to hit it fast than hard."
+ENEMY_DART_ROJO_NAME,Dart,Dart
+ENEMY_DART_ROJO_DESC,"Caza de enjambre: frágil y rápido, llega en grupos grandes.","Swarm fighter: fragile and fast, comes in big groups."
 ENEMY_DIVISORA_NAME,Divisora,Splitter
 ENEMY_DIVISORA_DESC,Nodriza pequeña de tres módulos. Al caer se parte y cada módulo sigue solo.,Small three-module mothership. When destroyed it breaks apart and each module carries on alone.
-ENEMY_ESPECTRO_NAME,Espectro,Specter
-ENEMY_ESPECTRO_DESC,"Caza furtivo que se camufla a ratos: mientras tanto las torretas no lo apuntan, pero los ataques de área sí le dan.","Stealth fighter that cloaks from time to time: while cloaked turrets can't target it, but area attacks still hit it."
+ENEMY_ESPECTRO_NAME,Specter,Specter
+ENEMY_ESPECTRO_DESC,"Caza furtivo que va siempre camuflado: las torretas no lo apuntan hasta que algo le hace daño, y entonces se destapa unos segundos.","Stealth fighter that is always cloaked: turrets can't target it until something damages it, which reveals it for a few seconds."
 ENEMY_FRAGMENTO_DIVISORA_NAME,Fragmento de Divisora,Splitter Fragment
 ENEMY_FRAGMENTO_DIVISORA_DESC,Módulo suelto de una Divisora. Sigue adelante con su propio motor.,Loose module of a Splitter. Keeps going with its own engine.
-ENEMY_NAVE_AGRESIVA_NAME,Nave agresiva,Aggressive Ship
-ENEMY_NAVE_AGRESIVA_DESC,Nave de combate más blindada y rápida que la normal.,Combat ship with more armor and speed than the normal one.
-ENEMY_NAVE_NORMAL_NAME,Nave normal,Normal Ship
-ENEMY_NAVE_NORMAL_DESC,Nave de transporte lenta y resistente.,"Slow, sturdy transport ship."
-ENEMY_NODRIZA_NAME,Nodriza,Mothership
-ENEMY_NODRIZA_DESC,Gran nave nodriza. Aguanta muchísimo y paga bien.,Huge mothership. Takes a beating and pays well.
-ENEMY_REPARADORA_NAME,Reparadora,Repairer
-ENEMY_REPARADORA_DESC,Nave de apoyo. Cada 3 s repara a las naves cercanas.,Support ship. Every 3 s it repairs nearby ships.
-ENEMY_SABOTEADORA_NAME,Saboteadora,Saboteur
-ENEMY_SABOTEADORA_DESC,Nave de guerra electrónica. Sus pulsos EMP apagan las torretas cercanas.,Electronic warfare ship. Its EMP pulses shut down nearby turrets.
+ENEMY_NAVE_AGRESIVA_NAME,Frigate,Frigate
+ENEMY_NAVE_AGRESIVA_DESC,Un Corsair mejorado: más blindaje y más motor.,An upgraded Corsair: more armor and more engine.
+ENEMY_NAVE_NORMAL_NAME,Corsair,Corsair
+ENEMY_NAVE_NORMAL_DESC,"La nave de combate estándar. Ni rápida ni lenta, ni frágil ni dura.","The standard combat ship. Neither fast nor slow, neither fragile nor tough."
+ENEMY_NODRIZA_NAME,Mothership,Mothership
+ENEMY_NODRIZA_DESC,Nave enorme que solo sale en los sectores más duros. Aguanta muchísimo y hace mucho daño a la estación.,Huge ship that only shows up in the hardest sectors. Takes a beating and hits the station hard.
+ENEMY_REPARADORA_NAME,Mender,Mender
+ENEMY_REPARADORA_DESC,"Nave de apoyo que se vacía para curar: engancha un rayo a la nave más dañada de cerca y le pasa su propia vida. Si nadie la para, se gasta sola.","Support ship that drains itself to heal: it hooks a beam to the most damaged ship nearby and gives it its own health. Left alone, it burns itself out."
+ENEMY_SABOTEADORA_NAME,Payload,Payload
+ENEMY_SABOTEADORA_DESC,"Bomba voladora que late cada vez más rápido según avanza. Al morir explota: apaga las torretas cercanas y daña a las naves de alrededor.","Flying bomb that pulses faster as it advances. When destroyed it explodes, shutting down nearby turrets and damaging the ships around it."
+ENEMY_SHELL_NAME,Shell,Shell
+ENEMY_SHELL_DESC,"Su coraza resta 5 de daño a cada golpe: los flojos apenas le hacen nada.","Its armor takes 5 damage off every hit: weak ones barely scratch it."
+ENEMY_STREAK_NAME,Streak,Streak
+ENEMY_STREAK_DESC,"La nave más rápida. Va sola o en pareja, no en enjambre.","The fastest ship. Flies alone or in pairs, never in swarms."
+ENEMY_VANGUARD_NAME,Vanguard,Vanguard
+ENEMY_VANGUARD_DESC,Rápida y dura a la vez: abre paso en los sectores más peligrosos.,Fast and tough at once: it leads the way in the most dangerous sectors.
 ENEMY_WASP_NAME,Wasp,Wasp
-ENEMY_WASP_DESC,Insecto mecánico ágil con más blindaje que un Dart.,Agile mechanical insect with more armor than a Dart.
+ENEMY_WASP_DESC,Rápida y algo más dura que un Dart.,"Fast, and a bit tougher than a Dart."
 AWARD_PERFECT,PERFECTA,PERFECT
 HUD_LEVEL_N,SECTOR %d,SECTOR %d
-HUD_WAVE_N_OF,OLEADA %d/%d,WAVE %d/%d
 HUD_WAVE_N,OLEADA %d,WAVE %d
 HUD_WAVE_LAST,ÚLTIMA OLEADA,FINAL WAVE
 HUD_WAVE_SHORT,OL. %d/%d,WV. %d/%d
 WAVE_READY,LISTA,READY
 WAVE_IN_PROGRESS,EN CURSO,ONGOING
-WAVE_COMPLETE,COMPLETA,CLEARED
+WAVE_COMPLETE,LIMPIA,CLEARED
 BOSS_ALERT,ALERTA,ALERT
 BOSS_APPROACHING,%s ACERCÁNDOSE,%s INCOMING
 ACHIEVEMENT_TOAST,LOGRO: %s (%s),ACHIEVEMENT: %s (%s)
@@ -162,6 +163,14 @@ STATS_SPENT,Dinero gastado: %s,Money spent: %s
 STATS_TIME,Tiempo jugado: %dh %02dm,Time played: %dh %02dm
 STATS_FAVORITE,Torreta favorita: %s,Favorite turret: %s
 STATS_WINS,Sectores ganados: %d,Sectors won: %d
+STATS_TURRETS,Torretas puestas: %d,Turrets placed: %d
+STATS_POWERS,Poderes usados: %d,Powers used: %d
+STATS_PERFECT_WAVES,Oleadas perfectas: %d,Perfect waves: %d
+STATS_BUILT,TORRETAS CONSTRUIDAS,TURRETS BUILT
+STATS_SECTORS,SECTORES,SECTORS
+STATS_STARS,%d ESTRELLAS,%d STARS
+STATS_STARS_ONE,1 ESTRELLA,1 STAR
+STATS_NOT_WON,SIN GANAR,NOT WON
 NAVEDEX_SHIPS,NAVES,SHIPS
 NAVEDEX_ACHIEVEMENTS,LOGROS,ACHIEVEMENTS
 NAVEDEX_UPGRADE,MEJORA: %s,UPGRADE: %s
@@ -170,20 +179,34 @@ SLOT_EMPTY,RANURA VACÍA,EMPTY SLOT
 SLOT_SECTOR,SECTOR %02d,SECTOR %02d
 SLOT_SAVED,GUARDADO,SAVED
 SLOT_PLAYED,JUGADO,PLAYED
-TUTORIAL_STATION,"¡Comandante, por fin has llegado! Aquí NOVA, desde la sala de control. Nos atacan y no aguantaremos mucho solos.","Commander, you made it! NOVA here, from the control room. We are under attack and won't last long on our own."
+INTRO_CALL_1,"¡Comandante, ¿me recibes? Aquí NOVA, desde la sala de control!","Commander, do you read me? NOVA here, from the control room!"
+INTRO_CALL_2,Una flota enemiga se acerca cada vez más a la estación.,An enemy fleet is getting closer and closer to the station.
+INTRO_CALL_3,No aguantaremos solos. Tú y tu escuadrón sois nuestra única esperanza.,We can't hold out alone. You and your squadron are our only hope.
+INTRO_CALL_4,"¡Salta ya, comandante! ¡Te necesitamos aquí!","Jump now, commander! We need you here!"
+TUTORIAL_STATION,"¡Comandante, has llegado! Gracias por responder tan rápido.|Todavía estamos a tiempo, pero no podemos perder ni un segundo.","Commander, you made it! Thanks for answering so fast.|We're still in time, but we can't waste a second."
 TUTORIAL_STATION_BASE,"Si sus naves alcanzan la estación, sufriremos graves daños.","If their ships reach the station, we'll take heavy damage."
 TUTORIAL_STATION_HEALTH,Puedes comprobar su estado desde la barra de la derecha.,You can check its status in the right-hand bar.
 TUTORIAL_PREPARE,Debemos preparar nuestras defensas cuanto antes.,We must get our defenses ready as soon as possible.
-TUTORIAL_PLACE_TURRETS,Nos quedan créditos para tres Cañones Dobles. Móntalos en los asteroides con plataforma.,We have credits left for three Twin Cannons. Mount them on the asteroids with a platform.
+TUTORIAL_PLACE_TURRETS,Nos quedan créditos para tres Cañones de Plasma. Móntalos en los asteroides con plataforma.,We have credits left for three Plasma Cannons. Mount them on the asteroids with a platform.
 TUTORIAL_OPEN_WAVES,"Nuestros sensores han detectado la próxima oleada. Abre la pestaña ""Oleadas"" para ver lo que hemos encontrado.",Sensors detect the first wave. Open the Waves tab and let's see what's coming.
 TUTORIAL_INSPECT_ENEMY,Ahí están. Pulsa una de esas naves para ver sus datos.,There they are. Click one of those ships and I'll scan it.
 TUTORIAL_ENEMY_INFO,"El análisis aparecerá en el panel izquierdo: vida, velocidad, botín y el daño que recibiremos si colisiona. Conocer al enemigo es crucial para poder interceptar sus ataques.","The scan shows up in the left panel: health, speed, loot and the damage it does if it gets through. Knowing the enemy is half the battle."
 TUTORIAL_START_WAVE,"Cuando hayas acabado de preparar las defensas, pulsa INICIAR y abriremos fuego tan pronto como aparezcan.","When your defense is ready, press START and we open fire."
 TUTORIAL_UPGRADE_PICK,¡Primera oleada neutralizada! Con el botín podemos reforzar uno de nuestros cañones: selecciona uno.,First wave repelled! With the loot we can reinforce a cannon: select one.
 TUTORIAL_UPGRADE_GIFT,"Andamos cortos de créditos... Desvío fondos de reserva para la mejora, pero que no se repita. Selecciona uno de tus cañones.","We're short on credits... I'm diverting reserve funds for the upgrade, but don't make me do it again. Select one of your cannons."
-TUTORIAL_UPGRADE_PRESS,"Pulsa ""Mejorar"" para convertirlo en un Cañón Cuádruple.",Press Upgrade and we'll turn it into a Quad Cannon.
+TUTORIAL_UPGRADE_PRESS,"Pulsa ""Mejorar"" para convertirlo en un Cañón Doble.",Press Upgrade and we'll turn it into a Twin Cannon.
 TUTORIAL_DONE,"¡Así se hace! Vienen dos oleadas más. Aguanta, comandante, seguro que resistiremos.","That's it! Two more waves incoming. Hold on, commander, and we'll make it."
+TUTORIAL_POWERS_INTRO,"Comandante, el mando nos ha cedido su primer poder: el meteorito.|Lo tienes en el panel izquierdo, en PODERES. Más adelante llegarán otros.","Commander, command has granted us our first power: the meteor.|You'll find it in the left panel, under POWERS. More will come later."
+TUTORIAL_POWERS_USE,"Pulsa su botón o Q, apunta con el ratón y haz clic para lanzarlo. Clic derecho cancela.|Después tarda un rato en recargarse: guárdalo para cuando la cosa se ponga fea.","Press its button or Q, aim with the mouse and click to launch it. Right-click cancels.|It then takes a while to recharge: save it for when things get rough."
+OFFICE_TUTORIAL_WELCOME_WON,"¡Lo lograste, comandante! La estación sigue en pie gracias a ti.|Ya estás de vuelta en tu oficina. Te enseño cómo funciona.","You did it, commander! The station is still standing thanks to you.|You're back in your office. Let me show you how it works."
+OFFICE_TUTORIAL_WELCOME,"Comandante, aquí NOVA. Ya estás de vuelta en tu oficina.|Te enseño cómo funciona, será solo un momento.","Commander, NOVA here. You're back in your office.|Let me show you how it works, it'll only take a moment."
+OFFICE_TUTORIAL_TURN,Lleva el ratón al borde de la pantalla para girar la silla. Mira a uno de los lados.,Move the mouse to the edge of the screen to turn your chair. Look to one side.
+OFFICE_TUTORIAL_TURN_OTHER,"Te queda el otro lado por ver, comandante. Échale un vistazo.","There's still the other side to see, commander. Take a look."
+OFFICE_TUTORIAL_RADAR,En la mesa de Sectores eliges a qué sector saltar para defenderlo.,On the Sectors table you choose which sector to jump to and defend.
+OFFICE_TUTORIAL_OPTIONS,"En esta consola ajustas el sonido, el idioma y la pantalla.","On this console you adjust sound, language and display."
+OFFICE_TUTORIAL_DONE,"Lo demás, explóralo tú. La mesa de Sectores te espera, comandante.","The rest is yours to explore. The Sectors table awaits, commander."
 HUD_EMERGENCY,SECTOR 0,SECTOR 0
+HUD_EMERGENCY_NAME,Señal de Socorro,Distress Call
 ACH_FIRST_WIN_NAME,Primera victoria,First victory
 ACH_FIRST_WIN_DESC,Gana un sector,Win a sector
 ACH_FLAWLESS_NAME,Intacto,Flawless
@@ -209,6 +232,15 @@ ACH_POWERS_DESC,Usa %d poderes,Use %d powers
 ACH_POWERS_DESC_ONE,Usa un poder,Use a power
 ACH_PERFECT_WAVES_NAME,Defensa perfecta,Perfect defense
 ACH_PERFECT_WAVES_DESC,Logra %d oleadas perfectas,Get %d perfect waves
+ACH_HACKER_NAME,Hacker,Hacker
+ACH_HACKER_DESC,Descifra un código secreto del panel de acceso,Crack a secret code on the access panel
+ACCESS_DENIED,DENEGADO,DENIED
+ACCESS_GRANTED,ACCESO CONCEDIDO,ACCESS GRANTED
+ACCESS_RESULT_LIGHTS,MODO FIESTA. SAL DEL PANEL PARA VERLO,PARTY MODE. LEAVE THE PANEL TO SEE IT
+ACCESS_RESULT_COOLDOWN,LA FIESTA SE ESTÁ RECARGANDO. VUELVE LUEGO,THE PARTY IS RECHARGING. COME BACK LATER
+ACCESS_RESULT_MONEY,+100 DE DINERO AL EMPEZAR EL PRÓXIMO SECTOR,+100 MONEY WHEN YOU START THE NEXT SECTOR
+ACCESS_RESULT_USED,CÓDIGO YA USADO EN ESTA PARTIDA,CODE ALREADY USED IN THIS GAME
+ACCESS_RESULT_HACKER,LOGRO SECRETO: HACKER. MIRA LA VITRINA,SECRET ACHIEVEMENT: HACKER. CHECK THE MEDAL CASE
 TAG_ENEMY,ENEMIGO,ENEMY
 TAG_SUPPORT,APOYO,SUPPORT
 TAG_ORBIT,ÓRBITA,ORBIT
@@ -229,6 +261,7 @@ STAT_AMP,AMPLIF.,AMPLIF.
 STAT_DAMAGE,DAÑO,DAMAGE
 STAT_JUMP,SALTO,JUMP
 STAT_HEALTH,VIDA,HEALTH
+STAT_ARMOR,BLINDAJE,ARMOR
 STAT_SPEED,VELOCIDAD,SPEED
 STAT_LOOT,BOTÍN,LOOT
 STAT_COST,COSTE,COST
@@ -236,6 +269,7 @@ STAT_AURA,AURA,AURA
 STAT_INCOME,GANANCIA,INCOME
 STAT_INTERVAL,INTERVALO,INTERVAL
 STAT_FIRE_RATE,CADENCIA,FIRE RATE
+STAT_MAX_HIT,MÁX/GOLPE,MAX HIT
 STAT_MAX_RATE,CAD. MÁX,MAX RATE
 STAT_ENDURANCE,AGUANTE,ENDURANCE
 STAT_OVERHEAT,PARADA,OVERHEAT
@@ -251,21 +285,16 @@ STAT_CHARGES,CARGAS,CHARGES
 STAT_KILLS,BAJAS,KILLS
 STAT_DEALT,HECHO,DEALT
 STAT_WAVE,OLEADA,WAVE
-STAT_SPENT,GASTADO,SPENT
-STAT_TOP_TURRET,TORRETA,TURRET
-STAT_TOP_KILLS,SUS BAJAS,ITS KILLS
+STAT_CAUSE,CAUSA,CAUSE
 OPT_LANGUAGE,Idioma,Language
 RADAR_SECTOR_CODE,SEC-%02d,SEC-%02d
-NUMBER_THOUSANDS_SEP,.,","
 CARD_STATUS,ESTADO,STATUS
 CARD_BEARING,RUMBO,BEARING
-CARD_DISTANCE,DISTANCIA,DISTANCE
-CARD_WAVES,OLEADAS,WAVES
+CARD_DISTANCE,DISTANCIA (KMs),DISTANCE (KMs)
 CARD_THREAT,AMENAZA,THREAT
-CARD_BEST,MEJOR,BEST
+CARD_BEST,RÉCORD,RECORD
 CARD_SECURED,ASEGURADO,SECURED
 CARD_ACTIVE,SEÑAL ACTIVA,ACTIVE SIGNAL
-CARD_KM,%s km,%s km
 THREAT_LOW,BAJA,LOW
 THREAT_MEDIUM,MEDIA,MEDIUM
 THREAT_HIGH,ALTA,HIGH
@@ -274,7 +303,7 @@ BTN_DEPLOY,» DESPLEGAR «,» DEPLOY «
 BTN_REPLAY,REPETIR,REPLAY
 CARD_NO_DATA,SIN DATOS,NO DATA
 BTN_UNAVAILABLE,NO DISPONIBLE,UNAVAILABLE
-RADAR_SUBTITLE,Asegurados %d/%d - Alcance del radar: %s km,Secured %d/%d - Radar range: %s km
+HINT_ESC_BACK,ESC para volver,ESC to go back
 SECTOR_1_NAME,Órbita Baja,Low Orbit
 SECTOR_2_NAME,Campo Helado,Frozen Field
 SECTOR_3_NAME,Cinturón Kepler,Kepler Belt
@@ -285,5 +314,7 @@ SECTOR_7_NAME,Deriva Tóxica,Toxic Drift
 SECTOR_8_NAME,Nido Exterior,Outer Nest
 SECTOR_9_NAME,Frontera Muerta,Dead Frontier
 QUIT_CONFIRM_TITLE,¿VOLVER AL INICIO?,BACK TO THE TITLE?
-OFFICE_COMBAT_LOG,// REGISTRO DE COMBATE,// COMBAT LOG
-OFFICE_STANDBY,SISTEMA EN ESPERA,SYSTEM ON STANDBY
+UNLOCK_TURRET,TORRETA NUEVA,NEW TURRET
+UNLOCK_SECTOR,SECTOR NUEVO,NEW SECTOR
+UNLOCK_SECTOR_TEXT,Ya puedes desplegar tu flota en él desde la mesa de Sectores.,You can now deploy your fleet there from the Sectors table.
+BTN_NEXT,Siguiente,Next

@@ -8,7 +8,7 @@ extends Control
 ##   (SCENES), elegidas para que se vea su mecánica; la torreta les dispara con sus propias balas, ondas,
 ##   rayos, haces, orbes y escarcha.
 ## - Nave: el Enemy de verdad da vueltas al camino con su animación, su giro y su habilidad (camuflaje,
-##   pulso EMP...). La Reparadora cura a una nave secundaria, tenue y dañada; la Divisora se parte cada
+##   pulso EMP...). La Mender cura con su rayo a una nave secundaria, tenue y dañada, y se rellena al quedarse casi vacía; la Divisora se parte cada
 ##   pocos segundos como en Spawner. Las no vistas van en silueta negra y sin habilidad. Dan vueltas a un
 ##   camino cerrado (rectángulo) sobre un fondo de pantalla oscura con cuadrícula.
 
@@ -17,6 +17,8 @@ extends Control
 const SHIP_ZOOM: float = 2.0
 const TURRET_ZOOM: float = 1.0
 const TURRET_SCENE: PackedScene = preload("res://scenes/entities/Turret.tscn")
+# Caja del candado de una torreta no conocida: la silueta de 30x30 y su contorno.
+const LOCK_SIZE: Vector2i = Vector2i(34, 34)
 const ENEMY_SCENE: PackedScene = preload("res://scenes/entities/Enemy.tscn")
 # Escena de cada torreta base; las mejoras usan la de su base (ver _turret_base). Claves:
 # - "map": trozo de mapa (scenes/maps/<Nombre>Map.tscn, generado de resources/map_data/<nombre>.txt con
@@ -34,7 +36,7 @@ const SCENES: Dictionary[String, Dictionary] = {
 	# Pasillo vertical a su derecha (navedex.txt): lo básico, un disparo tras otro, a grupos de tres naves
 	# con pausa entre grupo y grupo.
 	"turret": {"map": "navedex", "slot": Vector2i(6, 8), "view": Vector2(0.3, 0.5),
-		"enemy": "dart_verde", "speed": 25.0, "health": 4.0, "interval": 6.0, "group": 3},
+		"enemy": "dart_rojo", "speed": 25.0, "health": 4.0, "interval": 6.0, "group": 3},
 	# Pasillo vertical a su derecha: Acorazados lentos y duros seguidos, así que no le falta objetivo,
 	# acelera hasta el tope, se calienta y para.
 	"minigun": {"map": "navedex", "slot": Vector2i(6, 8), "view": Vector2(0.3, 0.5),
@@ -58,7 +60,7 @@ const SCENES: Dictionary[String, Dictionary] = {
 	# dentro) y otro 3 por debajo; algo por encima del centro para que se vean los dos. Naves agresivas
 	# lentas y espaciadas, para que dé tiempo a cargar y se vean las cargas girar y chocar.
 	"orbiter": {"view": Vector2(0.5, 0.43), "enemy": "nave_agresiva", "speed": 20.0, "health": 1.0, "interval": 7.0},
-	# Un Cañón pesado a un lado y una Tesla al otro, separados, dentro de su aura, y un camino por debajo:
+	# Un Lanzacohetes a un lado y una Tesla al otro, separados, dentro de su aura, y un camino por debajo:
 	# la onda los hace brillar, la explosión del cañón es más grande y la cadena salta a más naves (el aura
 	# se recorta por arriba y por abajo).
 	"amplifier": {"slot": Vector2i(22, 9),
@@ -69,8 +71,8 @@ const SCENES: Dictionary[String, Dictionary] = {
 }
 # Separación de las naves de un grupo, como en una oleada (px).
 const SHIP_GAP: float = 26.0
-# Nave secundaria de la Reparadora.
-const COMPANION_DATA: EnemyData = preload("res://resources/enemy_data/dart_verde.tres")
+# Nave secundaria de la Mender (a quien cura).
+const COMPANION_DATA: EnemyData = preload("res://resources/enemy_data/dart_rojo.tres")
 # Margen del camino al borde de la vitrina (píxeles del juego; deja sitio a la barra de vida).
 const PATH_MARGIN: float = 14.0
 # Torreta: dónde va en la vitrina (fracción del ancho y del alto) y su casilla en los mapas navedex_*.txt.
@@ -79,13 +81,18 @@ const MAP_SLOT: Vector2i = Vector2i(14, 8)
 const TILE_SIZE: int = 16
 # Naves: alto del bucle, en fracción del alto (centrado).
 const SHIP_PATH_Y: Vector2 = Vector2(0.3, 0.7)
-# Nave secundaria de la Reparadora: distancia por delante en el camino, opacidad y vida que le falta.
+# Nave secundaria de la Mender: distancia por delante en el camino, opacidad y vida que le falta.
 const COMPANION_GAP: float = 34.0
 const COMPANION_ALPHA: float = 0.45
 const COMPANION_DAMAGE: float = 0.6
+# La Mender se rellena con menos de esta fracción de su vida.
+const MENDER_REFILL_BELOW: float = 0.3
 # Divisora: segundos entera y segundos partida, en bucle.
 const SPLIT_WHOLE_TIME: float = 3.0
 const SPLIT_PARTS_TIME: float = 3.0
+# Payload: segundos volando (latiendo) y segundos tras explotar, en bucle.
+const PAYLOAD_ALIVE_TIME: float = 4.0
+const PAYLOAD_GONE_TIME: float = 1.5
 const GRID_STEP: int = 8
 
 var _data: InspectableData
@@ -107,6 +114,7 @@ var _ship: Enemy
 var _companion: Enemy
 var _parts: Array[Enemy] = []
 var _split_timer: float = 0.0
+var _burst_timer: float = 0.0
 
 func _ready() -> void:
 	clip_contents = true
@@ -141,7 +149,7 @@ func _notification(what: int) -> void:
 		if is_visible_in_tree():
 			_rebuild()
 
-## Enseña la escena de `data`; `known` en falso la deja en silueta y sin habilidad.
+## Enseña la escena de `data`; `known` en falso deja la nave en silueta y sin habilidad, o la torreta con candado.
 func show_data(data: InspectableData, known: bool) -> void:
 	_data = data
 	_known = known
@@ -213,6 +221,13 @@ func _build_turret(data: TurretData, world: Vector2) -> void:
 	var base: String = _turret_base(data)
 	var scene: Dictionary = SCENES.get(base, {})
 	var turret_position: Vector2 = _build_map(base, scene, world)
+	if not _known:
+		# En su casilla, el candado de la tienda; sin torreta, ayudantes ni naves.
+		var lock: Sprite2D = Sprite2D.new()
+		lock.texture = TurretButton.get_locked_texture(LOCK_SIZE)
+		lock.position = turret_position
+		_level.add_child(lock)
+		return
 	# Como en partida, la torreta cuelga del BuildManager (la excavadora lee de él el estado del nivel).
 	var state: LevelState = LevelState.new()
 	state.wave_in_progress = true
@@ -243,9 +258,9 @@ func _build_turret(data: TurretData, world: Vector2) -> void:
 		_level.add_child(timer)
 		_spawn_group(scene)
 
-# Archivo de la torreta base (el de una mejora es el de su base + "_fusion").
+# Archivo de la torreta base (el de una mejora es el de su base + "_fusion" o "_level3").
 func _turret_base(data: TurretData) -> String:
-	return data.resource_path.get_file().get_basename().trim_suffix("_fusion")
+	return data.resource_path.get_file().get_basename().trim_suffix("_fusion").trim_suffix("_level3")
 
 # Saca por cada camino un grupo de naves en fila, por donde entra en la vitrina, si caben.
 func _spawn_group(scene: Dictionary) -> void:
@@ -267,9 +282,9 @@ func _build_ship(data: EnemyData) -> void:
 	if not _known:
 		# Silueta: la misma nave sin habilidades, en negro.
 		data = data.duplicate() as EnemyData
-		data.heal_aura = false
-		data.cloak_interval = 0.0
-		data.emp_interval = 0.0
+		data.heal_rate = 0.0
+		data.reveal_time = 0.0
+		data.emp_radius = 0.0
 		# El duplicado comparte el array con el original: se cambia por una copia vacía.
 		data.split_into = data.split_into.duplicate()
 		data.split_into.clear()
@@ -277,12 +292,13 @@ func _build_ship(data: EnemyData) -> void:
 	if not _known:
 		_ship.sprite.modulate = Color.BLACK
 		return
-	if data.heal_aura:
+	if data.heal_rate > 0.0:
 		_companion = _spawn(COMPANION_DATA, COMPANION_GAP, 1.0)
 		_companion.speed = _ship.speed
 		_companion.modulate.a = COMPANION_ALPHA
 		_hurt_companion()
 	_split_timer = SPLIT_WHOLE_TIME
+	_burst_timer = PAYLOAD_ALIVE_TIME
 
 func _process(delta: float) -> void:
 	if _level == null or not is_visible_in_tree():
@@ -291,10 +307,19 @@ func _process(delta: float) -> void:
 	for ship: Variant in _ships:
 		if is_instance_valid(ship) and (ship as Enemy).progress > _path_starts.get((ship as Enemy).get_parent(), 0.0) + 2.0 * PATH_MARGIN and not _view.has_point((ship as Enemy).global_position):
 			(ship as Enemy).queue_free()
-	# La secundaria de la Reparadora vuelve a dañarse cuando la ha curado del todo.
+	# La secundaria de la Mender vuelve a dañarse cuando la ha curado del todo, y la Mender se rellena
+	# antes de vaciarse del todo (en la vitrina no muere).
 	if is_instance_valid(_companion) and _companion.hp >= _companion.max_hp:
 		_hurt_companion()
-	if _ship == null or not _known or (_data as EnemyData).split_into.is_empty():
+		if is_instance_valid(_ship) and _ship.hp < _ship.max_hp * MENDER_REFILL_BELOW:
+			_ship.set_health(_ship.max_hp)
+			_ship.spawn_in()
+	if _ship == null or not _known:
+		return
+	if (_data as EnemyData).emp_radius > 0.0:
+		_cycle_payload(delta)
+		return
+	if (_data as EnemyData).split_into.is_empty():
 		return
 	_split_timer -= delta
 	if _split_timer > 0.0:
@@ -310,9 +335,23 @@ func _process(delta: float) -> void:
 		_ship.spawn_in()
 		_split_timer = SPLIT_WHOLE_TIME
 
-# Le quita vida sin golpe (sin destello ni número de daño), para que la Reparadora tenga a quién curar.
+# Payload: vuela PAYLOAD_ALIVE_TIME s, explota como al morir (sin botín ni texto) y vuelve a salir
+# pasados PAYLOAD_GONE_TIME s.
+func _cycle_payload(delta: float) -> void:
+	_burst_timer -= delta
+	if _burst_timer > 0.0:
+		return
+	if is_instance_valid(_ship):
+		_ship.destroy()
+		_burst_timer = PAYLOAD_GONE_TIME
+	else:
+		_ship = _spawn(_data as EnemyData, 0.0, 1.0)
+		_ship.spawn_in()
+		_burst_timer = PAYLOAD_ALIVE_TIME
+
+# Le quita vida sin golpe (sin destello ni número de daño), para que la Mender tenga a quién curar.
 func _hurt_companion() -> void:
-	_companion.hp = _companion.max_hp * (1.0 - COMPANION_DAMAGE)
+	_companion.set_health(_companion.max_hp * (1.0 - COMPANION_DAMAGE))
 
 # Se parte como en Spawner._crack y Spawner._split: frame agrietado con destello y los trozos
 # despedidos de lado que vuelven al camino.

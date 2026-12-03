@@ -14,7 +14,6 @@
 script = ExtResource("1")
 shoot_sound = ExtResource("snd")
 name = "TURRET_DISINTEGRATOR_FUSION_NAME"
-cost = 900
 attack_cooldown = 1.0
 icon = ExtResource("4")
 sprite_frames = ExtResource("5")

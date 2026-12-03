@@ -7,7 +7,7 @@ Definidos en `project.godot`, en este orden:
 | Nombre | Origen | Qué guarda |
 |---|---|---|
 | `GameData` | `scenes/GameData.tscn` + `scripts/autoloads/GameData.gd` | `levels: Array[LevelData]`, la lista de niveles del juego |
-| `GameState` | `scripts/autoloads/GameState.gd` | `current_level: int` (número, desde 1, del nivel más alto desbloqueado; empieza en 1), `is_unlocked(i)` (`i < current_level`), `tutorial_done: bool` (ya se pasó por el nivel de emergencia: ganado, saltado o abandonado), `complete_level(number)`, `complete_tutorial()` y `reset_progress()` (vuelve a 1, reactiva el nivel de emergencia, guarda y emite la señal `progress_reset`); `i` es el índice desde 0 en `GameData.levels` |
+| `GameState` | `scripts/autoloads/GameState.gd` | `current_level: int` (número, desde 1, del nivel más alto desbloqueado; empieza en 1), `is_unlocked(i)` (`i < current_level`), `tutorial_done: bool` (ya se pasó por el nivel de emergencia: ganado, saltado o abandonado), `tutorial_won: bool` (cómo acabó: true si se ganó), `office_tutorial_done: bool` (ya se hizo el tutorial de la oficina; en una ranura de antes que no lo guarda, vale lo que `tutorial_done`), `complete_level(number)` y `complete_emergency()` (devuelven lo que se desbloquea como `Array[UnlockInfo]`, ver "Victoria"), `complete_tutorial(won)`, `complete_office_tutorial()` y `reset_progress()` (vuelve a 1, reactiva el nivel de emergencia, guarda y emite la señal `progress_reset`); `i` es el índice desde 0 en `GameData.levels` |
 | `Settings` | `scripts/autoloads/Settings.gd` | Las opciones del jugador, guardadas en `user://settings.cfg`; ver [menu.md](menu.md) |
 | `MusicManager` | `scripts/autoloads/MusicManager.gd` | La música; ver [menu.md](menu.md) |
 
@@ -33,11 +33,11 @@ En `_ready`:
 3. Llama a `_setup_level()`:
    - `level.setup(level_data)`
    - conecta `level.lost` a `_on_level_lost` y `level.won` a `_on_level_won`
-   - `ui.setup_powers(...)` con el `Powers` del nivel y después `ui.setup(level.game_state, level.turrets, level_number, level.spawner, has_next_level)` (`has_next_level` es true si el nivel está en `GameData.levels` y no es el último), que conecta la UI con el `LevelState` y el `Spawner` del nivel (ver [ui.md](ui.md)).
+   - `ui.setup_powers(...)` con el `Powers` del nivel y después `ui.setup(level.game_state, level.turrets, level_number, level.spawner, level.base)`, que conecta la UI con el `LevelState` y el `Spawner` del nivel (ver [ui.md](ui.md)).
 
 ### Acciones de la UI
 
-`_on_action_requested(action)` decide con un `match` sobre `LevelUI.Action`: `RESTART` llama a `_restart_level()`, `QUIT` a `_quit_to_menu()` y `NEXT_LEVEL` a `_next_level()`. Cuando llega la señal, `LevelUI` ya ha pasado a `PLAYING`, así que no hay pantalla ni pausa.
+`_on_action_requested(action)` decide con un `match` sobre `LevelUI.Action`: `RESTART` llama a `_restart_level()`, y `QUIT` a `_quit_to_menu()`. Cuando llega la señal, `LevelUI` ya ha pasado a `PLAYING`, así que no hay pantalla ni pausa.
 
 ### Pérdida de foco
 
@@ -45,11 +45,11 @@ En `_ready`:
 
 ### Derrota
 
-Cuando la estación se destruye, `Level` deja de construir y ya no puede ganar, espera a que acabe su explosión y emite `lost` (una sola vez por partida). `_on_level_lost()` pasa el resumen a la UI con `ui.show_run_stats(level.get_run_stats())` y después llama a `ui.set_state(LevelUI.UiState.LOST)`. La UI frena el juego con una cámara lenta de algo más de 1 s, vuelve a velocidad normal, pausa el árbol y muestra la pantalla de derrota con un glitch de entrada (ver [ui.md](ui.md)). "Reintentar" usa `RESTART` y "Menú" usa `QUIT`; las dos pasan antes a `PLAYING`, que deja `Engine.time_scale` en 1.
+Cuando la estación se destruye, `Level` deja de construir y ya no puede ganar, espera a que acabe su explosión y emite `lost` (una sola vez por partida). `_on_level_lost()` pasa el resumen (oleada alcanzada y qué destruyó la estación) a la UI con `ui.show_run_stats(level.get_run_stats())` y después llama a `ui.set_state(LevelUI.UiState.LOST)`. La UI frena el juego con una cámara lenta de algo más de 1 s, vuelve a velocidad normal, pausa el árbol y muestra la pantalla de derrota con un glitch de entrada (ver [ui.md](ui.md)). "Reintentar" usa `RESTART` y "Oficina" usa `QUIT`; las dos pasan antes a `PLAYING`, que deja `Engine.time_scale` en 1.
 
 ### Victoria
 
-`Level` emite `won` al limpiar la última oleada (y solo si no ha emitido `lost`) y `Game` pasa a la UI el resumen de la partida (`ui.show_run_stats(level.get_run_stats())`) y después llama a `ui.set_state(LevelUI.UiState.WON)`. La UI no congela el juego al momento: durante un respiro de 0,6 s sigue a velocidad normal (se ve explotar al último enemigo), sin selección de torreta ni Escape, y después pausa el árbol y muestra `VictoryScreen`, que entra deslizando y cuenta los números del resumen (ver [ui.md](ui.md)). "Siguiente sector" ejecuta `_next_level()`: cambia `level_data` al siguiente de `GameData.levels` y llama a `_restart_level()`, así que no se cambia de escena y la cabecera, las oleadas, la tienda, el dinero y la ficha se rehacen para el nivel nuevo. "Menú" usa `QUIT`. `_on_level_won` llama antes a `GameState.complete_level(número del nivel)`: si era el más alto desbloqueado y no es el último, sube `current_level` y guarda; si no, no hace nada. Así "Siguiente sector" ya está desbloqueado. Después calcula `GameState.stars_for_health(base.health, base.max_health)`, lo guarda con `GameState.record_level_stars(número, estrellas)` y lo pasa a la pantalla de victoria con `ui.show_victory_stars(estrellas)`, que pinta tres estrellas pixel bajo el título (ámbar las ganadas, oscuras las que faltan): 3 estrellas si la estación no perdió vida, 2 si le queda más de la mitad, 1 si gana con menos; solo se guarda si mejora la marca del nivel (nunca baja). `GameState.get_level_stars(número)` devuelve la mejor marca (0 si no se ha ganado); la usará la selección de nivel.
+`Level` emite `won` al limpiar la última oleada (y solo si no ha emitido `lost`) y `Game` llama a `ui.set_state(LevelUI.UiState.WON)`; la victoria no lleva resumen, solo las estrellas. La UI no congela el juego al momento: durante un respiro de 0,6 s sigue a velocidad normal (se ve explotar al último enemigo), sin selección de torreta ni Escape, y después pausa el árbol y muestra `VictoryScreen`, que entra deslizando (ver [ui.md](ui.md)). La victoria no ofrece "Siguiente sector": "Oficina" usa `QUIT` y lleva a la oficina. `_on_level_won` llama antes a `GameState.complete_level(número del nivel)`: si era el más alto desbloqueado y no es el último, sube `current_level` y guarda; si no, no hace nada. Así el sector nuevo ya está desbloqueado al volver a la oficina. Al subir `current_level`, `complete_level` devuelve lo que se desbloquea, en orden, como `Array[UnlockInfo]`: la torreta de índice número + 1 de `GameData.turret_order` (si existe) y el sector nuevo. Los desbloqueos van **un sector por delante**: el nivel N ya ofrece las N + 1 primeras torretas, así que ganarlo anuncia la que sale desde el siguiente. El nivel de emergencia (sector 0, número 0) usa `GameState.complete_emergency()`: la primera vez que se gana (`tutorial_done` aún false) da la segunda torreta (el Lanzacohetes, que sale desde el nivel 1); no desbloquea sector. Repetir un sector ya ganado, o ganar el último, no da nada. `Game` pasa la lista a `ui.show_victory(estrellas, desbloqueos)` y la pantalla de victoria los enseña uno tras otro dentro de su marco, con "Siguiente" hasta el último y "Oficina" al final (ver [ui.md](ui.md) › "VictoryScreen"); la oficina ya no enseña avisos de desbloqueo y no hay cola guardada (una ranura vieja con `pending_unlocks` lo ignora). Después calcula `GameState.stars_for_health(base.health, base.max_health)`, lo guarda con `GameState.record_level_stars(número, estrellas)` y lo pasa a la pantalla de victoria con `ui.show_victory(estrellas, desbloqueos)`, que pinta tres estrellas pixel bajo el título (ámbar las ganadas, oscuras las que faltan): 3 estrellas si la estación no perdió vida, 2 si le queda más del 25 % de la vida (`TWO_STARS_HEALTH_FRACTION`), 1 si gana con el 25 % o menos; solo se guarda si mejora la marca del nivel (nunca baja). `GameState.get_level_stars(número)` devuelve la mejor marca (0 si no se ha ganado); la usará la selección de nivel.
 
 ### Reinicio
 
@@ -57,7 +57,7 @@ Cuando la estación se destruye, `Level` deja de construir y ya no puede ganar, 
 
 ### Salir al menú
 
-`_quit_to_menu()` instancia `scenes/MainMenu.tscn` con `start_on_level_selection = true`, lo añade a la raíz, lo marca como `current_scene` y libera la escena `Game`.
+`_quit_to_menu()` instancia `scenes/MainMenu.tscn` (se vuelve siempre a la oficina, también del nivel de emergencia), lo añade a la raíz, lo marca como `current_scene` y libera la escena `Game`.
 
 ## Cambio de escena
 
@@ -66,3 +66,15 @@ Cuando la estación se destruye, `Level` deja de construir y ya no puede ganar, 
 ## Enemigos vistos
 
 `Spawner._spawn_enemy` llama a `GameState.mark_enemy_seen(data)`, que guarda en la ranura activa (clave `seen_enemies`) el nombre de archivo del `EnemyData` la primera vez que sale. `reset_progress` los borra. Los usa el Navedex (ver [menu.md](menu.md)).
+
+## Rendimiento
+
+`Settings` (con `process_mode` ALWAYS) fija `Engine.max_fps` en cada fotograma según la pausa del árbol y el foco de la ventana (`NOTIFICATION_APPLICATION_FOCUS_OUT`/`IN`):
+
+| Estado | Tope |
+|---|---|
+| Normal (menús y jugando) | La frecuencia de la pantalla dividida entre el entero que la deja más cerca de 60 sin bajar de 60: 60 Hz → 60, 144 Hz → 72, 165 Hz → 82. Si la pantalla no da su frecuencia, 60 |
+| Árbol en pausa (pausa, derrota, victoria) o ventana sin foco | 30 |
+| En pausa y sin foco | 10 |
+
+El tope vale con VSync o sin él, así que apagar VSync no dispara los FPS. Al ser un divisor exacto de la frecuencia, con VSync cada fotograma dura los mismos refrescos y no hay tirones. La frecuencia se lee una vez al arrancar. Medido en un portátil de 144 Hz: los FPS bajan de ~110-144 a 72 jugando y a 30 en pausa, y la CPU del juego, a casi la mitad. El gasto se va casi todo en dibujar cada fotograma, así que es lo que más cuenta; el renderer de compatibilidad no ahorraba nada y no se usa.

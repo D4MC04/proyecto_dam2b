@@ -5,6 +5,8 @@ extends Node2D
 signal amplification_changed
 ## Se ha apagado por un EMP o ha vuelto; si es un Amplificador, Grid recalcula las auras.
 signal power_changed
+## Han cambiado sus bajas o su daño hecho (ver register_damage).
+signal combat_stats_changed
 
 @export var data: TurretData
 @export var bullet_scene: PackedScene
@@ -52,8 +54,6 @@ const MINE_PAYOUT_FRAME: int = 4
 @onready var attack_range_shape: CollisionShape2D = $RangeDetector/CollisionShape2D
 @onready var attack_timer: Timer = $Timer
 
-# Dinero total gastado en esta torreta (colocación y fusiones); la venta devuelve la mitad.
-var invested: int = 0
 # Bajas y daño hecho por esta torreta (la fusión los hereda).
 var kills: int = 0
 var damage_dealt: float = 0.0
@@ -127,6 +127,8 @@ func _ready() -> void:
 	# Si cambia una opción en plena partida, se vuelve a dibujar el rango.
 	Settings.changed.connect(queue_redraw.unbind(1))
 	sprite.sprite_frames = data.sprite_frames
+	# La base en bucle si tiene reposo animado (la Armilla gira sus anillos en la base).
+	IdlePreview.play_idle(sprite)
 	cannon.sprite_frames = data.cannon
 	set_process(data.cannon != null and not _is_static())
 	if data.beam:
@@ -156,7 +158,9 @@ func _ready() -> void:
 		_setup_miner()
 		return
 	attack_range_shape.shape = data.attack_range
-	attack_timer.wait_time = data.attack_cooldown
+	# El Disintegrator no tiene cadencia (0): el Timer no admite 0 y se queda con la suya.
+	if data.attack_cooldown > 0.0:
+		attack_timer.wait_time = data.attack_cooldown
 	attack_timer.timeout.connect(_on_attack_timeout)
 	attack_range_area.area_entered.connect(_on_area_entered)
 	attack_range_area.area_exited.connect(_on_area_exited)
@@ -181,6 +185,9 @@ func _draw() -> void:
 	if data.is_amplifier():
 		# El aura, en ámbar.
 		AmpAura.draw_circle_aura(self, data.attack_range)
+	elif data.orbit and _orbit:
+		# Los anillos por los que giran las cargas, que se estiran con el alcance.
+		data.orbit.draw_rings(self, _orbit.range_radius(), BuildManager.RANGE_FILL_COLOR, BuildManager.RANGE_BORDER_COLOR)
 	elif attack_range_shape.shape:
 		# La forma del detector, que crece con el efecto de alcance del Amplificador.
 		BuildManager.draw_range_circle(self, attack_range_shape.shape, data.min_range)
@@ -443,9 +450,8 @@ func _on_attack_timeout() -> void:
 			cannon.play(&"fire_0")
 		return
 	var target: Enemy = _get_target()
-	# La onda es de área: sale aunque en rango solo haya naves camufladas.
-	var pulse_has_enemies: bool = data.pulse != null and enemies_in_range.any(is_instance_valid)
-	if target == null and not pulse_has_enemies:
+	# Sin naves visibles a tiro no dispara (la onda tampoco: las camufladas no la provocan).
+	if target == null:
 		_stop_shoot_sound()
 		return
 	if _is_static():
@@ -546,8 +552,11 @@ func _fire_bullet(target: Enemy, slows: bool) -> void:
 	var bullet: Bullet = bullet_scene.instantiate()
 	get_parent().add_child(bullet)
 	# La boca gira con el cañón (sin cañón, su rotación es 0 y no cambia nada).
-	# Con dos cañones (muzzle_offset.x != 0) los disparos alternan de lado.
+	# Con varias bocas (muzzle_offsets) sale por cada una en orden; con dos cañones
+	# (muzzle_offset.x != 0) los disparos alternan de lado.
 	var muzzle: Vector2 = data.muzzle_offset * Vector2(-1 if _shots % 2 else 1, 1)
+	if not data.muzzle_offsets.is_empty():
+		muzzle = data.muzzle_offsets[_shots % data.muzzle_offsets.size()]
 	bullet.global_position = global_position + muzzle.rotated(cannon.rotation)
 	bullet.source = self
 	bullet.slows = slows
@@ -618,7 +627,6 @@ func disable(seconds: float) -> void:
 	if _sparks == null:
 		_sparks = EmpSparks.new()
 		add_child(_sparks)
-	_sparks.start(seconds)
 	if _disable_tween:
 		_disable_tween.kill()
 	_disable_tween = create_tween()
@@ -699,13 +707,11 @@ func register_damage(amount: float, killed: bool) -> void:
 	damage_dealt += amount
 	if killed:
 		kills += 1
+	combat_stats_changed.emit()
 
-## Dinero que devuelve vender la torreta: la mitad de lo invertido, redondeada hacia abajo.
+## Dinero que devuelve vender la torreta: la mitad del precio de su nivel, redondeada hacia abajo.
 func get_sell_value() -> int:
-	# El nivel 3 (el único sin `fusion`) devuelve la mitad de su precio, no de todo lo invertido.
-	if data.fusion == null:
-		return floori(data.cost / 2.0)
-	return floori(invested / 2.0)
+	return floori(data.cost / 2.0)
 
 ## Se materializa: una línea de escaneo cian sube por la base y el cañón; lo de encima es holograma.
 ## Al acabar se quita el material y la torreta queda normal.
@@ -729,7 +735,9 @@ func play_build() -> void:
 		cannon.material = null)
 
 ## Al mejorar: si la fusionada tiene `upgrade_frames`, en vez del holograma se ve la transformación de
-## las piezas (la base y el cañón se ocultan y no dispara hasta que acaba).
+## las piezas (la base y el cañón se ocultan y no dispara hasta que acaba). Si la animación viene en dos
+## capas ("base" y "cannon"), la del cañón gira como el cañón (con su shader de giro limpio), así que
+## llamar después de darle a `cannon.rotation` la de la torreta de antes.
 func play_upgrade() -> void:
 	if data.upgrade_frames == null:
 		play_build()
@@ -737,15 +745,39 @@ func play_upgrade() -> void:
 	_transforming = true
 	sprite.visible = false
 	cannon.visible = false
-	var transform_sprite: AnimatedSprite2D = AnimatedSprite2D.new()
-	transform_sprite.sprite_frames = data.upgrade_frames
-	add_child(transform_sprite)
-	transform_sprite.animation_finished.connect(func() -> void:
-		transform_sprite.queue_free()
+	var layers: Array[AnimatedSprite2D] = []
+	for animation: StringName in [&"base", &"cannon"]:
+		if data.upgrade_frames.has_animation(animation):
+			var layer: AnimatedSprite2D = _upgrade_layer(animation)
+			layer.rotation = cannon.rotation if animation == &"cannon" else 0.0
+			layer.material = cannon.material if animation == &"cannon" else null
+			layers.append(layer)
+	# Animación de una sola capa (torretas cuyo cañón no gira).
+	if layers.is_empty():
+		layers.append(_upgrade_layer(&"default"))
+	layers[-1].animation_finished.connect(func() -> void:
+		for layer: AnimatedSprite2D in layers:
+			layer.queue_free()
+		# La mejora acaba en el primer frame del reposo: la base sigue desde ahí.
+		sprite.set_frame_and_progress(0, 0.0)
 		sprite.visible = true
 		cannon.visible = true
 		_transforming = false)
-	transform_sprite.play()
+	for layer: AnimatedSprite2D in layers:
+		layer.play()
+
+
+func _upgrade_layer(animation: StringName) -> AnimatedSprite2D:
+	var layer: AnimatedSprite2D = AnimatedSprite2D.new()
+	layer.sprite_frames = data.upgrade_frames
+	layer.animation = animation
+	add_child(layer)
+	return layer
+
+
+## True si el cañón gira para apuntar (no en las de onda, rayo u órbita, el Amplificador ni el Minero).
+func aims_cannon() -> bool:
+	return data.cannon != null and not _is_static() and not data.is_amplifier() and not data.is_miner()
 
 # Mitad de la altura del sprite (los frames son de 32x32, con la torreta centrada).
 func _half_height() -> float:

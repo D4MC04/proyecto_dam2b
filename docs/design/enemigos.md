@@ -12,31 +12,41 @@ El `Spawner` lo añade como hijo de un `Path2D` del mapa y llama a `setup(enemy_
 
 ## Datos
 
-`EnemyData` (`scripts/resources/EnemyData.gd`): `name`, `hp`, `speed` (px/s), `reward`, `base_damage` (vida que quita a la estación al llegar al final, 10 por defecto), `sprite_frames`, `collision_shape`, `rotate_sprite`, `rotation_offset` (grados), `cloak_interval` y `cloak_time` (camuflaje, ver Camuflaje; 0 = no se camufla), `death_sound` (`AudioStream`, ver Daño y muerte), `heal_aura` (solo la Reparadora, ver Curación), `emp_interval`, `emp_radius` y `emp_disable_time` (pulso EMP, ver Habilidades; `emp_interval` 0 = sin pulso), `split_into` (ver Partirse al morir) y `description` (frase corta para la ficha, ya rellena en todos). Cumple el contrato `InspectableData` de la ficha (ver [ui.md](ui.md)): `get_stats()` da VIDA, VELOCIDAD (px/s), BOTÍN (la recompensa, con €) y DAÑO (`base_damage`); etiqueta "ENEMIGO" y acento `ACCENT_COLOR` (`#f0323c`).
+`EnemyData` (`scripts/resources/EnemyData.gd`): `name`, `hp`, `speed` (px/s), `reward`, `base_damage` (vida que quita a la estación al llegar al final, 10 por defecto), `sprite_frames`, `collision_shape`, `rotate_sprite`, `rotation_offset` (grados), `is_boss` (jefe, ver abajo), `reveal_time` (camuflaje, ver Camuflaje; 0 = no se camufla), `death_sound` (`AudioStream`, ver Daño y muerte), `heal_rate` y `drain_frames` (la Mender, ver Curación), `emp_radius`, `emp_disable_time` y `death_damage` (explosión al morir de la Payload, ver Habilidades; `emp_radius` 0 = no explota), `max_hit` (tope de daño por golpe de la Damper, ver Daño y muerte; 0 = sin tope), `armor` (la Shell, ver Blindaje; 0 = sin blindaje), `split_into` (ver Partirse al morir) y `description` (frase corta para la ficha, ya rellena en todos). Cumple el contrato `InspectableData` de la ficha (ver [ui.md](ui.md)): `get_stats()` da VIDA, VELOCIDAD (px/s), BOTÍN (la recompensa, con €), DAÑO (`base_damage`) y, si tiene `max_hit`, MÁX/GOLPE; con `armor`, también BLINDAJE; etiqueta "ENEMIGO" y acento `ACCENT_COLOR` (`#f0323c`).
 
-Recursos en `resources/enemy_data/`:
+Recursos en `resources/enemy_data/` (los archivos conservan el nombre de antes; los nombres en inglés van en `translations/textos.csv`, igual en `es` y `en`). Velocidad como multiplicador de 60 px/s:
 
-| Archivo | Nombre | Vida | Velocidad | Recompensa | Daño a la estación | Radio de colisión | Primer nivel en que sale |
-|---|---|---|---|---|---|---|---|
-| `dart_hielo` | Dart de hielo | 25 | 90 | 15 | 5 | 8 | 1 |
-| `dart_morado` | Dart morado | 25 | 90 | 15 | 5 | 8 | 1 |
-| `dart_rojo` | Dart rojo | 25 | 90 | 15 | 5 | 8 | 1 |
-| `dart_verde` | Dart verde | 25 | 90 | 15 | 5 | 8 | 1 |
-| `wasp` | Wasp | 50 | 100 | 10 | 10 | 9 | 1 |
-| `nave_normal` | Nave normal | 100 | 75 | 15 | 15 | 12 | 2 |
-| `nave_agresiva` | Nave agresiva | 110 | 48 | 50 | 10 | 12 | 3 |
-| `acorazado` | Acorazado | 420 | 25 | 135 | 20 | 14 | 4 |
-| `ariete` | Ariete | 240 | 40 | 95 | 20 | 13 | 5 |
-| `nodriza` | Nodriza | 600 | 40 | 250 | 40 | 14 | 6 |
-| `reparadora` | Reparadora | 90 | 38 | 45 | 5 | 12 | 6 |
-| `espectro` | Espectro | 80 | 55 | 55 | 10 | 12 | 7 |
-| `divisora` | Divisora | 120 | 35 | 45 | 15 | 13 | 5 |
-| `fragmento_divisora_izquierdo`, `_central`, `_derecho` | Fragmento de Divisora | 25 | 50 | 10 | 5 | 7 | 5 (al partirse la Divisora) |
-| `saboteadora` | Saboteadora | 110 | 30 | 55 | 10 | 13 | 8 |
+| Archivo | Nombre | Vida | Velocidad | Botín | Daño a la estación | Radio de colisión | Primer nivel en que sale | Papel |
+|---|---|---|---|---|---|---|---|---|
+| `dart_rojo` | Dart | 25 | 2,5 (150) | 5 | 5 | 8 | 1 | Enjambre: frágil, rápida, en grupos grandes |
+| `wasp` | Wasp | 50 | 2,08 (125) | 10 | 10 | 9 | 1 | Rápida algo más dura |
+| `streak` | Streak | 50 | 1,75 (105) | 15 | 10 | 8 | 2 | La más rápida; sola o en parejas |
+| `vanguard` | Vanguard | 150 | 1,5 (90) | 35 | 15 | 12 | 8 | Rápida y dura: la amenaza rápida de los niveles altos |
+| `nave_normal` | Corsair | 100 | 1,67 (100) | 20 | 15 | 12 | 2 | El estándar, la referencia |
+| `nave_agresiva` | Frigate | 125 | 2,08 (125) | 30 | 15 | 12 | 3 | Un Corsair mejorado |
+| `cruiser` | Cruiser | 200 | 1,0 (60) | 40 | 20 | 13 | 4 | Estándar pesado, entre la Frigate y la Ram |
+| `ariete` | Ram | 250 | 0,75 (45) | 45 | 50 | 13 | 5 | Daño enorme a la estación |
+| `acorazado` | Juggernaut | 500 | 0,5 (30) | 70 | 25 | 14 | 4 | El tanque |
+| `nodriza` | Mothership | 750 | 0,75 (45) | 130 | 50 | 14 | 8 | Miniboss (ver abajo) |
+| `reparadora` | Mender | 100 | 0,75 (45) | 25 | 5 | 12 | 6 | Se vacía para curar (ver Curación) |
+| `saboteadora` | Payload | 100 | 0,75 (45) | 25 | 25 | 13 | 8 | Bomba: explota al morir (ver Habilidades) |
+| `shell` | Shell | 150 | 0,5 (30) | 30 | 15 | 13 | 4 | Con mecánica: resta 5 a cada golpe (ver Blindaje) |
+| `damper` | Damper | 300 | 0,75 (45) | 70 | 25 | 13 | 9 | Ningún golpe le quita más de 25 (ver Daño y muerte) |
+| `espectro` | Specter | 75 | 60 | 20 | 10 | 12 | 7 | Con mecánica |
+| `divisora` | Divisora | 120 | 35 | 20 | 15 | 13 | 5 | Con mecánica |
+| `fragmento_divisora_izquierdo`, `_central`, `_derecho` | Fragmento de Divisora | 25 | 50 | 5 | 5 | 7 | 5 (al partirse la Divisora) | Trozos |
 
-Los cuatro Dart tienen los mismos valores; solo cambia el sprite.
+Las naves con mecánica (velocidad en px/s) solo tienen ya el botín nuevo; su vida, velocidad y nombre en inglés los cambian sus tickets (ver [naves-plan.md](naves-plan.md)).
 
-Balance de recompensas: `reward` ≈ 0,4 × vida × √(velocidad / 40) × un factor por habilidad (Reparadora ×1,3, Espectro ×1,4, Saboteadora ×1,5), redondeado a 5. La Divisora y sus tres fragmentos suman 75 €.
+- **Naves base**: 10 naves sin mecánica que se distinguen por sus números, por nichos con escalones (rápidas: Dart, Wasp, Streak y Vanguard; estándar: Corsair, Frigate y Cruiser; pesadas: Ram, Juggernaut y Mothership). Vida en saltos de 25 y velocidad en saltos de 0,25. Solo hay un Dart (antes había cuatro de colores).
+- **Separación en las oleadas**: la separación entre naves de un grupo sale de `speed` (tabla `resources/spawn_spacing.tres`, ver [niveles.md](niveles.md) › "Datos de nivel"). Si una nave pasa a una velocidad que no está en la tabla, el juego usa 0,5 s y avisa: hay que darle su separación en `spawn_spacing.tres` (desde el panel, en la pestaña Enemigos, cuando se haga su ticket).
+- **Mothership**: miniboss, sin aviso de jefe (`is_boss` apagado). Como mucho una por oleada, entre las demás naves, en las oleadas 9 y 10 del nivel 8 y de la 8 a la 10 del nivel 9 (ver [niveles.md](niveles.md)).
+- **Botín**: `reward` ≈ vida / 5 × √(velocidad / 60) × un factor por habilidad (1,2-1,5), redondeado a 5 (el 40 % de lo que daban antes, más o menos). La Divisora y sus tres trozos suman 35 €.
+- **Jefes**: `is_boss` marca a un jefe: su oleada empieza con el `BossAlert` (con su nombre), y al morir el `Spawner` emite `boss_died` (sacude el mapa). Ahora mismo no lo tiene ninguna nave.
+
+### Sprites de las naves base
+
+Las 10 naves base no se dibujan a mano: las genera `scripts/tools/make_base_ships.gd` (`godot --headless --path . -s scripts/tools/make_base_ships.gd`), que también escribe sus `SpriteFrames`. Las naves con mecánica tienen su propio dibujo. Ver [art.md](art.md).
 
 ## Comportamiento
 
@@ -46,24 +56,26 @@ Cada frame: `progress += speed * _slow * delta`. Cuando `progress_ratio >= 1.0` 
 
 ### Animación
 
-Según la dirección del último movimiento sobre su camino (posición local, así que el temblor del mapa no la cambia) reproduce `right`, `left`, `down` o `up`. Si `data.rotate_sprite` es `true`, además gira el sprite en pasos de 90° (el sprite base mira hacia arriba) y suma `rotation_offset`.
+Según la dirección del último movimiento sobre su camino (posición local, así que el temblor del mapa no la cambia) reproduce `right`, `left`, `down` o `up`. Si `data.rotate_sprite` es `true`, además gira el sprite hacia esa dirección (el sprite base mira hacia arriba), así que en las curvas del camino gira poco a poco, y suma `rotation_offset`.
 
 ### Camuflaje
 
-Si `data.cloak_interval > 0`, `setup()` arranca un tween en bucle: visible `cloak_interval` s y camuflado `cloak_time` s (el Espectro: 4 y 2). Al camuflarse pone `cloaked = true` y el sprite se disuelve en 0,3 s (`CLOAK_DISSOLVE_TIME`) con `resources/shaders/cloak_dissolve.gdshader`, un `ShaderMaterial` propio de cada Espectro: píxel a píxel de la punta a la cola, en franjas de interferencia (las filas pares van algo por detrás) y con un borde morado `#aa78ff` que avanza; los píxeles disueltos quedan al 20 % (`CLOAK_ALPHA`). La barra de vida baja al 20 % a la vez. Al reaparecer, la misma animación al revés. Todo va sobre la rejilla de píxeles de la textura, sin antialiasing, y no toca el `modulate` del sprite (destello y tinte de ralentización siguen igual).
+Si `data.reveal_time > 0` (la Specter: 3), `setup()` la deja camuflada desde que sale: `cloaked = true`, el sprite disuelto con `resources/shaders/cloak_dissolve.gdshader` (un `ShaderMaterial` propio de cada Specter) y la barra de vida al 20 %. Cualquier daño mientras sigue viva (`take_damage()`, también el de los ataques de área que le dan camuflada) la destapa: `cloaked = false` al momento y la animación de reaparecer; a los `reveal_time` s sin más daño se vuelve a camuflar. Cada golpe reinicia la cuenta (mata el tween y empieza otro desde donde iba la disolución). La animación dura 0,3 s (`CLOAK_DISSOLVE_TIME`): píxel a píxel de la punta a la cola, en franjas de interferencia (las filas pares van algo por detrás) y con un borde morado `#aa78ff` que avanza; los píxeles disueltos quedan al 20 % (`CLOAK_ALPHA`). La barra de vida baja y sube a la vez. En grupo, el área que les da a las demás la destapa; sola, hay que darle con algo de área. Todo va sobre la rejilla de píxeles de la textura, sin antialiasing, y no toca el `modulate` del sprite (destello y tinte de ralentización siguen igual).
 
-Mientras está camuflado las torretas no lo eligen: `Turret._best_enemy()` lo salta y `_get_target()` suelta al objetivo que se camufla. Los ataques de área sí le dan: la onda del Cryo (sale aunque en rango solo haya naves camufladas), el meteorito, el haz del Rail, la explosión del Cañón pesado y los saltos del rayo Tesla.
+Mientras está camuflado las torretas no lo eligen: `Turret._best_enemy()` lo salta y `_get_target()` suelta al objetivo que se camufla. Los ataques de área sí le dan: la onda del Cryo (solo sale si hay alguna nave visible a tiro, pero da también a las camufladas), el meteorito, el haz del Rail, la explosión del Lanzacohetes y los saltos del rayo Tesla.
 
-El sprite (`assets/sprites/enemies/espectro/espectro_0` a `_2`, 32x32, mirando hacia arriba, `rotate_sprite = true`) lo genera `scripts/tools/make_espectro.gd` (`godot --headless --path . -s scripts/tools/make_espectro.gd`): caza furtivo en forma de manta raya que ocupa los 32 px de ancho: alas anchas en flecha con costuras de panel, dos aletas delanteras, cabina pequeña, dos motores grises con llama y luces tenues (rojas en la punta de las alas, violeta en las alas); morado oscuro y casi negro, con la mitad derecha en sombra. Los frames cambian las llamas y la luz violeta. Usa la colisión de la Nave agresiva (radio 12). Sale en las tres oleadas del nivel 7.
+El sprite (`assets/sprites/enemies/espectro/espectro_0` a `_2`, 32x32, mirando hacia arriba, `rotate_sprite = true`) lo genera `scripts/tools/make_espectro.gd` (`godot --headless --path . -s scripts/tools/make_espectro.gd`) con la plantilla y la paleta de las naves base: ala volante furtiva que ocupa casi los 32 px de ancho, en flecha, con borde de salida en dientes de sierra, una arista clara en cada ala, joroba central con costura granate, visor rojo estrecho y toberas ocultas con una llama pequeña. Su acento es el violeta de la disolución del camuflaje: borde de ataque violeta (`#7a5ae6`, en sombra `#3c2a8a`) y un emisor claro (`#c0aaff`, `#f4f0ff`) en cada punta. Los frames mueven un brillo `#c0aaff` por el borde de ataque, de la proa a la punta, y cambian la llama. Usa la colisión de la Frigate (`nave_agresiva`, radio 12). Sale en las tres oleadas del nivel 7.
 
 ### Daño y muerte
 
-- `setup(data, health_multiplier = 1.0)` fija `max_hp = data.hp * multiplicador` y `hp = max_hp`; la barra de vida y la curación de la Reparadora usan `max_hp`. La ficha de la pestaña Oleadas sigue enseñando la vida base (`data.hp`); las naves en juego no son inspeccionables.
+- `setup(data, health_multiplier = 1.0)` fija `max_hp = data.hp * multiplicador` y `hp = max_hp`; la barra de vida y la curación de la Mender usan `max_hp`. La ficha de la pestaña Oleadas sigue enseñando la vida base (`data.hp`); las naves en juego no son inspeccionables.
 - `take_damage(amount)` resta vida; con vida <= 0 llama a `die()`.
+- **Tope por golpe** (Damper; `max_hit` 25): ningún golpe quita más de `max_hit`, venga de una torreta o de un poder. El tope no cambia con el `health_multiplier`. El haz continuo del Disintegrator hace su daño entero (cada frame es un golpe de menos de 1). Un golpe recortado suelta 4 chispas de metal (`Debris.spawn_sparks()`: solo trozos, sin destello ni humo). Las planchas no cambian con la vida: el usuario descartó que las fuera perdiendo porque no cuenta lo que hace la nave.
+- **Blindaje** (`armor`; 5 en la Shell): `take_damage()` resta `armor` a cada golpe, con un mínimo de 1 (`EnemyData.after_armor()`; un golpe de menos de 1 se queda igual). Al haz continuo (`FocusBeam`) se le resta al daño por segundo (35 → 30), no por frame: llama a `take_damage()` con `ignore_armor`. Las estadísticas de la torreta y los números de daño cuentan el daño ya restado.
 - Con la opción `show_damage_numbers` de `Settings` (apagada por defecto), `take_damage()` suma el daño realmente hecho y, pasados `DAMAGE_TEXT_WINDOW` (0,25 s) desde el primer golpe, o al morir, lo enseña con `FloatingText` (blanco, `UiFormat.number`) sobre la nave; los golpes seguidos salen agrupados en un solo número.
-- `die()` emite `died(data.reward)`, reproduce `data.death_sound` en el bus `SFX` y libera el nodo. El `AudioStreamPlayer` se crea como hijo del padre (el `Path2D`) porque el enemigo se libera enseguida, y se libera solo al terminar (`finished`). Si llega a la estación (`reached_end`) no suena.
+- `die()` emite `died(data.reward)`, reproduce `data.death_sound` en el bus `SFX` y llama a `destroy()`: restos (`Debris`), la explosión de la Payload si la tiene y libera el nodo. El `AudioStreamPlayer` se crea como hijo del padre (el `Path2D`) porque el enemigo se libera enseguida, y se libera solo al terminar (`finished`). Si llega a la estación (`reached_end`) no suena.
 - Decidido: las naves no suenan al morir (el usuario lo pidió: sonaba demasiado fuerte y tapaba el resto). Las `resources/enemy_data/*.tres` no asignan `death_sound`, así que `_play_death_sound()` no hace nada. El campo `death_sound` de `EnemyData` y el código siguen por si se quiere volver a poner.
-- Los audios de `assets/audio/effects/SpaceShips/` (`.ogg` los largos, `.wav` los cortos) se quedan en `assets/` sin usar (los 4 `dart_*` compartían `DartShip.wav`).
+- Los audios de `assets/audio/effects/SpaceShips/` (`.ogg` los largos, `.wav` los cortos) se quedan en `assets/` sin usar (los antiguos 4 Dart compartían `DartShip.wav`).
 
 ### Partirse al morir
 
@@ -89,30 +101,32 @@ Sprites: `assets/sprites/enemies/divisora/` (`divisora_0..2.png` de 32x32, `divi
 
 ### Habilidades
 
-- **Pulso EMP** (Saboteadora; `emp_interval` > 0): `setup()` llama a `EmpWave.attach(self)` (`scripts/entities/EmpWave.gd`, sin escena), que cuelga de la nave un `Timer` de `emp_interval` s (5). En cada vuelta empieza una carga de 1 s (`EmpCharge.start(enemy)`, `scripts/entities/EmpCharge.gd`, hijo del sprite para girar con él), toda en píxeles sin antialiasing:
-  - En el núcleo crece una bola de energía de un punto de 2x2 a unos 13 px (se sale del núcleo), en capas que pasan de azul eléctrico a blanco por pasos (`#16307a`, `#2a6ae6`, `#78bcff`, `#e6f6ff`) con centro blanco. Las bobinas se iluminan con los mismos pasos.
-  - Es inestable y va a más con la carga: late cada vez más rápido (de 12 a 60 rad/s), cambia de tamaño a tirones (medios píxeles y saltos de 1 px), vibra 1 px y chispea con píxeles blancos, morados `#aa78ff` y rojizos `#f0323c`.
-  - Suelta hasta 4 rayos de 1 px en zigzag desde su borde hacia fuera, en `#78bcff` y `#e6f6ff`, cada vez más largos (de 3 a 12 px) y frecuentes.
-  - En los últimos 0,3 s la nave tiembla 1 px (posición del sprite) y va al 25 % de su velocidad.
-  - Al acabar, la nave recupera velocidad, da un destello (`flash()`) y `EmpWave.spawn(enemy)` crea en el padre de la nave (el camino, así que no la sigue) un destello blanco de 12 px durante 0,08 s y un anillo de 4 px de grueso (`RING_COLORS`, de fuera a dentro: `#e6f6ff`, dos de `#78bcff` y estela `#2a6ae6`) que sale de golpe hasta `emp_radius` (96 px, 6 casillas: el anillo llega justo hasta ese radio) en 0,3 s, rápido al principio y frenando al final, y se desvanece en 0,2 s. Cada torreta del grupo `turrets` por la que pasa el borde recibe `Turret.disable(emp_disable_time)` (3 s; ver [torretas.md](torretas.md)) una sola vez por pulso.
-- Sprite: `assets/sprites/enemies/saboteadora/saboteadora_0` a `_2.png` (32x32, mirando hacia arriba, `rotate_sprite = true`), generados por `scripts/tools/make_saboteadora.gd` (`godot --headless --path . -s scripts/tools/make_saboteadora.gd`) a partir de una cuadrícula de texto con la mitad izquierda. Casco gris de enemigo, dos antenas delante, dos bobinas laterales con anillos azul eléctrico (`#16307a`, `#2a6ae6`, `#78bcff`, `#e6f6ff`), núcleo redondo en el centro y dos motores rojos. En los 3 frames laten el núcleo, las chispas de las antenas y las llamas.
+- **Explosión EMP al morir** (Payload; `emp_radius` > 0). Es una bomba: importa dónde la matas. Dentro de un grupo de naves las daña; junto a tus torretas te las apaga.
+  - **Latido**: `setup()` llama a `EmpCharge.start(self)` (`scripts/entities/EmpCharge.gd`, hijo del sprite para girar con él, todo en píxeles sin antialiasing). El núcleo de la ventanilla late cada vez más rápido según `progress_ratio`: de 4 rad/s al salir (cada 1,6 s) a 40 rad/s al llegar (unas 6 veces por segundo). Es un latido seco (`pow(0,5 + 0,5 sen, 3)`): en cada pico crece una bola de energía en capas que pasan de azul eléctrico a blanco (`#16307a`, `#2a6ae6`, `#78bcff`, `#e6f6ff`) con el centro blanco, de 2,5 px de radio al salir (dentro de la ventanilla) a 6,5 px al llegar (se sale), y se enciende la luz de la espoleta del morro (y un píxel más por encima en la segunda mitad del camino). Desde el 40 % del camino se vuelve inestable, cada vez más: el radio va a tirones (medios píxeles y saltos de 1 px), la bola vibra 1 px y chispea con píxeles blancos, morados `#aa78ff` y rojizos `#f0323c`, y suelta hasta 4 rayos de 1 px en zigzag (`#78bcff` y `#e6f6ff`) de 3 a 12 px. No cambia la velocidad de la nave.
+  - **Explosión**: al morir (no al llegar a la estación), `die()` llama a `destroy()`, que además de los restos lanza `EmpWave.spawn(self)` (`scripts/entities/EmpWave.gd`, sin escena): crea en el padre de la nave (el camino) un destello blanco de 12 px durante 0,08 s y un anillo de 4 px de grueso (`RING_COLORS`, de fuera a dentro: `#e6f6ff`, dos de `#78bcff` y estela `#2a6ae6`) que sale de golpe hasta `emp_radius` (96 px, 6 casillas) en 0,3 s, rápido al principio y frenando al final, y se desvanece en 0,2 s. Cada torreta del grupo `turrets` por la que pasa el borde recibe `Turret.disable(emp_disable_time)` (3 s; ver [torretas.md](torretas.md)) y cada nave del grupo `enemies` viva, `take_damage(death_damage)` (50, sin torreta de origen), una sola vez. La Payload que explota no se daña a sí misma; si cae otra Payload, también explota (en cadena).
+  - `destroy()` (restos, explosión y liberar, sin botín ni texto) lo usa también el escaparate de la Navedex (ver [menu.md](menu.md)).
+- Sprite: ver la Payload en [art.md](art.md).
 
 ### Efectos visuales
 
 - `flash()`: destello de golpe de 0,15 s; vuelve al color normal o al tinte de ralentización.
+- `ArmorSpark` (`scripts/entities/ArmorSpark.gd`, sin escena, cuelga de la nave): chispa gris de un golpe que pierde más de la mitad por el blindaje, en vez del destello blanco. Un destello de 3 px y seis trazos de 2-3 px que saltan hacia la torreta durante 0,3 s (`#d2dceb`, `#8c96aa`, `#545c6e`). Una a la vez por nave.
 - `effect_scale()`: tamaño mayor del frame dividido entre 32. Lo usan los ataques para escalar los efectos de 32 px al tamaño del enemigo.
 - Al morir (no al llegar a la estación), `die()` lanza `FloatingText.spawn(get_parent(), global_position, "+" + UiFormat.money(reward))` (`scripts/entities/FloatingText.gd`, estática, sin escena): un `Label` con la fuente Monogram a 16 px, sin suavizado, dorado `#ffe082` y `z_index` 10, centrado en la posición global del enemigo (el tamaño del texto se mide con `Font.get_string_size`, no con el `Label`), que sube 12 px, se desvanece en 0,6 s y se libera. Cuelga del padre y su tween sigue el `time_scale` del juego. También lo usa la venta de torretas.
 - Al morir, `die()` también lanza `Debris.spawn()` (`scripts/entities/Debris.gd`, `Node2D` que cuelga del padre y se libera solo; sigue el `time_scale`): un destello blanco de 16 px en el primer frame, un anillo de humo gris (`draw_arc`) que crece y se desvanece, y 5-8 trozos cuadrados de 2-3 px con colores sacados del frame actual del sprite. Salen en direcciones al azar a 50-130 px/s, giran, frenan y se desvanecen en 0,5 s. Con `effect_scale()` mayor que 1 (naves grandes) salen más trozos, más grandes y más lejos, y el destello y el anillo crecen. No sale al llegar a la estación.
 - Barra de vida (`scripts/entities/HealthBar.gd`, hija del enemigo creada en `setup()`): `draw_rect` sin suavizado encima del sprite, del ancho del frame (`effect_scale() * 32`), 2 px de alto con contorno negro y fondo `#14060a`. Relleno verde, ámbar `#ecb23c` por debajo del 50 % y rojo `#f0323c` por debajo del 25 %. Oculta con la vida llena; `take_damage()` la actualiza. No gira (el `PathFollow2D` tiene `rotates = false`; solo gira el sprite).
 
-### Curación (Reparadora)
+### Curación (Mender)
 
-- `heal(amount)`: suma vida sin pasar de `data.hp`; con la vida llena (o ya muerto) no hace nada. Si cura, actualiza la `HealthBar`, saca lo curado ("+9") con `FloatingText` en verde `#7ee89a`, hace un destello verde de 0,4 s sobre el sprite (como `flash()`, vuelve a `_rest_color()`) y añade las chispas de `HealEffect`.
-- Con `data.heal_aura`, `setup()` crea un `Timer` de `HEAL_INTERVAL` (3 s). En cada disparo `_heal_nearby()` suelta el anillo de `HealEffect` y llama a `heal(data.hp * HEAL_RATIO)` (10 % de la vida máxima de la Reparadora, 9) en los demás enemigos del grupo `enemies` a `HEAL_RADIUS` (48 px) o menos. No se cura a sí misma.
-- `HealEffect` (`scripts/entities/HealEffect.gd`, estático, sin escena) pinta en rectángulos de 1 px, sin antialiasing, con la rampa verde `#1c7440`, `#3cb860`, `#7ee89a`, `#c4f5d0`:
-  - `spawn_ring()`: anillo de 1 px claro con otro oscuro por dentro que crece del 25 % al 100 % de 48 px en 0,5 s. Cuelga del camino, en la posición global de la Reparadora.
-  - `spawn_sparks()`: 6 chispas (cabeza clara y estela de 1 px debajo) que suben unos 10 px en 0,4 s. Cuelga de la nave curada (`z_index` 5) para seguirla.
-  - Las dos son opacas la primera mitad y se desvanecen en la segunda.
+La Mender se vacía para curar: pasa su propia vida a otra nave con un rayo. Si nadie la toca, se gasta sola y muere (con su botín normal), pero habrá salvado a otra.
+
+- Con `data.heal_rate` > 0 (10 en la Mender), `setup()` le crea un `HealBeam` y en cada `_process` `_update_heal_beam()` busca la curada si no tiene una válida: la nave del grupo `enemies` con menos vida en proporción (`hp / max_hp`) que no sea ella, esté viva, dañada, a `HEAL_RANGE` (64 px) o menos y delante: a menos de `HEAL_CONE` (60°) de hacia donde mira su sprite. La mantiene hasta que muere, se aleja, se le queda fuera del cono o queda llena; entonces busca otra (sin ninguna, el rayo se oculta y no gasta nada).
+- Cada frame le pasa `data.heal_rate * delta` de vida: `heal()` la suma sin pasar de `max_hp` y devuelve lo curado, que es lo que pierde la Mender (`set_health()`). Si llega a 0, `die()`.
+- `set_health(value)`: pone la vida sin golpe ni efectos y actualiza la barra y el dibujo (`_update_drain_frames()`).
+- `show_heal(amount)`: en la curada, al engancharse (solo la onda) y cada `HEAL_PULSE` (1 s) con lo acumulado ("+10"): número con `FloatingText` en verde `#7ee89a`, chispas de `HealEffect` y la onda verde: el shader del Amplificador en las torretas (`amp_scan.gdshader`, ver [torretas.md](torretas.md)) con `#f0fff4` y `#7ee89a`, 0,45 s y estela de 3 filas. No pisa otro material (la disolución del camuflaje).
+- `data.drain_frames` (opcional): `SpriteFrames` de más llena a casi vacía. Con N, el nivel es `int((1 - hp / max_hp) * (N + 1))`; el 0 es `sprite_frames`. Al cambiar se conserva la animación y el frame. En la Mender son los 5 tamaños del saco; también encoge al recibir daño.
+- `HealBeam` (`scripts/entities/HealBeam.gd`, hijo de la Mender con `top_level`, `z_index` 5): línea de 1 px por píxeles (Bresenham, sin antialiasing) de la punta de la aguja (`NEEDLE_TIP`, girada con el sprite) al centro de la curada, en `#3cb860` al 55 % de opacidad, con pulsos `#c4f5d0` y `#7ee89a` cada 8 px que viajan a 40 px/s hacia la curada.
+- `HealEffect` (`scripts/entities/HealEffect.gd`, estático, sin escena, con la rampa `#1c7440`, `#3cb860`, `#7ee89a`, `#c4f5d0`): `spawn_sparks()`, 6 chispas de 1 px (cabeza clara y estela debajo) que suben unos 10 px en 0,4 s, opacas la primera mitad y se desvanecen en la segunda. Cuelga de la nave curada (`z_index` 5) para seguirla.
 - En el nivel 6 salen cuatro, detrás de una nave del mismo camino (oleadas 2 y 3).
 
 ## Comunicación con el resto
@@ -121,3 +135,7 @@ Sprites: `assets/sprites/enemies/divisora/` (`divisora_0..2.png` de 32x32, `divi
 - Grupo `enemies`: lo consultan `Beam` y `Chain` para buscar objetivos.
 - Las torretas lo detectan por el `Area2D` y leen `get_remaining_distance()` (longitud del camino - `progress`), `hp` y `global_position`.
 - `FocusBeam` modifica directamente `sprite.modulate` y llama a `_rest_color()`.
+
+## Plan de naves
+
+Las naves de arriba se van a rediseñar por nichos (10 base y 10 con mecánica, con nombres en inglés): ver [naves-plan.md](naves-plan.md), provisional hasta que estén todas hechas.

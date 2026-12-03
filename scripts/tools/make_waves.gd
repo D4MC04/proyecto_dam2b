@@ -1,8 +1,11 @@
 extends SceneTree
-## Genera las oleadas de todos los niveles a partir de la tabla LEVELS y las enlaza en su nivel.
+## HERRAMIENTA DE PRUEBAS: genera oleadas automáticas para un nivel. Los datos de verdad de las oleadas son
+## los .tres de resources/wave_data/, que se editan con el panel de balanceo (tools/balance/, pestaña
+## Niveles). Este script SOBRESCRIBE las oleadas del nivel que se le pide con las del generador: lo que se
+## haya hecho a mano en ese nivel se pierde.
 ##
-## Uso: godot --headless --path . -s scripts/tools/make_waves.gd [-- emergency]
-## Con "emergency" solo genera el nivel de emergencia (el nivel de prueba del tutorial); sin argumentos, todo.
+## Uso: godot --headless --path . -s scripts/tools/make_waves.gd -- --level N   (N de 1 a 9)
+## Solo escribe el nivel N: nunca todos de golpe, y sin --level no hace nada.
 ##
 ## Escribe resources/wave_data/level_N.tres (oleada 1) y level_N_K.tres (oleada K). Si el archivo
 ## ya existe se carga y se rellena, así conserva su uid. Después pone la lista de oleadas en
@@ -22,16 +25,17 @@ const WAVE_DIR: String = "res://resources/wave_data/"
 const LEVEL_DIR: String = "res://resources/level_data/"
 const ENEMY_DIR: String = "res://resources/enemy_data/"
 
-## "dart" es un Dart de color al azar.
-const DART: String = "dart"
-const DART_COLORS: Array[String] = ["dart_rojo", "dart_verde", "dart_morado", "dart_hielo"]
-## El jefe: solo sale, uno, al final de la última oleada de los niveles que lo tienen en `boss`.
-const BOSS: String = "nodriza"
+const DART: String = "dart_rojo"
+## Miniboss: como mucho una por oleada, desde la oleada `mothership_from` de la tabla (0 = nunca).
+const MOTHERSHIP: String = "nodriza"
+## En qué parte de la oleada sale la Mothership (fracción de sus grupos), entre las demás naves.
+const MOTHERSHIP_SPOT: float = 0.6
 
-## Cada oleada multiplica la separación entre naves por esto, sin bajar de MIN_GAP.
+## Cada oleada multiplica el `gap` (la base de la pausa entre grupos) por esto, sin bajar de MIN_GAP.
+## La separación entre naves de un grupo no sale de aquí: es la de spawn_spacing.tres.
 const GAP_SHRINK: float = 0.91
 const MIN_GAP: float = 0.3
-## Pausa entre grupos, en separaciones de nave.
+## Pausa entre grupos, en veces el `gap` de la oleada.
 const GROUP_PAUSE: float = 2.5
 ## Con varios caminos, el siguiente grupo sale cuando el anterior lleva esta fracción de su duración:
 ## 1 en la primera oleada (uno detrás de otro) y MIN_OVERLAP_WAIT en la última.
@@ -47,95 +51,64 @@ const MAX_GROUP: int = 6
 const HEALTH_CURVE: float = 1.4
 
 ## Por nivel: oleadas, caminos del mapa, presupuesto de la primera oleada, crecimiento por oleada,
-## separación inicial entre naves (s), multiplicador de vida de la primera y de la última oleada
-## (`health`, la recompensa no cambia con él), naves nuevas del nivel, naves de niveles anteriores
-## (de las más fáciles a las más duras: se van sumando por ese orden) y si sale la Nodriza.
+## `gap` inicial (s; la pausa entre grupos es GROUP_PAUSE veces este), multiplicador de vida de la
+## primera y de la última oleada (`health`, la recompensa no cambia con él), naves nuevas del nivel,
+## naves de niveles anteriores (de las más fáciles a las más duras: se van sumando por ese orden) y
+## desde qué oleada sale la Mothership (`mothership_from`, 0 = nunca).
 const LEVELS: Array[Dictionary] = [
 	{"waves": 10, "paths": 1, "budget": 150.0, "growth": 1.13, "gap": 1.0, "health": Vector2(1.1, 2.8),
-		"new": [DART, "wasp"], "old": [], "boss": false},
-	{"waves": 10, "paths": 2, "budget": 230.0, "growth": 1.13, "gap": 0.95, "health": Vector2(1.2, 2.5),
-		"new": ["nave_normal"], "old": [DART, "wasp"], "boss": false},
-	{"waves": 10, "paths": 2, "budget": 330.0, "growth": 1.125, "gap": 0.9, "health": Vector2(1.4, 2.8),
-		"new": ["nave_agresiva"], "old": [DART, "wasp", "nave_normal"], "boss": false},
-	{"waves": 10, "paths": 2, "budget": 440.0, "growth": 1.125, "gap": 0.85, "health": Vector2(1.4, 3.0),
-		"new": ["acorazado"], "old": [DART, "wasp", "nave_normal", "nave_agresiva"], "boss": false},
-	{"waves": 10, "paths": 2, "budget": 560.0, "growth": 1.12, "gap": 0.8, "health": Vector2(1.5, 3.5),
-		"new": ["ariete", "divisora"], "old": ["wasp", "nave_normal", "nave_agresiva", "acorazado"], "boss": false},
-	{"waves": 10, "paths": 3, "budget": 680.0, "growth": 1.12, "gap": 0.75, "health": Vector2(2.0, 4.2),
-		"new": ["reparadora"], "old": ["wasp", "nave_normal", "nave_agresiva", "acorazado", "ariete", "divisora"], "boss": true},
-	{"waves": 10, "paths": 4, "budget": 800.0, "growth": 1.12, "gap": 0.7, "health": Vector2(2.3, 4.9),
-		"new": ["espectro"], "old": ["wasp", "nave_agresiva", "acorazado", "ariete", "divisora", "reparadora"], "boss": false},
-	{"waves": 10, "paths": 4, "budget": 920.0, "growth": 1.12, "gap": 0.65, "health": Vector2(2.4, 5.3),
-		"new": ["saboteadora"], "old": ["wasp", "nave_agresiva", "acorazado", "ariete", "divisora", "reparadora", "espectro"], "boss": false},
-	{"waves": 10, "paths": 8, "budget": 1050.0, "growth": 1.12, "gap": 0.6, "health": Vector2(2.6, 5.5),
+		"new": [DART, "wasp"], "old": [], "mothership_from": 0},
+	{"waves": 10, "paths": 2, "budget": 270.0, "growth": 1.13, "gap": 0.95, "health": Vector2(1.2, 2.5),
+		"new": ["nave_normal", "streak"], "old": [DART, "wasp"], "mothership_from": 0},
+	{"waves": 10, "paths": 2, "budget": 230.0, "growth": 1.125, "gap": 0.9, "health": Vector2(0.6, 1.2),
+		"new": ["nave_agresiva"], "old": [DART, "wasp", "streak", "nave_normal"], "mothership_from": 0},
+	{"waves": 10, "paths": 2, "budget": 270.0, "growth": 1.125, "gap": 0.85, "health": Vector2(0.45, 1.0),
+		"new": ["acorazado", "cruiser"], "old": [DART, "wasp", "streak", "nave_normal", "nave_agresiva"], "mothership_from": 0},
+	{"waves": 10, "paths": 2, "budget": 300.0, "growth": 1.12, "gap": 0.8, "health": Vector2(0.4, 0.95),
+		"new": ["ariete", "divisora"], "old": ["wasp", "streak", "nave_normal", "nave_agresiva", "cruiser", "acorazado"],
+		"mothership_from": 0},
+	{"waves": 10, "paths": 3, "budget": 410.0, "growth": 1.12, "gap": 0.75, "health": Vector2(0.8, 1.7),
+		"new": ["reparadora"], "old": ["wasp", "streak", "nave_normal", "nave_agresiva", "cruiser", "acorazado", "ariete", "divisora"],
+		"mothership_from": 0},
+	{"waves": 10, "paths": 4, "budget": 370.0, "growth": 1.12, "gap": 0.7, "health": Vector2(0.9, 1.9),
+		"new": ["espectro"], "old": ["wasp", "streak", "nave_agresiva", "cruiser", "acorazado", "ariete", "divisora", "reparadora"],
+		"mothership_from": 0},
+	{"waves": 10, "paths": 4, "budget": 460.0, "growth": 1.12, "gap": 0.65, "health": Vector2(0.7, 1.6),
+		"new": ["saboteadora", "vanguard"],
+		"old": ["wasp", "streak", "nave_agresiva", "cruiser", "acorazado", "ariete", "divisora", "reparadora", "espectro"],
+		"mothership_from": 9},
+	{"waves": 10, "paths": 8, "budget": 550.0, "growth": 1.12, "gap": 0.6, "health": Vector2(1.25, 2.7),
 		"new": ["espectro", "saboteadora", "divisora", "reparadora"],
-		"old": [DART, "wasp", "nave_normal", "nave_agresiva", "acorazado", "ariete"], "boss": true},
+		"old": [DART, "wasp", "streak", "nave_normal", "nave_agresiva", "cruiser", "vanguard", "ariete", "acorazado"],
+		"mothership_from": 8},
 ]
-
-## Nivel de emergencia (nivel de prueba del tutorial): sus oleadas no salen del presupuesto, se escriben grupo a
-## grupo para controlar el dinero. Por oleada: multiplicador de vida y grupos [nave, cuántas, separación].
-## La 1 da 200 € (lo justo para mejorar un Cañón doble), la 2 da 400 € (las otras dos mejoras) y la 3
-## aprieta, pero se pasa con dos Cañones dobles y uno mejorado.
-const EMERGENCY: Array[Dictionary] = [
-	{"health": 0.7, "groups": [["dart_rojo", 5, 0.6], ["wasp", 8, 0.7], ["dart_verde", 5, 0.6], ["wasp", 7, 0.7]]},
-	{"health": 0.8, "groups": [["dart_rojo", 10, 0.5], ["wasp", 5, 0.6], ["nave_normal", 5, 0.9], ["dart_morado", 10, 0.5],
-			["wasp", 5, 0.6], ["nave_normal", 5, 0.9], ["dart_hielo", 10, 0.5]]},
-	{"health": 0.8, "groups": [["dart_rojo", 10, 0.4], ["wasp", 10, 0.5], ["nave_normal", 5, 0.7], ["dart_verde", 10, 0.4],
-			["wasp", 10, 0.5], ["nave_normal", 5, 0.7]]},
-]
-## Segundos entre la última nave de un grupo del nivel de emergencia y la primera del siguiente.
-const EMERGENCY_PAUSE: float = 1.5
-const EMERGENCY_NAME: String = "emergency"
-const EMERGENCY_MAP: String = "res://scenes/maps/levels/Emergency.tscn"
-const EMERGENCY_MONEY: int = 300
-const EMERGENCY_TURRET: String = "res://resources/turret_data/turret.tres"
 
 var _enemies: Dictionary[String, EnemyData] = {}
 
 
 func _initialize() -> void:
-	if not EMERGENCY_NAME in OS.get_cmdline_user_args():
-		for i: int in LEVELS.size():
-			var level_number: int = i + 1
-			var waves: Array[WaveData] = _make_level(level_number, LEVELS[i])
-			_save_level(level_number, waves)
-	_make_emergency()
+	var level_number: int = _requested_level()
+	if level_number == 0:
+		push_error("Uso: godot --headless --path . -s scripts/tools/make_waves.gd -- --level N (N de 1 a %d)" % LEVELS.size())
+		quit(1)
+		return
+	_save_level(level_number, _make_level(level_number, LEVELS[level_number - 1]))
 	quit()
 
 
-# Escribe wave_data/emergency_K.tres y los enlaza en level_data/emergency.tres (que crea si no existe,
-# con su mapa, su dinero y el Cañón doble como única torreta).
-func _make_emergency() -> void:
-	var waves: Array[WaveData] = []
-	for k: int in EMERGENCY.size():
-		var path: String = WAVE_DIR + "%s_%d.tres" % [EMERGENCY_NAME, k + 1]
-		var wave: WaveData = load(path) if ResourceLoader.exists(path) else WaveData.new()
-		var groups: Array[SpawnGroup] = []
-		var reward: int = 0
-		for row: Array in EMERGENCY[k]["groups"]:
-			var group: SpawnGroup = SpawnGroup.new()
-			group.enemy_data = _enemy(row[0])
-			group.count = row[1]
-			group.spacing = row[2]
-			group.pause_after = EMERGENCY_PAUSE
-			group.path_index = 0
-			groups.append(group)
-			reward += group.enemy_data.reward * group.count
-		wave.groups = groups
-		wave.health_multiplier = EMERGENCY[k]["health"]
-		_save(wave, path)
-		waves.append(load(path) as WaveData)
-		print("Nivel de emergencia, oleada %d: %d naves, %d €, vida x%.2f" % [k + 1, wave.get_entries().size(), reward,
-				wave.health_multiplier])
-	var level_path: String = LEVEL_DIR + EMERGENCY_NAME + ".tres"
-	var level: LevelData = load(level_path) if ResourceLoader.exists(level_path) else LevelData.new()
-	if level.map == null:
-		level.map = load(EMERGENCY_MAP)
-		level.starting_money = EMERGENCY_MONEY
-		var turrets: Array[TurretData] = [load(EMERGENCY_TURRET) as TurretData]
-		level.turrets = turrets
-	level.waves = waves
-	_save(level, level_path)
+# Nivel pedido con "--level N" (o "--level=N"), o 0 si falta o no es válido.
+func _requested_level() -> int:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var text: String = ""
+	for i: int in args.size():
+		if args[i] == "--level" and i + 1 < args.size():
+			text = args[i + 1]
+		elif args[i].begins_with("--level="):
+			text = args[i].trim_prefix("--level=")
+	if not text.is_valid_int():
+		return 0
+	var number: int = text.to_int()
+	return number if number >= 1 and number <= LEVELS.size() else 0
 
 
 func _make_level(level_number: int, table: Dictionary) -> Array[WaveData]:
@@ -147,8 +120,8 @@ func _make_level(level_number: int, table: Dictionary) -> Array[WaveData]:
 		var wave: WaveData = load(path) if ResourceLoader.exists(path) else WaveData.new()
 		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 		rng.seed = level_number * 1000 + k
-		var is_last: bool = k == count - 1
-		wave.groups = _make_groups(table, k, min_ships, is_last and table["boss"], rng)
+		var from: int = table["mothership_from"]
+		wave.groups = _make_groups(table, k, min_ships, from > 0 and k + 1 >= from, rng)
 		var entries: Array[SpawnEntry] = wave.get_entries()
 		min_ships = entries.size() + 1
 		# Redondeado a centésimas, para que el .tres no guarde 1.1500000000000001.
@@ -168,7 +141,8 @@ func _health(table: Dictionary, k: int) -> float:
 
 
 # Saca naves hasta gastar el presupuesto y llegar a `min_ships` (una más que la oleada anterior).
-func _make_groups(table: Dictionary, k: int, min_ships: int, with_boss: bool, rng: RandomNumberGenerator) -> Array[SpawnGroup]:
+# Con `with_mothership`, una Mothership (que cuenta en el presupuesto) sale entre los grupos.
+func _make_groups(table: Dictionary, k: int, min_ships: int, with_mothership: bool, rng: RandomNumberGenerator) -> Array[SpawnGroup]:
 	var budget: float = table["budget"] * pow(table["growth"], k)
 	var paths: int = table["paths"]
 	var gap: float = maxf(table["gap"] * pow(GAP_SHRINK, k), MIN_GAP)
@@ -177,8 +151,8 @@ func _make_groups(table: Dictionary, k: int, min_ships: int, with_boss: bool, rn
 	var new_ships: Array = table["new"]
 	var all_ships: Array = new_ships + _unlocked_old(table["old"], k)
 	var groups: Array[Array] = []
-	var spent: float = 0.0
-	var count: int = 0
+	var spent: float = _cost(_enemy(MOTHERSHIP)) if with_mothership else 0.0
+	var count: int = 1 if with_mothership else 0
 	var last_key: String = ""
 	while spent < budget or count < min_ships:
 		# Los grupos pares son de naves nuevas, para que sean las protagonistas del nivel.
@@ -190,40 +164,39 @@ func _make_groups(table: Dictionary, k: int, min_ships: int, with_boss: bool, rn
 		size = clampi(maxi(ceili((budget - spent) / cost), min_ships - count), 1, size)
 		var group: Array[EnemyData] = []
 		for n: int in size:
-			group.append(_enemy(key, rng))
+			group.append(_enemy(key))
 			spent += cost
 			count += 1
 		groups.append(group)
+	if with_mothership:
+		var mothership: Array[EnemyData] = [_enemy(MOTHERSHIP)]
+		groups.insert(ceili(groups.size() * MOTHERSHIP_SPOT), mothership)
 	var result: Array[SpawnGroup] = []
 	var path_bag: Array[int] = []
 	var last_path: int = -1
 	# La primera nave sale en 0: la espera inicial la pone el Spawner (WAVE_START_DELAY).
 	var start: float = 0.0
-	# Segundo de la última nave del grupo anterior y de la última de todas (con solapes no coinciden).
+	# Segundo de la última nave del grupo anterior.
 	var end: float = 0.0
-	var last_time: float = 0.0
 	var wait: float = lerpf(1.0, MIN_OVERLAP_WAIT, float(k) / (table["waves"] - 1)) if paths > 1 else 1.0
 	for group: Array in groups:
 		var path: int = _next_path(path_bag, paths, last_path, rng)
 		last_path = path
 		var time: float = start
 		var n: int = 0
-		# Un SpawnGroup por tramo de naves iguales: los Darts de un grupo pueden ser de varios colores.
+		# Un SpawnGroup por tramo de naves iguales.
 		while n < group.size():
 			var run: int = 1
 			while n + run < group.size() and group[n + run] == group[n]:
 				run += 1
-			var spacing: float = gap * _spacing(group[n])
+			# La separación entre naves sale de la tabla por velocidad (spawn_spacing.tres).
+			var spacing: float = WaveData.SPAWN_SPACING.get_spacing(group[n].speed)
 			if n > 0:
 				time += spacing
 			end = _add_group(result, group[n], run, spacing, path, time, end)
 			time = end
 			n += run
-		last_time = maxf(last_time, end)
 		start += (time - start) * wait + gap * GROUP_PAUSE
-	if with_boss:
-		# La Nodriza sale la última, cuando ya han salido todas las demás.
-		_add_group(result, _enemy(BOSS), 1, 0.5, _next_path(path_bag, paths, last_path, rng), last_time + gap * GROUP_PAUSE, end)
 	return result
 
 
@@ -233,14 +206,13 @@ func _add_group(result: Array[SpawnGroup], data: EnemyData, count: int, spacing:
 	var group: SpawnGroup = SpawnGroup.new()
 	group.enemy_data = data
 	group.count = count
-	group.spacing = _round(spacing)
 	group.path_index = path
 	var start: float = 0.0
 	if not result.is_empty():
 		result[-1].pause_after = _round(time - end)
 		start = end + result[-1].pause_after
 	result.append(group)
-	return start + group.spacing * (count - 1)
+	return start + spacing * (count - 1)
 
 
 # Redondeado a centésimas: roundf(x * 100) / 100 da 2.9 y no 2.9000000000000004 como snappedf.
@@ -287,14 +259,7 @@ func _cost(data: EnemyData) -> float:
 	return cost
 
 
-# Las naves caras (lentas y duras) salen más separadas que los Darts.
-func _spacing(data: EnemyData) -> float:
-	return clampf(_cost(data) / 35.0, 0.6, 2.0)
-
-
-func _enemy(key: String, rng: RandomNumberGenerator = null) -> EnemyData:
-	if key == DART:
-		key = DART_COLORS[rng.randi() % DART_COLORS.size()] if rng != null else DART_COLORS[0]
+func _enemy(key: String) -> EnemyData:
 	if not _enemies.has(key):
 		_enemies[key] = load(ENEMY_DIR + key + ".tres")
 	return _enemies[key]

@@ -5,7 +5,7 @@ class_name OverlayScreen
 # cambian el título y añaden sus OverlayOptionButton a Options; la base conecta todos.
 # Quién la muestra lo decide LevelUI.set_state(): esta escena no toca su visibilidad.
 
-enum Option { RESUME, RESTART, QUIT, NEXT_LEVEL, SETTINGS }
+enum Option { RESUME, RESTART, QUIT, SETTINGS }
 
 signal option_chosen(option: Option)
 
@@ -32,7 +32,11 @@ func _ready() -> void:
 		if button:
 			button.accent_color = accent_color
 			button.accent_light_color = accent_light_color
-			button.pressed.connect(option_chosen.emit.bind(button.option))
+			button.pressed.connect(_on_option_pressed.bind(button.option))
+
+# Pulsar una opción la elige. Una pantalla heredada puede quedarse el clic (p. ej. para pasar de página).
+func _on_option_pressed(option: Option) -> void:
+	option_chosen.emit(option)
 
 # Cambia el texto (clave de traducción) del botón de una opción (p. ej. "Salir" pasa a "Saltar" en el
 # nivel de emergencia).
@@ -41,11 +45,4 @@ func set_option_text(option: Option, text_key: String) -> void:
 		var button: OverlayOptionButton = child as OverlayOptionButton
 		if button and button.option == option:
 			button.text = text_key
-
-# Muestra u oculta el botón de una opción (p. ej. "Siguiente nivel" en el último nivel).
-func set_option_visible(option: Option, option_visible: bool) -> void:
-	for child: Node in options.get_children():
-		var button: OverlayOptionButton = child as OverlayOptionButton
-		if button and button.option == option:
-			button.visible = option_visible
 

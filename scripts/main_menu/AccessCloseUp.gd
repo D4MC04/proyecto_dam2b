@@ -1,0 +1,282 @@
+class_name AccessCloseUp
+extends Control
+
+# Panel de acceso de cerca: el de junto a la puerta de la oficina (vista izquierda), aumentado.
+# MainMenu se acerca al panel (AccessPanel) y, al final del zoom, aparece este encima, en el mismo
+# sitio: el marco es el trozo de left_static.png a BODY_SCALE. Las 12 teclas se pulsan con el ratón (y
+# los números, Retroceso e Intro con el teclado); los dígitos salen en la pantallita (como mucho
+# CODE_LENGTH), con un pitido por tecla. Al aceptar, un código de CODES da "ACCESO CONCEDIDO" en verde
+# y emite code_accepted (MainMenu hace su efecto y, con show_result, dice cuál ha sido, que sale
+# después en la pantallita); otro, "DENEGADO" en rojo parpadeando, y se borra.
+# Escape (lo lleva MainMenu) o un clic fuera del panel emiten back_pressed. La pantallita del panel de
+# la oficina (AccessPanel) pinta lo mismo (draw_screen) a escala 1 / BODY_SCALE, así que lo tecleado y
+# los mensajes siguen ahí al alejarse y el zoom encaja sin saltos.
+
+signal back_pressed
+## Se ha aceptado un código de CODES (cada vez, aunque ya se hubiera usado).
+signal code_accepted(code: String)
+
+const ROOM: Texture2D = preload("res://assets/sprites/office/left_static.png")
+const VIEW_SIZE: Vector2i = Vector2i(960, 540)
+## Aumento del panel de la oficina: el zoom de MainMenu acaba con él a este tamaño.
+const BODY_SCALE: int = 4
+# Códigos secretos, sin pistas en el juego: luces de colores y la puerta, dinero extra y logro Hacker.
+const CODE_LIGHTS: String = "1337"
+const CODE_MONEY: String = "0451"
+const CODE_HACKER: String = "7355"
+const CODES: Array[String] = [CODE_LIGHTS, CODE_MONEY, CODE_HACKER]
+const CODE_LENGTH: int = 4
+# Teclas en el orden de OfficeLayout.LEFT.access.keys (filas de 3): "<" borra y "OK" acepta.
+const KEYS: Array[String] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "OK"]
+const KEY_CLEAR: int = 9
+const KEY_ACCEPT: int = 11
+## Segundos que se ve "ACCESO CONCEDIDO" o "DENEGADO", y después lo que ha hecho el código.
+const MESSAGE_TIME: float = 1.4
+const RESULT_TIME: float = 2.6
+const BLINK_PERIOD: float = 0.25
+const PRESS_TIME: float = 0.12
+const DIGIT_SIZE: int = 48
+const MESSAGE_SIZE: int = 32
+# Si un mensaje no cabe a MESSAGE_SIZE, se escribe más pequeño.
+const SMALL_MESSAGE_SIZE: int = 16
+const KEY_TEXT_SIZE: int = 32
+# Borde hundido de la pantallita (en píxeles del panel de la oficina) y verdes de la pantalla.
+const SCREEN_RIM: int = 3
+const SCREEN_BACK: Color = Color("#0a2216")
+const SCREEN_LINE: Color = Color("#071a10")
+# Pitidos: frecuencia (Hz) y duración (s).
+const BEEP_KEY: Vector2 = Vector2(880.0, 0.06)
+const BEEP_GRANTED: Vector2 = Vector2(1320.0, 0.3)
+const BEEP_DENIED: Vector2 = Vector2(180.0, 0.4)
+const BEEP_RATE: int = 22050
+const BEEP_VOLUME: float = 40.0
+
+var _panel: Rect2i
+# Marco (el panel entero) y pantallita por dentro del borde, en coordenadas del nodo.
+var _body: Rect2i
+var _screen: Rect2i
+var _keys: Array[Rect2i] = []
+var _frame: AtlasTexture = AtlasTexture.new()
+var _entered: String = ""
+# Mensaje que se ve ("" ninguno), si es el de denegado y cuánto le queda.
+var _message: String = ""
+var _denied: bool = false
+var _message_left: float = 0.0
+# Lo que ha hecho el código aceptado, que sale al acabar "ACCESO CONCEDIDO" ("" nada).
+var _result: String = ""
+var _hovered_key: int = -1
+var _pressed_key: int = -1
+var _pressed_left: float = 0.0
+var _time: float = 0.0
+var _beep_player: AudioStreamPlayer = AudioStreamPlayer.new()
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var access: Dictionary = OfficeLayout.LEFT.access
+	_panel = _rect(access.rect)
+	_frame.atlas = ROOM
+	_frame.region = Rect2(_panel)
+	var body_size: Vector2i = _panel.size * BODY_SCALE
+	@warning_ignore("integer_division")
+	_body = Rect2i((VIEW_SIZE - body_size) / 2, body_size)
+	_screen = _to_body(_rect(access.screen).grow(-SCREEN_RIM))
+	for key: Array in access.keys:
+		_keys.append(_to_body(_rect(key)))
+	_beep_player.bus = &"SFX"
+	add_child(_beep_player)
+
+## Rectángulo del panel en la vista: el zoom de MainMenu acaba con el de la oficina justo aquí.
+func get_body_rect() -> Rect2:
+	return Rect2(_body)
+
+# Al irse ninguna tecla queda marcada; lo tecleado y los mensajes siguen (se ven de lejos).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		_hovered_key = -1
+
+# Los mensajes corren también de lejos, con el panel cerrado.
+func _process(delta: float) -> void:
+	_time += delta
+	_pressed_left -= delta
+	if _message != "":
+		_message_left -= delta
+		if _message_left <= 0.0 and _result != "":
+			_message = _result
+			_result = ""
+			_message_left = RESULT_TIME
+		elif _message_left <= 0.0:
+			_message = ""
+			_entered = ""
+	if is_visible_in_tree():
+		queue_redraw()
+
+# Teclado: números (también los del teclado numérico), Retroceso borra e Intro acepta. Solo con el
+# panel ya del todo encima (no a mitad del zoom).
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if not is_visible_in_tree() or modulate.a < 1.0 or not key.pressed or key.echo:
+		return
+	var index: int = -1
+	var digit: String = char(key.unicode) if key.unicode > 0 else ""
+	if digit.is_valid_int():
+		index = KEYS.find(digit)
+	elif key.keycode == KEY_BACKSPACE:
+		index = KEY_CLEAR
+	elif key.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		index = KEY_ACCEPT
+	if index >= 0:
+		get_viewport().set_input_as_handled()
+		_press(index)
+
+func _gui_input(event: InputEvent) -> void:
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion:
+		_hovered_key = _key_at(motion.position)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _hovered_key >= 0 else Control.CURSOR_ARROW
+		return
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		var index: int = _key_at(click.position)
+		if index >= 0:
+			_press(index)
+		elif not _body.has_point(Vector2i(click.position)):
+			back_pressed.emit()
+
+# Tecla pulsada: se hunde un momento y pita. Mientras sale un mensaje no hace nada.
+func _press(index: int) -> void:
+	if _message != "":
+		return
+	_pressed_key = index
+	_pressed_left = PRESS_TIME
+	if index == KEY_CLEAR:
+		_entered = _entered.left(-1)
+	elif index == KEY_ACCEPT:
+		_check()
+		return
+	elif _entered.length() < CODE_LENGTH:
+		_entered += KEYS[index]
+	_beep(BEEP_KEY)
+
+func _check() -> void:
+	_denied = _entered not in CODES
+	_message = "ACCESS_DENIED" if _denied else "ACCESS_GRANTED"
+	_message_left = MESSAGE_TIME
+	_beep(BEEP_DENIED if _denied else BEEP_GRANTED)
+	if not _denied:
+		code_accepted.emit(_entered)
+
+## Texto (clave de traducción) de lo que ha hecho el código recién aceptado: sale en la pantallita al
+## acabar "ACCESO CONCEDIDO". Lo llama MainMenu desde code_accepted.
+func show_result(key: String) -> void:
+	_result = key
+
+func _key_at(point: Vector2) -> int:
+	for i: int in _keys.size():
+		if _keys[i].has_point(Vector2i(point)):
+			return i
+	return -1
+
+# Pitido de onda cuadrada de 8 bits, con un fundido al final para que no chasquee.
+func _beep(tone: Vector2) -> void:
+	var count: int = roundi(BEEP_RATE * tone.y)
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(count)
+	for i: int in count:
+		var level: float = BEEP_VOLUME * (1.0 - float(i) / count)
+		data[i] = roundi(level if fmod(i * tone.x / BEEP_RATE, 1.0) < 0.5 else -level) & 0xFF
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_8_BITS
+	wav.mix_rate = BEEP_RATE
+	wav.data = data
+	_beep_player.stream = wav
+	_beep_player.play()
+
+func _draw() -> void:
+	draw_texture_rect(_frame, Rect2(_body), false)
+	# Pilotos de abajo, encendidos (en la oficina los pinta OfficeLights encima del PNG).
+	for led: Dictionary in OfficeLayout.LEFT.leds:
+		var r: Rect2i = Rect2i(led.x, led.y, led.w, led.h)
+		if _panel.encloses(r):
+			OfficePaint.rect(self, _to_body(r), OfficeLights._palette(led.c))
+	draw_screen(self, Vector2(_screen.position), 1.0)
+	for i: int in _keys.size():
+		_draw_key(i)
+
+## Pantallita: fondo verde con líneas (roja al parpadear "DENEGADO") y lo tecleado o el mensaje. Se
+## pinta en `item` con la esquina de arriba en `origin` y a escala `scale` (1 de cerca; AccessPanel la
+## pinta de lejos a 1 / BODY_SCALE).
+func draw_screen(item: CanvasItem, origin: Vector2, scale: float) -> void:
+	item.draw_set_transform(origin, 0.0, Vector2.ONE * scale)
+	var screen: Rect2i = Rect2i(Vector2i.ZERO, _screen.size)
+	var blink_on: bool = fmod(MESSAGE_TIME - _message_left, BLINK_PERIOD * 2.0) < BLINK_PERIOD
+	var red: bool = _message != "" and _denied and blink_on
+	OfficePaint.rect(item, screen, OfficePaint.RED_DARK if red else SCREEN_BACK)
+	for y: int in range(BODY_SCALE, screen.end.y, BODY_SCALE * 2):
+		OfficePaint.rect(item, Rect2i(0, y, screen.size.x, BODY_SCALE),
+				OfficePaint.RED_DARK.darkened(0.3) if red else SCREEN_LINE)
+	var center_x: int = screen.get_center().x
+	if _message != "":
+		var color: Color = OfficePaint.RED_LIGHT if _denied else OfficePaint.GREEN_LIGHT
+		if _denied and not blink_on:
+			color = OfficePaint.RED
+		# Partido en líneas centradas; grande si cabe y, si no, más pequeño.
+		var size: int = MESSAGE_SIZE
+		var lines: PackedStringArray = _wrap(tr(_message), size)
+		var line: int = int(OfficePaint.FONT.get_height(size))
+		if line * lines.size() > screen.size.y:
+			size = SMALL_MESSAGE_SIZE
+			lines = _wrap(tr(_message), size)
+			line = int(OfficePaint.FONT.get_height(size))
+		@warning_ignore("integer_division")
+		var top: int = screen.get_center().y - line * lines.size() / 2
+		for i: int in lines.size():
+			OfficePaint.text_centered(item, center_x, top + i * line, lines[i], color, size)
+	else:
+		# Lo tecleado y, detrás, guiones por las cifras que faltan; el cursor parpadea.
+		var shown: String = _entered
+		if _entered.length() < CODE_LENGTH:
+			shown += "_" if fmod(_time, 1.0) < 0.5 else " "
+		shown = shown.rpad(CODE_LENGTH, "-")
+		@warning_ignore("integer_division")
+		var y: int = screen.get_center().y - int(OfficePaint.FONT.get_height(DIGIT_SIZE)) / 2
+		OfficePaint.text_centered(item, center_x, y, shown, OfficePaint.GREEN_LIGHT, DIGIT_SIZE)
+	item.draw_set_transform(Vector2.ZERO)
+
+# Parte `value` en líneas que caben en el ancho de la pantallita, por palabras.
+func _wrap(value: String, size: int) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	for word: String in value.split(" "):
+		var candidate: String = word if lines.is_empty() else lines[lines.size() - 1] + " " + word
+		if not lines.is_empty() and OfficePaint.text_width(candidate, size) <= _screen.size.x - BODY_SCALE * 2:
+			lines[lines.size() - 1] = candidate
+		else:
+			lines.append(word)
+	return lines
+
+# Tecla: su rótulo encima del PNG; pulsada se ve hundida (más oscura y el rótulo un poco más abajo).
+func _draw_key(index: int) -> void:
+	var r: Rect2i = _keys[index]
+	var face: Rect2i = r.grow(-BODY_SCALE)
+	var pressed: bool = index == _pressed_key and _pressed_left > 0.0
+	if pressed:
+		OfficePaint.rect(self, face, Color(OfficePaint.OUTLINE, 0.45))
+	var color: Color = OfficePaint.METAL_SHINE
+	if index == KEY_CLEAR:
+		color = OfficePaint.AMBER
+	elif index == KEY_ACCEPT:
+		color = OfficePaint.GREEN_LIGHT
+	var label_height: int = int(OfficePaint.FONT.get_height(KEY_TEXT_SIZE))
+	@warning_ignore("integer_division")
+	var y: int = face.get_center().y - label_height / 2 + (BODY_SCALE if pressed else 0)
+	OfficePaint.text_centered(self, face.get_center().x, y, KEYS[index], color, KEY_TEXT_SIZE)
+	if index == _hovered_key:
+		OfficePaint.brackets(self, r, OfficePaint.CYAN_LIGHT, 6, 2)
+
+# Rectángulo de la vista de la oficina, aumentado al sitio que le toca en el panel de cerca.
+func _to_body(r: Rect2i) -> Rect2i:
+	return Rect2i(_body.position + (r.position - _panel.position) * BODY_SCALE, r.size * BODY_SCALE)
+
+static func _rect(values: Array) -> Rect2i:
+	return Rect2i(values[0], values[1], values[2], values[3])

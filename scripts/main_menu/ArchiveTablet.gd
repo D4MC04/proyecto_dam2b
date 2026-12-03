@@ -9,7 +9,7 @@ extends OfficeObject
 # baja una línea de escaneo.
 
 const TABLET: Texture2D = preload("res://assets/sprites/office/tablet.png")
-# Naves que enseña la pantalla, en su animación hacia arriba.
+# Naves que enseña la pantalla, en su animación hacia arriba (con el motor en marcha, en bucle).
 const SHIPS: Array[SpriteFrames] = [
 	preload("res://resources/sprite_frames/nave_normal.tres"),
 	preload("res://resources/sprite_frames/wasp.tres"),
@@ -35,7 +35,9 @@ const CELL_GAP: int = 3
 ## MainMenu lo pone mientras la Navedex está abierta: la tablet se queda sacada aunque el ratón no esté encima.
 var held: bool = false
 
-var _holograms: Array[Texture2D] = []
+# Por nave, los frames de su animación `up` ya pasados a holograma, y su velocidad (frames por segundo).
+var _holograms: Array[Array] = []
+var _hologram_speeds: Array[float] = []
 var _lift: float = 0.0
 var _tablet: Dictionary
 var _screen: Dictionary
@@ -47,7 +49,12 @@ func _ready() -> void:
 	_screen = _tablet.screen
 	_source = OfficePaint.quad_source_size(_screen)
 	for frames: SpriteFrames in SHIPS:
-		_holograms.append(make_hologram(frames.get_frame_texture(&"up", 0)))
+		var animation: StringName = IdlePreview.idle_animation(frames)
+		var textures: Array[Texture2D] = []
+		for i: int in frames.get_frame_count(animation):
+			textures.append(make_hologram(frames.get_frame_texture(animation, i)))
+		_holograms.append(textures)
+		_hologram_speeds.append(frames.get_animation_speed(animation))
 
 func _process(delta: float) -> void:
 	_lift = lerpf(_lift, 1.0 if hovered or held else 0.0, minf(1.0, delta * LIFT_SPEED))
@@ -134,7 +141,9 @@ func _draw_screen(origin: Vector2i) -> void:
 # deformarla). Con el ratón encima gira: se estrecha lo mismo por los dos lados y, de espaldas, se
 # voltea en su sitio, así que no se mueve de lado.
 func _draw_ship(origin: Vector2i, row: int) -> void:
-	var ship: Texture2D = _holograms[int(time / SHIP_TIME) % _holograms.size()]
+	var index: int = int(time / SHIP_TIME) % _holograms.size()
+	var textures: Array = _holograms[index]
+	var ship: Texture2D = textures[int(time * _hologram_speeds[index]) % textures.size()]
 	var ship_size: Vector2i = Vector2i(ship.get_size())
 	var span: Vector2 = OfficePaint.quad_span(_screen, row)
 	var left: int = origin.x + roundi((span.x + span.y - ship_size.x) / 2.0)

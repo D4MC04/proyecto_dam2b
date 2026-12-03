@@ -25,7 +25,7 @@ const HINT_END_MARGIN: float = 1.0
 @onready var idle_view: Control = %IdleView
 @onready var detail_view: Control = %DetailView
 @onready var icon_pad: Control = %IconPad
-@onready var icon_rect: TextureRect = %IconRect
+@onready var icon_rect: IdlePreview = %IconRect
 @onready var name_label: Label = %NameLabel
 @onready var type_tag: PanelContainer = %TypeTag
 @onready var type_label: Label = %TypeLabel
@@ -44,7 +44,8 @@ var _accent: Color = Color.WHITE
 var _flash_id: int = 0
 # Filas de bajas, daño y amplificación de la torreta seleccionada; se rehacen en cada selección.
 var _turret_rows: Array[Node] = []
-# Torreta colocada que enseña la ficha; si cambia su amplificación, se rehacen sus filas.
+# Torreta colocada que enseña la ficha; sus bajas y daño se actualizan en vivo y, si cambia su
+# amplificación, se rehacen sus filas.
 var _shown_turret: Turret
 
 func _ready() -> void:
@@ -65,9 +66,11 @@ func _ready() -> void:
 func show_sellable(turret: Turret) -> void:
 	if is_instance_valid(_shown_turret) and _shown_turret.amplification_changed.is_connected(_on_amplification_changed):
 		_shown_turret.amplification_changed.disconnect(_on_amplification_changed)
+		_shown_turret.combat_stats_changed.disconnect(_on_combat_stats_changed)
 	_shown_turret = turret
 	if turret != null:
 		turret.amplification_changed.connect(_on_amplification_changed)
+		turret.combat_stats_changed.connect(_on_combat_stats_changed)
 	for row: Node in _turret_rows:
 		if is_instance_valid(row):
 			# Fuera ya, para que las filas nuevas cuenten bien su posición (fondos alternos).
@@ -77,8 +80,8 @@ func show_sellable(turret: Turret) -> void:
 	_turret_rows.clear()
 	if turret != null:
 		var entries: Array[StatEntry] = [
-			StatEntry.new("kills", "STAT_KILLS", UiFormat.abbreviate(turret.kills)),
-			StatEntry.new("damage", "STAT_DEALT", UiFormat.abbreviate(roundi(turret.damage_dealt))),
+			StatEntry.new("kills", "STAT_KILLS", _kills_text(turret)),
+			StatEntry.new("damage", "STAT_DEALT", _damage_text(turret)),
 		]
 		# Lo que gana dentro del aura de un Amplificador.
 		if turret.amp_level > 0:
@@ -92,11 +95,23 @@ func show_sellable(turret: Turret) -> void:
 func _on_amplification_changed() -> void:
 	show_sellable(_shown_turret)
 
+# Solo cambia los valores de BAJAS y HECHO (las dos primeras filas), sin rehacerlas ni parpadear.
+func _on_combat_stats_changed() -> void:
+	StatRow.set_value(_turret_rows[0], _kills_text(_shown_turret))
+	StatRow.set_value(_turret_rows[1], _damage_text(_shown_turret))
+
+func _kills_text(turret: Turret) -> String:
+	return UiFormat.abbreviate(turret.kills)
+
+func _damage_text(turret: Turret) -> String:
+	return UiFormat.abbreviate(roundi(turret.damage_dealt))
+
 ## Enseña `data` en la ficha; con null vuelve al estado de reposo.
 func show_inspected(data: Resource) -> void:
 	var info: InspectableData = data as InspectableData
 	if info != null:
-		_show_detail(info.get_inspect_icon(), info.get_inspect_name(), info.get_inspect_tag(),
+		icon_rect.show_frames(info.get_inspect_frames(), info.get_inspect_icon())
+		_show_detail(info.get_inspect_name(), info.get_inspect_tag(),
 				info.get_inspect_accent(), info.get_stats(), info.get_inspect_description())
 	else:
 		_show_idle()
@@ -106,12 +121,11 @@ func _show_idle() -> void:
 	detail_view.hide()
 	idle_view.show()
 
-func _show_detail(icon: Texture2D, title: String, tag: String, accent: Color,
+func _show_detail(title: String, tag: String, accent: Color,
 		stats: Array[StatEntry], description: String) -> void:
 	idle_view.hide()
 	detail_view.show()
 	_accent = accent
-	icon_rect.texture = icon
 	icon_pad.queue_redraw()
 	name_label.text = _wrap_name(title.to_upper())
 	type_label.text = tag

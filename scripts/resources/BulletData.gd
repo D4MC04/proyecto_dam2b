@@ -26,6 +26,8 @@ class_name BulletData
 @export var slow_duration: float = 0.0
 # Opcional: bocanadas de humo (sin loop) que la bala va dejando en su camino.
 @export var smoke_frames: SpriteFrames
+# Opcional, con splash_radius: explosión circular generada al tamaño exacto del área (en vez de impact_frames).
+@export var explosion: ExplosionStyle
 
 ## Filas de la ficha propias de la bala.
 func get_stats() -> Array[StatEntry]:

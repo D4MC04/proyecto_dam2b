@@ -4,7 +4,7 @@ class_name EnemyCell
 ## Petición de enseñar este enemigo o torreta en la ficha (clic izquierdo o derecho); no guarda qué está inspeccionado.
 signal inspect_requested(data: InspectableData)
 
-@onready var icon_rect: TextureRect = %IconRect
+@onready var icon_rect: IdlePreview = %IconRect
 @onready var count_label: Label = %CountLabel
 
 var data: InspectableData
@@ -21,7 +21,7 @@ func _ready() -> void:
 func setup(enemy_data: InspectableData, count: int) -> void:
 	data = enemy_data
 	count_label.text = "×%s" % UiFormat.abbreviate(count)
-	icon_rect.texture = data.get_inspect_icon()
+	icon_rect.show_frames(data.get_inspect_frames(), data.get_inspect_icon())
 
 func _gui_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton

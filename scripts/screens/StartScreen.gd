@@ -7,6 +7,7 @@ extends Control
 enum Phase { TITLE, SLOTS, CONFIRM, ENTERING }
 
 const MAIN_MENU: PackedScene = preload("res://scenes/MainMenu.tscn")
+const GAME: PackedScene = preload("res://scenes/Game.tscn")
 # Fila de arriba del bloque del título; al salir las ranuras sube TITLE_RISE px mientras se desvanece.
 const TITLE_Y: float = 168.0
 const TITLE_RISE: float = 16.0
@@ -33,6 +34,9 @@ const ENTER_FLASH_TIME: float = 0.07
 const COVER_TIME: float = 0.7
 const HOLD_TIME: float = 0.15
 const UNCOVER_TIME: float = 0.6
+# Partida nueva (aún sin nivel de emergencia): más pausa en negro y fundido en vez de destapado, para entrar al espacio de la llamada.
+const NEW_GAME_HOLD_TIME: float = 1.5
+const NEW_GAME_FADE_TIME: float = 1.2
 
 @onready var title_block: VBoxContainer = $TitleBlock
 @onready var press_key_label: Label = $PressKeyLabel
@@ -55,6 +59,11 @@ var _rows: Array[Control] = []
 var _pending_delete: int = 0
 
 func _ready() -> void:
+	# Solo para probar (en depuración): con argumentos de prueba (ver DevLaunch) se va directo a la
+	# oficina o a un nivel, sin ranura, así que no se guarda nada.
+	if DevLaunch.is_active():
+		_open_scene.call_deferred(DevLaunch.make_start_scene(MAIN_MENU, GAME))
+		return
 	_build_slots()
 	_fix_danger_pressed(%ConfirmDeleteButton)
 	$ConfirmLayer/Dim.gui_input.connect(_on_dim_gui_input)
@@ -287,13 +296,19 @@ func _enter_slot(card: SlotCard) -> void:
 	# Tapa y destapa desde el centro de la pantalla.
 	var center: Vector2 = get_viewport_rect().size / 2.0
 	await wipe.cover(center, COVER_TIME)
-	await get_tree().create_timer(HOLD_TIME).timeout
+	var is_new_game: bool = not GameState.tutorial_done
+	await get_tree().create_timer(NEW_GAME_HOLD_TIME if is_new_game else HOLD_TIME).timeout
 	_open_main_menu()
-	wipe.uncover(center, UNCOVER_TIME)
+	if is_new_game:
+		wipe.fade_out(NEW_GAME_FADE_TIME)
+	else:
+		wipe.uncover(center, UNCOVER_TIME)
 
 func _open_main_menu() -> void:
-	var menu: Node = MAIN_MENU.instantiate()
+	_open_scene(MAIN_MENU.instantiate())
+
+func _open_scene(scene: Node) -> void:
 	var tree: SceneTree = get_tree()
-	tree.root.add_child(menu)
-	tree.current_scene = menu
+	tree.root.add_child(scene)
+	tree.current_scene = scene
 	queue_free()

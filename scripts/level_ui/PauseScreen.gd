@@ -36,6 +36,7 @@ func _ready() -> void:
 	_set_folded(false)
 
 # El cursor es una etiqueta aparte que parpadea con la opacidad, así el panel nunca cambia de tamaño.
+# El hueco invisible a la izquierda del título tiene su mismo ancho: "PAUSA" queda centrada también con el cursor apagado.
 func _add_cursor() -> void:
 	var box: Node = title_label.get_parent()
 	var row: HBoxContainer = HBoxContainer.new()
@@ -43,6 +44,11 @@ func _add_cursor() -> void:
 	row.add_theme_constant_override("separation", 0)
 	box.add_child(row)
 	box.move_child(row, title_label.get_index())
+	var cursor_spacer: Label = title_label.duplicate() as Label
+	cursor_spacer.unique_name_in_owner = false
+	cursor_spacer.text = CURSOR
+	cursor_spacer.modulate.a = 0.0
+	row.add_child(cursor_spacer)
 	title_label.reparent(row, false)
 	_cursor_label = title_label.duplicate() as Label
 	_cursor_label.unique_name_in_owner = false
