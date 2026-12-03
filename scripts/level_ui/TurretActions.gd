@@ -27,8 +27,11 @@ const TURRET_GAP: float = 22.0
 # Margen del icono al borde de arriba y a los lados, en px.
 const BUTTON_TOP_MARGIN: float = 4.0
 const BUTTON_H_MARGIN: float = 4.0
-# Alto en px (desde arriba del botón) donde va el centro de la línea del precio, bajo el icono de 18 px.
-const PRICE_CENTER_Y: float = 31.0
+# Las mayúsculas del precio se centran entre el pie del icono y el borde de abajo, por su alto (7/16 del
+# tamaño en Monogram, como en PowerButton) y no por la caja del Label, que deja aire de más. El pie es la
+# primera fila bajo el color del icono (4 de margen + 16): su contorno oscuro no se ve sobre el fondo.
+const ICON_BOTTOM_Y: float = 20.0
+const CAP_HEIGHT_EM: float = 7.0 / 16.0
 const UPGRADE_ICON: Texture2D = preload("res://assets/ui/upgrade.png")
 const UPGRADE_OFF_ICON: Texture2D = preload("res://assets/ui/upgrade_off.png")
 const SELL_ICON: Texture2D = preload("res://assets/ui/sell_closed.png")
@@ -115,7 +118,9 @@ func _set_price(button: Button, text: String) -> void:
 	var label: Label = _price_label(button)
 	label.text = text
 	label.size = Vector2(button.custom_minimum_size.x, 0.0)
-	label.position = Vector2(0.0, roundf(PRICE_CENTER_Y - label.get_minimum_size().y / 2.0))
+	var font_size: int = label.get_theme_font_size(&"font_size")
+	var baseline: float = (ICON_BOTTOM_Y + button.custom_minimum_size.y - 1.0 + font_size * CAP_HEIGHT_EM) / 2.0
+	label.position = Vector2(0.0, roundf(baseline - label.get_theme_font(&"font").get_ascent(font_size)))
 
 func _price_label(button: Button) -> Label:
 	return button.get_node(^"PriceLabel")
