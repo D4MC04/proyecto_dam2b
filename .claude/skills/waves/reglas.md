@@ -13,7 +13,7 @@ Los mapas ya están hechos y no se tocan: se diseñan las oleadas sobre el mapa 
 ## Estructura de una oleada
 - Una oleada son **mini oleadas** (grupos `SpawnGroup`) con estructura, nunca naves al azar.
 - Tamaño de un grupo: 3, 5, 8, 10, 15, 20... (múltiplos de 5 por encima de 10). Nunca 1, 2, 4, 6...
-- Las naves frágiles y baratas van en grupos grandes. Los Darts van de 10 en 10, porque 5 apenas aparentan amenaza. Su papel es distraer a las torretas, y eso pesa más cuantos más caminos hay.
+- Las naves frágiles y baratas van en grupos grandes. Los Darts van de 10 en 10, porque 5 apenas aparentan amenaza. Su papel es distraer a las torretas, y eso pesa más cuantos más caminos hay. Por eso van detrás de algo que aguante: si abren la oleada sin nada delante, solo salen para morir (pasó en la 9 del nivel 1 con 20 Darts al principio). La excepción son las primeras oleadas, que presentan el Dart.
 - Dos grupos seguidos de la misma nave por el mismo camino no tienen sentido: son un grupo más grande. Por caminos distintos, sí.
 - **Motivos**: una secuencia de grupos que se repite, 2 o 3 veces, para dar estructura. Ejemplo: la 6 del nivel 1, (5 Frigate · 10 Dart) ×2. Una sola pasada vale si es larga, si es una oleada temprana o si tiene un objetivo puntual (la 3 del nivel 1).
 - Pausas (`pause_after`) siempre en múltiplos de 0,25 s, también las negativas.
