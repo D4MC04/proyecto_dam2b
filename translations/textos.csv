@@ -119,6 +119,8 @@ ENEMY_ARIETE_NAME,Ram,Ram
 ENEMY_ARIETE_DESC,"Lenta, pero si llega a la estación le hace un daño enorme.","Slow, but if it reaches the station it does huge damage."
 ENEMY_CRUISER_NAME,Cruiser,Cruiser
 ENEMY_CRUISER_DESC,Nave de combate pesada. Aguanta el doble que un Corsair a la misma velocidad.,Heavy combat ship. Takes twice what a Corsair can at the same speed.
+ENEMY_DAMPER_NAME,Damper,Damper
+ENEMY_DAMPER_DESC,"Sus planchas aplanan los golpes fuertes: ninguno le quita más de 25. Mejor pegarle rápido que fuerte.","Its plates flatten heavy blows: no hit takes more than 25. Better to hit it fast than hard."
 ENEMY_DART_ROJO_NAME,Dart,Dart
 ENEMY_DART_ROJO_DESC,"Caza de enjambre: frágil y rápido, llega en grupos grandes.","Swarm fighter: fragile and fast, comes in big groups."
 ENEMY_DIVISORA_NAME,Divisora,Splitter
@@ -264,6 +266,7 @@ STAT_AURA,AURA,AURA
 STAT_INCOME,GANANCIA,INCOME
 STAT_INTERVAL,INTERVALO,INTERVAL
 STAT_FIRE_RATE,CADENCIA,FIRE RATE
+STAT_MAX_HIT,MÁX/GOLPE,MAX HIT
 STAT_MAX_RATE,CAD. MÁX,MAX RATE
 STAT_ENDURANCE,AGUANTE,ENDURANCE
 STAT_OVERHEAT,PARADA,OVERHEAT

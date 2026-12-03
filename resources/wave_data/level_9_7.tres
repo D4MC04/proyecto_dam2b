@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dclc5suu1kxn3" path="res://scripts/resources/SpawnGroup.gd" id="1_y7gx2"]
 [ext_resource type="Resource" path="res://resources/enemy_data/reparadora.tres" id="2_absd1"]
 [ext_resource type="Resource" uid="uid://do4ht7x2audbo" path="res://resources/enemy_data/acorazado.tres" id="3_111ks"]
+[ext_resource type="Resource" path="res://resources/enemy_data/damper.tres" id="damper"]
 [ext_resource type="Resource" path="res://resources/enemy_data/espectro.tres" id="6_wmogi"]
 [ext_resource type="Resource" uid="uid://ddbvifh0ad88b" path="res://resources/enemy_data/nave_agresiva.tres" id="7_dns3q"]
 [ext_resource type="Resource" path="res://resources/enemy_data/divisora.tres" id="8_x8oah"]
@@ -31,9 +32,9 @@ path_index = 2
 
 [sub_resource type="Resource" id="Resource_absd1"]
 script = ExtResource("1_y7gx2")
-enemy_data = ExtResource("3_111ks")
-count = 2
-pause_after = 0.54
+enemy_data = ExtResource("damper")
+count = 3
+pause_after = 0.5
 path_index = 5
 
 [sub_resource type="Resource" id="Resource_111ks"]

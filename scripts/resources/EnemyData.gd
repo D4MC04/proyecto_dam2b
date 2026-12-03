@@ -28,6 +28,8 @@ const INSPECT_TAG: String = "TAG_ENEMY"
 # Opcional: SpriteFrames según la vida que le queda, de más llena a casi vacía; `sprite_frames` es la
 # de la vida llena. La Mender lo usa para que el saco se encoja.
 @export var drain_frames: Array[SpriteFrames] = []
+# Tope de daño por golpe (Damper): ningún golpe le quita más. Con 0 no hay tope.
+@export var max_hit: float = 0.0
 # Opcional: frase corta que se enseña al final de la ficha.
 @export_multiline var description: String
 # Trozos que suelta al morir, de izquierda a derecha según su dibujo (ninguno si está vacío).
@@ -62,11 +64,14 @@ func get_inspect_accent() -> Color:
 func get_inspect_description() -> String:
 	return tr(description)
 
-## Filas de la ficha: vida, velocidad (px/s), recompensa y daño a la estación.
+## Filas de la ficha: vida, velocidad (px/s), recompensa, daño a la estación y, si lo tiene, el tope de daño por golpe.
 func get_stats() -> Array[StatEntry]:
-	return [
+	var stats: Array[StatEntry] = [
 		StatEntry.new("health", "STAT_HEALTH", UiFormat.number(hp)),
 		StatEntry.new("speed", "STAT_SPEED", UiFormat.number(speed)),
 		StatEntry.new("reward", "STAT_LOOT", UiFormat.money(reward)),
 		StatEntry.new("damage", "STAT_DAMAGE", UiFormat.number(base_damage)),
 	]
+	if max_hit > 0.0:
+		stats.append(StatEntry.new("max_hit", "STAT_MAX_HIT", UiFormat.number(max_hit)))
+	return stats
