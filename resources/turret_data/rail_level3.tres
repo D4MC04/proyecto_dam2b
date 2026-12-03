@@ -16,7 +16,6 @@ script = ExtResource("1")
 shoot_sound = ExtResource("snd")
 charge_sound = ExtResource("chg")
 name = "TURRET_RAIL_LEVEL3_NAME"
-cost = 2000
 attack_cooldown = 4.25
 icon = ExtResource("4")
 sprite_frames = ExtResource("5")

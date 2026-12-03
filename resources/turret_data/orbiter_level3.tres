@@ -12,7 +12,6 @@
 [resource]
 script = ExtResource("1")
 name = "TURRET_ORBITER_LEVEL3_NAME"
-cost = 1400
 attack_cooldown = 0.7
 icon = ExtResource("2")
 sprite_frames = ExtResource("3")

@@ -14,6 +14,9 @@ const TurretsTab = (() => {
 		{ key: "orbit", label: "Órbita" },
 	];
 
+	// Como UPGRADE_COST_FACTOR de TurretData.gd: cada nivel cuesta esto por el anterior.
+	const UPGRADE_COST_FACTOR = 2;
+
 	const DPS_TITLE = [
 		"DPS aproximado a un objetivo:",
 		"Bala: daño × salva ÷ cooldown (con la cadencia base, sin sobrecalentamiento).",
@@ -112,11 +115,16 @@ const TurretsTab = (() => {
 		return row.attack ? Project.value(Project.ref(row.attack, key)) : undefined;
 	}
 
+	// Coste de un nivel: solo se guarda el de la base; los demás se calculan.
+	function levelCost(row) {
+		return row.prev ? levelCost(row.prev) * UPGRADE_COST_FACTOR : turretValue(row, "cost") || 0;
+	}
+
 	// Coste total para tenerla en este nivel: el suyo más el de los niveles anteriores.
 	function totalCost(row) {
 		let total = 0;
 		for (let r = row; r; r = r.prev) {
-			total += turretValue(r, "cost") || 0;
+			total += levelCost(r);
 		}
 		return total;
 	}
@@ -195,7 +203,15 @@ const TurretsTab = (() => {
 				},
 				format: (v) => v,
 			},
-			turretColumn("cost", "Coste", "Torreta", "cost (€)"),
+			{
+				id: "cost",
+				label: "Coste",
+				group: "Torreta",
+				title: "cost (€): se edita en el nivel 1; el 2 cuesta el doble y el 3 el cuádruple",
+				ref: (row) => (row.prev ? null : Project.ref(row.node, "cost")),
+				get: levelCost,
+				format: (v) => f(v, 0),
+			},
 			turretColumn("attack_cooldown", "Cooldown", "Torreta", "attack_cooldown (s)"),
 			turretColumn("salvo_count", "Salva", "Torreta", "salvo_count: balas por disparo"),
 			{

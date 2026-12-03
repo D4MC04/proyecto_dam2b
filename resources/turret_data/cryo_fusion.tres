@@ -14,7 +14,6 @@
 script = ExtResource("1")
 shoot_sound = ExtResource("snd")
 name = "TURRET_CRYO_FUSION_NAME"
-cost = 500
 attack_cooldown = 2.0
 icon = ExtResource("4")
 sprite_frames = ExtResource("5")

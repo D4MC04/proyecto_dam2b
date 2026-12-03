@@ -1,5 +1,6 @@
 // Tabla ordenable con celdas editables. Cada columna es:
 // {id, label, title, group, ref(row) -> ref editable, get(row) -> valor calculado, format(v, row),
+//  (con ref y get, las filas en las que ref da null enseñan el valor calculado)
 //  cellTitle(row) -> tooltip, shared(row) -> aviso si el archivo lo comparten varias filas, sticky, cls,
 //  warn(row) -> true para marcar la celda en rojo, build(td, row) -> celda con contenido propio (botones)}
 // options: {onRowClick(row), isSelected(row)} para tablas con una fila elegida.
@@ -14,9 +15,9 @@ const BalanceTable = (() => {
 	}
 
 	function cellValue(col, row) {
-		if (col.ref) {
-			const r = col.ref(row);
-			return r ? Project.value(r) : undefined;
+		const r = col.ref ? col.ref(row) : null;
+		if (r) {
+			return Project.value(r);
 		}
 		return col.get ? col.get(row) : undefined;
 	}
@@ -124,7 +125,7 @@ const BalanceTable = (() => {
 			td.appendChild(input);
 			cell.input = input;
 			td.classList.add("editable");
-		} else if (col.ref) {
+		} else if (col.ref && !col.get) {
 			td.classList.add("empty");
 		} else {
 			td.classList.add("computed");
@@ -153,7 +154,7 @@ const BalanceTable = (() => {
 			}
 			td.classList.toggle("changed", Project.isEdited(ref));
 			td.classList.toggle("default", Project.isDefault(ref) && !Project.isEdited(ref));
-		} else if (!col.ref && !col.build) {
+		} else if (!col.build && (col.get || !col.ref)) {
 			const value = col.get ? col.get(row) : undefined;
 			td.textContent = col.format ? col.format(value, row) : formatNumber(value);
 		}
