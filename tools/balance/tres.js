@@ -352,14 +352,14 @@ const Tres = (() => {
 		return used;
 	}
 
-	// Lee los @export de un script de recurso: nombre -> {type, default}.
+	// Lee los @export de un script de recurso: nombre -> {type, default}. Los que llevan setter acaban en «:».
 	function parseScript(text) {
 		const result = { className: null, fields: {} };
 		const classMatch = text.match(/^class_name\s+(\w+)/m);
 		if (classMatch) {
 			result.className = classMatch[1];
 		}
-		const exportRe = /^@export\w*(?:\([^)]*\))?\s+var\s+(\w+)\s*:\s*(\w+(?:\[[\w,\s]*\])?)\s*(?:=\s*([^#\n]*?))?\s*(?:#.*)?$/gm;
+		const exportRe = /^@export\w*(?:\([^)]*\))?\s+var\s+(\w+)\s*:\s*(\w+(?:\[[\w,\s]*\])?)\s*(?:=\s*([^#\n]*?))?\s*:?\s*(?:#.*)?$/gm;
 		for (const m of text.matchAll(exportRe)) {
 			const type = m[2];
 			let def;
