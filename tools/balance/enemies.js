@@ -56,6 +56,7 @@ const EnemiesTab = (() => {
 			},
 			enemyColumn("reward", "Botín", "reward (€)"),
 			enemyColumn("base_damage", "Daño est.", "base_damage: vida que quita a la estación al llegar"),
+			enemyColumn("armor", "Blindaje", "armor: lo que resta a cada golpe (Shell)"),
 			enemyColumn("heal_rate", "Curación", "heal_rate (Mender)"),
 			enemyColumn("reveal_time", "Camuflaje", "reveal_time (s); 0 = no se camufla"),
 			enemyColumn("emp_radius", "EMP radio", "emp_radius (px); 0 = no explota al morir"),

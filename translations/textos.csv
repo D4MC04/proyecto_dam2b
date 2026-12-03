@@ -119,6 +119,8 @@ ENEMY_ARIETE_NAME,Ram,Ram
 ENEMY_ARIETE_DESC,"Lenta, pero si llega a la estación le hace un daño enorme.","Slow, but if it reaches the station it does huge damage."
 ENEMY_CRUISER_NAME,Cruiser,Cruiser
 ENEMY_CRUISER_DESC,Nave de combate pesada. Aguanta el doble que un Corsair a la misma velocidad.,Heavy combat ship. Takes twice what a Corsair can at the same speed.
+ENEMY_DAMPER_NAME,Damper,Damper
+ENEMY_DAMPER_DESC,"Sus planchas aplanan los golpes fuertes: ninguno le quita más de 25. Mejor pegarle rápido que fuerte.","Its plates flatten heavy blows: no hit takes more than 25. Better to hit it fast than hard."
 ENEMY_DART_ROJO_NAME,Dart,Dart
 ENEMY_DART_ROJO_DESC,"Caza de enjambre: frágil y rápido, llega en grupos grandes.","Swarm fighter: fragile and fast, comes in big groups."
 ENEMY_DIVISORA_NAME,Divisora,Splitter
@@ -137,6 +139,8 @@ ENEMY_REPARADORA_NAME,Mender,Mender
 ENEMY_REPARADORA_DESC,"Nave de apoyo que se vacía para curar: engancha un rayo a la nave más dañada de cerca y le pasa su propia vida. Si nadie la para, se gasta sola.","Support ship that drains itself to heal: it hooks a beam to the most damaged ship nearby and gives it its own health. Left alone, it burns itself out."
 ENEMY_SABOTEADORA_NAME,Payload,Payload
 ENEMY_SABOTEADORA_DESC,"Bomba voladora que late cada vez más rápido según avanza. Al morir explota: apaga las torretas cercanas y daña a las naves de alrededor.","Flying bomb that pulses faster as it advances. When destroyed it explodes, shutting down nearby turrets and damaging the ships around it."
+ENEMY_SHELL_NAME,Shell,Shell
+ENEMY_SHELL_DESC,"Su coraza resta 5 de daño a cada golpe: los flojos apenas le hacen nada.","Its armor takes 5 damage off every hit: weak ones barely scratch it."
 ENEMY_STREAK_NAME,Streak,Streak
 ENEMY_STREAK_DESC,"La nave más rápida. Va sola o en pareja, no en enjambre.","The fastest ship. Flies alone or in pairs, never in swarms."
 ENEMY_VANGUARD_NAME,Vanguard,Vanguard
@@ -257,6 +261,7 @@ STAT_AMP,AMPLIF.,AMPLIF.
 STAT_DAMAGE,DAÑO,DAMAGE
 STAT_JUMP,SALTO,JUMP
 STAT_HEALTH,VIDA,HEALTH
+STAT_ARMOR,BLINDAJE,ARMOR
 STAT_SPEED,VELOCIDAD,SPEED
 STAT_LOOT,BOTÍN,LOOT
 STAT_COST,COSTE,COST
@@ -264,6 +269,7 @@ STAT_AURA,AURA,AURA
 STAT_INCOME,GANANCIA,INCOME
 STAT_INTERVAL,INTERVALO,INTERVAL
 STAT_FIRE_RATE,CADENCIA,FIRE RATE
+STAT_MAX_HIT,MÁX/GOLPE,MAX HIT
 STAT_MAX_RATE,CAD. MÁX,MAX RATE
 STAT_ENDURANCE,AGUANTE,ENDURANCE
 STAT_OVERHEAT,PARADA,OVERHEAT

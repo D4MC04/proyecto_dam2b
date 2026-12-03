@@ -62,7 +62,8 @@ func _process(delta: float) -> void:
 	_impact.global_position = target.global_position
 	_impact.scale = Vector2.ONE * target.effect_scale()
 	target.sprite.modulate = target._rest_color().lerp(_data.tint, _data.tint_amount[_level])
-	target.take_damage(_data.damage_per_second[_level] * delta, _turret)
+	# El blindaje se resta al daño por segundo: por frame lo dejaría en nada.
+	target.take_damage(target.data.after_armor(_data.damage_per_second[_level]) * delta, _turret, true)
 	if target.hp <= 0:
 		if _data.death_frames:
 			Effect.spawn(_turret.get_parent(), _data.death_frames, target.global_position, target.effect_scale())

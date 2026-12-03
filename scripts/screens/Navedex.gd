@@ -10,8 +10,9 @@ signal back_pressed
 
 const ENEMY_DIR: String = "res://resources/enemy_data/"
 const ENEMY_FILES: Array[String] = [
-	"dart_rojo", "wasp", "streak", "vanguard", "nave_normal", "nave_agresiva", "cruiser",
+	"dart_rojo", "wasp", "streak", "vanguard", "nave_normal", "nave_agresiva", "cruiser", "shell",
 	"ariete", "acorazado", "nodriza", "reparadora",
+	"damper",
 	"espectro", "divisora", "fragmento_divisora_central",
 	"saboteadora",
 ]
