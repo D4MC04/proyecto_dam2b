@@ -8,7 +8,7 @@ Iconos de 18x18 con contorno de 1 px #0c0e16 y sombreado plano por bloques (luz 
 - upgrade.png: flecha gruesa hacia arriba en la rampa verde.
 - upgrade_off.png: la misma flecha en gris apagado (Mejorar sin dinero).
 - sell_closed.png: papelera roja con tapa, asa y tres ranuras.
-- sell_open.png: papelera casi blanca con la tapa levantada y ranuras rojas (espera el segundo clic).
+- sell_open.png: la misma papelera con la tapa levantada y el asa (espera el segundo clic).
 """
 import os
 import sys
@@ -23,7 +23,6 @@ OUTLINE = "#0c0e16"
 # Rampas de sombra a luz.
 GREEN = ["#1c7440", "#3cb860", "#c4f5d0"]
 RED = ["#961432", "#ff3c5a", "#ffaabe"]
-WHITE = ["#ffaabe", "#ffe4ea", "#ffffff"]
 OFF = ["#262c3a", "#3a4254", "#4c566a"]
 
 
@@ -76,9 +75,8 @@ def trash(ramp: list, opened: bool) -> Canvas:
 		x0, x1 = 3 + ins, 15 - ins
 		for i in range(x0, x1):
 			c.box(i, 8 + k, 1, 1, ramp[2] if i < x0 + 2 else ramp[0] if i >= x1 - 2 else ramp[1])
-	slot = OUTLINE if not opened else RED[0]
 	for x in (5, 8, 11):
-		c.box(x, 10, 2, 4, slot)
+		c.box(x, 10, 2, 4, OUTLINE)
 	if not opened:
 		c.box(1, 4, 16, 3, ramp[1])
 		c.box(1, 4, 16, 1, ramp[2])
@@ -87,11 +85,16 @@ def trash(ramp: list, opened: bool) -> Canvas:
 		c.box(6, 2, 1, 2, ramp[2])
 		c.box(11, 2, 1, 2, ramp[0])
 	else:
-		# Tapa levantada en diagonal 1:4 con la bisagra a la izquierda (sin asa: a 18 px se mezcla con la tapa).
+		# Tapa de 3 filas, como la cerrada, levantada en diagonal 1:6 con la bisagra a la izquierda,
+		# y el asa encima, más cerca de la bisagra para que no se junte con la tapa.
 		for i in range(16):
-			y = 6 - i // 4
+			y = 6 - i // 6
+			c.box(1 + i, y - 2, 1, 1, ramp[2])
+			c.box(1 + i, y - 1, 1, 1, ramp[1])
 			c.box(1 + i, y, 1, 1, ramp[0])
-			c.box(1 + i, y - 1, 1, 1, ramp[1] if i else ramp[2])
+		c.box(4, 1, 6, 1, ramp[2])
+		c.box(4, 2, 1, 2, ramp[2])
+		c.box(9, 2, 1, 1, ramp[0])
 	c.outline()
 	return c
 
@@ -105,7 +108,7 @@ def main() -> None:
 	arrow(GREEN).save(os.path.join(out, "upgrade.png"))
 	arrow(GREEN).save(os.path.join(out, "upgrade_off.png"), dict(zip(GREEN, OFF)))
 	trash(RED, False).save(os.path.join(out, "sell_closed.png"))
-	trash(WHITE, True).save(os.path.join(out, "sell_open.png"))
+	trash(RED, True).save(os.path.join(out, "sell_open.png"))
 
 
 if __name__ == "__main__":

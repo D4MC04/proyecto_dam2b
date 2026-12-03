@@ -13,9 +13,10 @@ signal upgrade_requested
 # fondo pulsado, borde pulsado y texto]. Fondo oscuro con el color en el borde, el icono y el precio.
 const UPGRADE_COLORS: Array[Color] = [Color("#0c2018"), Color("#1c7440"), Color("#123c26"), Color("#3cb860"), Color("#1c7440"), Color("#c4f5d0")]
 const SELL_COLORS: Array[Color] = [Color("#240c18"), Color("#961432"), Color("#46102a"), Color("#ff3c5a"), Color("#961432"), Color("#ffaabe")]
-# Esperando el segundo clic de Vender: rojo vivo que parpadea entre estos dos pares (fondo, borde).
-const CONFIRM_BRIGHT: Array[Color] = [Color("#c81e46"), Color.WHITE]
-const CONFIRM_DIM: Array[Color] = [Color("#961432"), Color("#ff3c5a")]
+# Esperando el segundo clic de Vender: el fondo del hover y el borde parpadeando entre estos dos rojos.
+# Suave a propósito: con el botón relleno de rojo y la papelera blanca el cambio era demasiado brusco.
+const CONFIRM_BG: Color = Color("#46102a")
+const CONFIRM_BORDERS: Array[Color] = [Color("#ffaabe"), Color("#ff3c5a")]
 const CONFIRM_BLINK_TIME: float = 0.35
 const DISABLED_BG_COLOR: Color = Color("#0a0f1a")
 const DISABLED_BORDER_COLOR: Color = Color("#262c3a")
@@ -31,7 +32,7 @@ const PRICE_CENTER_Y: float = 31.0
 const UPGRADE_ICON: Texture2D = preload("res://assets/ui/upgrade.png")
 const UPGRADE_OFF_ICON: Texture2D = preload("res://assets/ui/upgrade_off.png")
 const SELL_ICON: Texture2D = preload("res://assets/ui/sell_closed.png")
-# Papelera blanca con la tapa levantada: se ve mientras espera el segundo clic que confirma la venta.
+# Papelera con la tapa levantada: se ve mientras espera el segundo clic que confirma la venta.
 const SELL_OPEN_ICON: Texture2D = preload("res://assets/ui/sell_open.png")
 
 @onready var upgrade_button: Button = %UpgradeButton
@@ -51,6 +52,7 @@ func _ready() -> void:
 		button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 		button.add_theme_color_override(&"icon_disabled_color", Color.WHITE)
 		_price_label(button).add_theme_color_override(&"font_shadow_color", Color.TRANSPARENT)
+	_price_label(sell_button).add_theme_color_override(&"font_color", SELL_COLORS[5])
 	_paint(upgrade_button, UPGRADE_COLORS)
 	upgrade_button.pressed.connect(_on_upgrade_pressed)
 	sell_button.pressed.connect(_on_sell_pressed)
@@ -104,11 +106,9 @@ func _refresh_sell() -> void:
 	sell_button.icon = SELL_OPEN_ICON if _confirming_sell else SELL_ICON
 	if not _confirming_sell:
 		_paint(sell_button, SELL_COLORS)
-		_price_label(sell_button).add_theme_color_override(&"font_color", SELL_COLORS[5])
 		return
-	var pair: Array[Color] = CONFIRM_BRIGHT if _blink_bright else CONFIRM_DIM
-	_paint(sell_button, [pair[0], pair[1], pair[0], pair[1], CONFIRM_DIM[0], Color.WHITE])
-	_price_label(sell_button).add_theme_color_override(&"font_color", Color.WHITE)
+	var border: Color = CONFIRM_BORDERS[0] if _blink_bright else CONFIRM_BORDERS[1]
+	_paint(sell_button, [CONFIRM_BG, border, CONFIRM_BG, border, SELL_COLORS[4], SELL_COLORS[5]])
 
 # El precio va en un Label propio bajo el icono: el texto del Button deja demasiado hueco debajo.
 func _set_price(button: Button, text: String) -> void:
