@@ -741,6 +741,7 @@ func play_build() -> void:
 func play_upgrade() -> void:
 	if data.upgrade_frames == null:
 		play_build()
+		get_tree().create_timer(BUILD_TIME).timeout.connect(_resume_attack)
 		return
 	_transforming = true
 	sprite.visible = false
@@ -762,9 +763,20 @@ func play_upgrade() -> void:
 		sprite.set_frame_and_progress(0, 0.0)
 		sprite.visible = true
 		cannon.visible = true
-		_transforming = false)
+		_transforming = false
+		_resume_attack())
 	for layer: AnimatedSprite2D in layers:
 		layer.play()
+
+# Al acabar la animación de mejora la torreta queda lista. El temporizador de ataque llevaba corriendo
+# (y tragándose los disparos) desde que se puso, así que se reinicia y se atiende el disparo ya, en vez
+# de esperar a un tick suelto que podía caer hasta un cooldown entero más tarde.
+func _resume_attack() -> void:
+	if data.is_amplifier() or data.is_miner() or data.focus_beam or _shots > 0:
+		return
+	attack_timer.start()
+	if not disabled:
+		_on_attack_timeout()
 
 
 func _upgrade_layer(animation: StringName) -> AnimatedSprite2D:
