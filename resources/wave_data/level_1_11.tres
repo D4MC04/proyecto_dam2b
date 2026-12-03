@@ -10,26 +10,26 @@
 
 [sub_resource type="Resource" id="Resource_g01"]
 script = ExtResource("2_2p0ok")
-enemy_data = ExtResource("5_b0jbo")
-count = 20
-pause_after = 0.25
-
-[sub_resource type="Resource" id="Resource_g02"]
-script = ExtResource("2_2p0ok")
 enemy_data = ExtResource("4_ffyvp")
 count = 10
 pause_after = 0.25
 
-[sub_resource type="Resource" id="Resource_g03"]
+[sub_resource type="Resource" id="Resource_g02"]
 script = ExtResource("2_2p0ok")
 enemy_data = ExtResource("6_k12wg")
 count = 10
-pause_after = 1.5
+pause_after = 1.0
 
-[sub_resource type="Resource" id="Resource_g04"]
+[sub_resource type="Resource" id="Resource_g03"]
 script = ExtResource("2_2p0ok")
 enemy_data = ExtResource("3_h2i8h")
 count = 5
+pause_after = 0.25
+
+[sub_resource type="Resource" id="Resource_g04"]
+script = ExtResource("2_2p0ok")
+enemy_data = ExtResource("5_b0jbo")
+count = 20
 pause_after = 0.25
 
 [sub_resource type="Resource" id="Resource_g05"]
