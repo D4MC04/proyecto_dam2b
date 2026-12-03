@@ -1,6 +1,7 @@
 # Reorganizar la pantalla de la Navedex (todo menos la vitrina)
 
-Estado: propuesta
+Estado: aceptada
+Espera a: navedex-bloqueadas
 Prioridad: media
 Modelo recomendado: opus
 Esfuerzo recomendado: medium
@@ -21,7 +22,7 @@ La vitrina de arriba está bien, pero el resto de la pantalla de la tablet no co
 
 ## Boceto elegido (A, lista en una columna)
 Ya se enseñaron los bocetos y Renzo eligió este; no hace falta volver a enseñarlos.
-- Nombre entre `PrevButton`/`NextButton` como ahora. Debajo, `VersionRow` (solo en torretas; en naves se oculta y su hueco va a la vitrina): `VersionPips`, un cuadrado de 6 px por versión (cian `OfficePaint.CYAN` el que se ve, `OfficePaint.SCREEN_LINE` el resto), y `FusionLabel` ("MEJORA: ...") al lado.
+- Versiones (cambio pedido por Renzo después del boceto A): las flechas `PrevButton`/`NextButton` a los lados del nombre no se entienden como "ver la mejora". Quitarlas y cambiar de versión con otra cosa que se entienda a simple vista, por ejemplo una pestaña o botón por versión con su nombre o mini icono ("MINERO" | "EXCAVADORA"), o un botón "VER MEJORA". Esto sí necesita bocetos: enseñar 2-3 opciones solo de esta parte (skill `design`) y esperar a que Renzo elija. En naves no se ve (su hueco va a la vitrina). Sustituye a `VersionPips` y a la línea "MEJORA: ..." (`FusionLabel`) si la opción elegida ya dice qué versión se ve.
 - `StatRows` pasa a `VBoxContainer` (separación 2): los 8 stats en una columna a todo el ancho, con su barra debajo y el fondo alterno por stat (`StatRow.create(entry, index)`).
 - Se quita `Spacer`. En torretas `StatRows` es `SIZE_EXPAND_FILL` y cada fila `SIZE_EXPAND | SIZE_SHRINK_CENTER`, así se reparten el hueco por igual hasta el carrusel. En naves `StatRows` es `SIZE_FILL` y la vitrina crece.
 - Encima del carrusel, una línea de 1 px color `SCREEN_LINE` (`CarouselLine`).
