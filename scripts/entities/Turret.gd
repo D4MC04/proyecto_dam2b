@@ -160,7 +160,9 @@ func _ready() -> void:
 		_setup_miner()
 		return
 	attack_range_shape.shape = data.attack_range
-	attack_timer.wait_time = data.attack_cooldown
+	# El Disintegrator no tiene cadencia (0): el Timer no admite 0 y se queda con la suya.
+	if data.attack_cooldown > 0.0:
+		attack_timer.wait_time = data.attack_cooldown
 	attack_timer.timeout.connect(_on_attack_timeout)
 	attack_range_area.area_entered.connect(_on_area_entered)
 	attack_range_area.area_exited.connect(_on_area_exited)
