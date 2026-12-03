@@ -142,6 +142,8 @@ func upgrade_selected() -> void:
 	if old_aims and turret.aims_cannon():
 		turret.cannon.rotation = cannon_rotation
 	turret.play_upgrade()
+	# Aparte de `built_`, para no cambiar la torreta favorita.
+	GameState.add_stat("upgraded_" + fused.resource_path.get_file().get_basename())
 	GameState.register_fusion(fused)
 	grid.register_turret(cell, turret)
 	state.inspect_placed(turret)

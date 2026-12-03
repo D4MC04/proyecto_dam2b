@@ -31,6 +31,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Los detalles de una pieza simétrica (luces, aros discontinuos y rejillas de la placa, franjas de una carcasa) son simétricos como ella: en la placa, el mismo dibujo en los cuatro cuartos; en un cuerpo, a izquierda y derecha. Solo la luz y la sombra rompen la simetría. Ejemplo: el aro verde de la placa del Cañón doble destacaba más abajo y a la derecha, y ahora sale del cuarto de arriba a la izquierda reflejado.
 
 ### Legibilidad
+- Lo bloqueado se enseña igual en todas partes (candado, no una silueta negra) y las listas de desbloqueables van en el orden en que se consiguen. Ejemplo: las torretas de la Navedex usan el candado de la tienda.
 - Los cambios de aspecto de una nave o torreta durante la partida cuentan su mecánica; si no tienen que ver con ella, no van. Ejemplo: en la Damper (limita el daño por golpe) se quitó que fuera perdiendo planchas con la vida; en la Wildfire (acelera según pierde vida) sí tendría sentido.
 - Se tiene que leer a ×1 sobre el fondo real del juego, no solo ampliado: la silueta y el color de acento bastan para saber qué es y distinguirlo de lo que tiene al lado.
 - Pocos detalles y grandes antes que muchos de 1 px que a ×1 son ruido.
