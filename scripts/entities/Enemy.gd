@@ -19,6 +19,8 @@ const SLOW_FLASH_TIME: float = 0.1
 const SLOW_TINT: Color = Color(0.65, 0.85, 1.0)
 const HIT_FLASH_TIME: float = 0.15
 const SPAWN_IN_TIME: float = 0.2
+# Chispas de metal de un golpe recortado por `max_hit`.
+const CAPPED_HIT_COLORS: Array[Color] = [Color("#d2dceb"), Color("#fff4dc")]
 # Mender: engancha el rayo a la nave más dañada a HEAL_RANGE px o menos y le pasa data.heal_rate de su
 # vida por segundo. Cada HEAL_PULSE s la curada saca el número, las chispas y la onda verde.
 const HEAL_RANGE: float = 64.0
@@ -149,6 +151,9 @@ func _update_animation() -> void:
 func take_damage(amount: float, source: Variant = null, ignore_armor: bool = false) -> void:
 	if data.armor > 0.0 and not ignore_armor:
 		amount = _hit_armor(amount, source)
+	if data.max_hit > 0.0 and amount > data.max_hit:
+		amount = data.max_hit
+		Debris.spawn_sparks(get_parent(), global_position, CAPPED_HIT_COLORS)
 	var was_alive: bool = hp > 0
 	var dealt: float = clampf(amount, 0.0, maxf(hp, 0.0))
 	hp -= amount

@@ -7,7 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemy_data/vanguard.tres" id="5_xip5l"]
 [ext_resource type="Resource" path="res://resources/enemy_data/espectro.tres" id="6_agfow"]
 [ext_resource type="Resource" path="res://resources/enemy_data/reparadora.tres" id="8_okha1"]
-[ext_resource type="Resource" uid="uid://ddbvifh0ad88b" path="res://resources/enemy_data/nave_agresiva.tres" id="9_up43p"]
+[ext_resource type="Resource" path="res://resources/enemy_data/damper.tres" id="damper"]
 [ext_resource type="Resource" uid="uid://hpiwae1set7m" path="res://resources/enemy_data/nodriza.tres" id="10_f61ye"]
 [ext_resource type="Resource" uid="uid://bakq6nmr73sl0" path="res://resources/enemy_data/dart_rojo.tres" id="11_agfow"]
 [ext_resource type="Script" uid="uid://bov3v8pbstdra" path="res://scripts/resources/WaveData.gd" id="11_dt830"]
@@ -68,9 +68,9 @@ path_index = 5
 
 [sub_resource type="Resource" id="Resource_up43p"]
 script = ExtResource("1_xip5l")
-enemy_data = ExtResource("9_up43p")
-count = 6
-pause_after = -0.16
+enemy_data = ExtResource("damper")
+count = 3
+pause_after = -0.25
 path_index = 2
 
 [sub_resource type="Resource" id="Resource_f61ye"]
