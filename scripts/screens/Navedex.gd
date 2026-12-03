@@ -3,8 +3,8 @@ extends Control
 ## Archivo del menú, dentro de la tablet de la oficina (MainMenu se acerca a ella y esto aparece encima):
 ## el terminal de frente con sus botones físicos NAVES / TORRETAS / Volver. En la pantalla, lo elegido
 ## manda: arriba la vitrina con su escena en vivo (NavedexShowcase), debajo nombre, descripción y stats
-## con barra, y abajo un carrusel para elegir. Los que aún no han salido en una partida se ven en
-## silueta y con "???".
+## con barra, y abajo un carrusel para elegir. Las naves no vistas, las torretas sin desbloquear y las
+## mejoras nunca construidas se ven en silueta y con "???".
 
 signal back_pressed
 
@@ -224,10 +224,11 @@ func _select(index: int) -> void:
 		turret = turret.fusion
 	_show_entry(_entries[index])
 
-# Las torretas siempre se conocen; las naves, solo si ya han salido en una partida.
+# Naves: si ya han salido en una partida. Torretas: ver GameState.knows_turret().
 func _is_known(data: InspectableData) -> bool:
-	var enemy: EnemyData = data as EnemyData
-	return enemy == null or GameState.has_seen_enemy(enemy)
+	if data is TurretData:
+		return GameState.knows_turret(data as TurretData)
+	return GameState.has_seen_enemy(data as EnemyData)
 
 # Pasa a la versión anterior (-1) o siguiente (+1) de la torreta.
 func _change_version(step: int) -> void:
@@ -242,9 +243,10 @@ func _show_entry(data: InspectableData) -> void:
 	# Invisibles (no ocultas) en las naves para que el nombre no se mueva.
 	prev_button.modulate.a = 1.0 if turret != null else 0.0
 	next_button.modulate.a = 1.0 if turret != null else 0.0
-	fusion_label.visible = turret != null and turret.fusion != null
+	fusion_label.visible = seen and turret != null and turret.fusion != null
 	if fusion_label.visible:
-		fusion_label.text = tr("NAVEDEX_UPGRADE") % turret.fusion.get_inspect_name().to_upper()
+		var upgrade_name: String = turret.fusion.get_inspect_name().to_upper() if _is_known(turret.fusion) else UNKNOWN_TEXT
+		fusion_label.text = tr("NAVEDEX_UPGRADE") % upgrade_name
 	showcase.show_data(data, seen)
 	name_label.text = data.get_inspect_name().to_upper() if seen else UNKNOWN_TEXT
 	description_label.text = data.get_inspect_description() if seen else ""

@@ -230,7 +230,13 @@ func _build_turret(data: TurretData, world: Vector2) -> void:
 	var node: Turret = TURRET_SCENE.instantiate()
 	node.data = data
 	node.position = turret_position
+	if not _known:
+		# Silueta: la torreta quieta y en negro, sin ayudantes ni naves.
+		node.modulate = Color.BLACK
+		node.process_mode = Node.PROCESS_MODE_DISABLED
 	_turret_parent.add_child(node)
+	if not _known:
+		return
 	var helpers: Dictionary = scene.get("helpers", {})
 	var slot: Vector2i = scene.get("slot", MAP_SLOT)
 	for file: String in helpers:

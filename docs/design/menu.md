@@ -191,7 +191,7 @@ Todos son `Node2D` que dibujan o crean sprites por código, con posiciones y tie
 - Torretas: el carrusel solo tiene las base. `PrevButton` y `NextButton` (`<` y `>` a los lados del nombre, cajas de 28 px con el estilo de `EnemyCell`: `Navedex._style_arrow`) pasan por la cadena base -> `TurretData.fusion` y vuelven; al cambiar se actualizan vitrina, nombre, descripción y stats. Se desactivan en los extremos y en las naves son invisibles (no ocultos, para que el nombre no se mueva). "MEJORA: nombre" se ve en las versiones que aún tienen otra mejora.
 - Un enemigo es "visto" si `GameState.has_seen_enemy(data)`. Los no vistos salen en el carrusel en silueta negra y en la vitrina como silueta, con nombre "???" y sin descripción ni stats.
 - Al mostrarse se refresca lo elegido (por si se vio una nave nueva). Al cambiar de pestaña se elige el primero.
-- Las torretas (`TURRET_FILES`, solo las base) siempre se ven completas.
+- Una torreta es "conocida" según `GameState.knows_turret(data)`: las base, si ya están desbloqueadas con el progreso (las `current_level` + 1 primeras de `GameData.turret_order`, como en la tienda); las mejoras (nivel 2 y 3), si se han construido alguna vez en la partida (`stats.upgraded_<mejora>`, que suma `BuildManager.upgrade_selected`; en partidas guardadas antes, los niveles 2 de `fused_turrets`). Las no conocidas salen como las naves: silueta en el carrusel y la vitrina (la torreta quieta y en negro sobre su mapa, sin naves ni ayudantes), "???" y sin descripción ni stats; las flechas pasan por ellas igual. En una torreta conocida, "MEJORA: ???" si la siguiente no lo es.
 - Si se añade un enemigo o torreta nuevos, hay que añadirlo a `ENEMY_FILES` / `TURRET_FILES`.
 
 ### Logros
