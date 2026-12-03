@@ -14,7 +14,6 @@
 [resource]
 script = ExtResource("1")
 name = "TURRET_TURRET_FUSION_NAME"
-cost = 200
 attack_cooldown = 0.15
 icon = ExtResource("4")
 sprite_frames = ExtResource("5")

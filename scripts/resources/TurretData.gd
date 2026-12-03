@@ -3,9 +3,15 @@ class_name TurretData
 
 # Color de la ficha de todas las torretas (marco del icono y etiqueta de tipo).
 const ACCENT_COLOR: Color = Color("#40e0f0")
+# Cada nivel cuesta esto por lo que cuesta el anterior (nivel 2: el doble de la base; nivel 3: el cuádruple).
+const UPGRADE_COST_FACTOR: int = 2
 
 @export var name: String
-@export var cost: int
+# Solo se guarda en el .tres del nivel 1; el de los demás niveles lo pone el nivel anterior al cargarse.
+@export var cost: int:
+	set(value):
+		cost = value
+		_update_fusion_cost()
 @export var attack_cooldown: float
 @export var icon: Texture2D
 @export var sprite_frames: SpriteFrames
@@ -61,8 +67,11 @@ const ACCENT_COLOR: Color = Color("#40e0f0")
 @export var shoot_sound: AudioStream
 # Opcional: sonido de carga de las torretas con animación fire_0; suena hasta el fire_frame.
 @export var charge_sound: AudioStream
-# Opcional: torreta en la que se convierte al fusionarla con otra igual; cost es lo que se paga por la fusión.
-@export var fusion: TurretData
+# Opcional: torreta en la que se convierte al fusionarla con otra igual; su cost es lo que se paga por la fusión.
+@export var fusion: TurretData:
+	set(value):
+		fusion = value
+		_update_fusion_cost()
 # Opcional, en la fusionada: animación (sin bucle) de la transformación al mejorar, en vez del holograma.
 @export var upgrade_frames: SpriteFrames
 # Lo que gana la torreta dentro del aura de un Amplificador (cada torreta mejora su propia mecánica).
@@ -76,6 +85,11 @@ const ACCENT_COLOR: Color = Color("#40e0f0")
 @export var money_amount: int = 0
 # Opcional: frase corta que se enseña al final de la ficha.
 @export_multiline var description: String
+
+# Pone el precio del nivel siguiente (que a su vez pone el del suyo).
+func _update_fusion_cost() -> void:
+	if fusion != null:
+		fusion.cost = cost * UPGRADE_COST_FACTOR
 
 ## Filas de la ficha: las comunes a todas las torretas y las de su tipo de ataque.
 func get_stats() -> Array[StatEntry]:

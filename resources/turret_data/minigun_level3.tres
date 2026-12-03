@@ -14,7 +14,6 @@
 script = ExtResource("1")
 shoot_sound = ExtResource("snd")
 name = "TURRET_MINIGUN_LEVEL3_NAME"
-cost = 800
 attack_cooldown = 0.25
 icon = ExtResource("4")
 sprite_frames = ExtResource("5")

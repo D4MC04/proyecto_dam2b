@@ -9,7 +9,6 @@
 [resource]
 script = ExtResource("1")
 name = "TURRET_MINER_FUSION_NAME"
-cost = 600
 attack_cooldown = 5.0
 icon = ExtResource("2")
 sprite_frames = ExtResource("3")
