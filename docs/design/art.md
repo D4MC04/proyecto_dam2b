@@ -217,6 +217,12 @@ Estilo propio (torretas, enemigos nuevos, estación, tileset de espacio). Cada s
 - Enemigos nuevos: `<nombre>_<frame>.png`.
 - Los `SpriteFrames` que agrupan estos PNG están en `resources/sprite_frames/` con el nombre de la torreta o el enemigo.
 
+## Assets pendientes
+
+`assets/pending/` guarda diseños que han gustado pero aún no se usan, para aprovecharlos o tomarlos de referencia: una carpeta por diseño, con sus PNG y su generador. Lleva `.gdignore`, así que Godot no los importa ni van en el juego exportado; al usar uno, se pasa a su sitio y se borra de aquí.
+
+- `armadillo/`: nave de 32x32 (3 frames) de bandas de metal solapadas con las puntas granates y la cabeza morada. Boceto descartado de la Shell.
+
 ## Fuente
 
 Monogram (`assets/fonts/Monogram.ttf`) es la única fuente del juego, puesta como `default_font` en `menu_theme.tres`. Su tamaño nativo es 16 px: a 16, 32 y 48 sale nítida y a cualquier otro tamaño sale borrosa, así que solo se usan esos tres (16 el texto normal, 32 los subtítulos, 48 los títulos grandes). A 16 px cada carácter avanza 6 px y la línea mide 13 px. La importación va sin suavizado, sin hinting y sin posición subpíxel para que cada píxel de la fuente caiga en un píxel de pantalla. Tiene tildes, Ñ, €, ×, ◀, ▶, `>` y `_`.
