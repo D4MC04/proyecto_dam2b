@@ -44,4 +44,4 @@ pause_after = 1.5
 
 [resource]
 script = ExtResource("7_b38ok")
-groups = Array[ExtResource("1_fwxox")]([SubResource("Resource_l0r6j"), SubResource("Resource_3bnsd"), SubResource("Resource_hqpjs"), SubResource("Resource_ms5yo"), SubResource("Resource_jn1pn"), SubResource("Resource_b6fy3")])
+groups = Array[ExtResource("1_fwxox")]([SubResource("Resource_l0r6j"), SubResource("Resource_3bnsd"), SubResource("Resource_hqpjs"), SubResource("Resource_jn1pn"), SubResource("Resource_ms5yo"), SubResource("Resource_b6fy3")])
