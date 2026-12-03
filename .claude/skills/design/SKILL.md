@@ -31,6 +31,7 @@ Lo demás no se pregunta: se asume lo de este archivo.
 
 ## 3. Referencias (siempre, también en ajustes)
 - Antes de dibujar, junta 2 a 4 referencias **del propio juego**: lo más parecido que ya existe (misma categoría y tamaño) y lo que va a estar al lado en pantalla. Mira sus PNG (con Read) y, si vas a usar sus colores, cuéntalos con Python y Pillow en vez de adivinarlos.
+- Mira si en `assets/pending/` (diseños guardados que aún no se usan) hay algo que encaje: se puede ofrecer como uno de los bocetos.
 - Si existe un generador (`scripts/tools/make_*.gd` o `.py`) para algo parecido, parte de él: misma forma de construir (plantillas de texto, figuras calculadas, perfiles), mismas rampas, misma luz.
 - En la UI, parte de los estilos que ya hay (`ClippedBoxStyle`, `OverlayFrame`, `TabletFrameStyle`, `StatRow`, `menu_theme.tres`) y de las medidas de `docs/design/ui.md`, no de un estilo nuevo.
 

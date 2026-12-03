@@ -49,6 +49,9 @@ var _drain_level: int = 0
 const DAMAGE_TEXT_COLOR: Color = Color("#ffffff")
 const DAMAGE_TEXT_WINDOW: float = 0.25
 var _pending_damage: float = 0.0
+# Blindaje: el último golpe perdió más de la mitad, así que saca la chispa gris en vez del destello blanco.
+var _deflected: bool = false
+var _armor_spark: ArmorSpark
 # Medio tramo (px) del camino con el que se calcula su tangente.
 const TANGENT_STEP: float = 2.0
 
@@ -144,7 +147,10 @@ func _update_animation() -> void:
 ## `source`: la torreta que hiere (null si es un poder u otra cosa); se apunta el daño y la baja.
 # `source` va sin tipo Turret a propósito: una bala sigue volando aunque su torreta se venda o se mejore,
 # y pasar una torreta ya borrada a un parámetro tipado da error antes de poder comprobarla.
-func take_damage(amount: float, source: Variant = null) -> void:
+## `ignore_armor`: el daño continuo (FocusBeam) ya trae restado el blindaje.
+func take_damage(amount: float, source: Variant = null, ignore_armor: bool = false) -> void:
+	if data.armor > 0.0 and not ignore_armor:
+		amount = _hit_armor(amount, source)
 	if data.max_hit > 0.0 and amount > data.max_hit:
 		amount = data.max_hit
 		Debris.spawn_sparks(get_parent(), global_position, CAPPED_HIT_COLORS)
@@ -162,6 +168,17 @@ func take_damage(amount: float, source: Variant = null) -> void:
 	if hp <= 0:
 		_flush_damage_text()
 		die()
+
+# Resta el blindaje a un golpe y, si pierde más de la mitad, saca la chispa gris del lado de la torreta.
+func _hit_armor(amount: float, source: Variant) -> float:
+	var reduced: float = data.after_armor(amount)
+	_deflected = reduced < amount / 2.0
+	if _deflected and not is_instance_valid(_armor_spark):
+		var direction: Vector2 = Vector2.UP
+		if is_instance_valid(source):
+			direction = global_position.direction_to((source as Turret).global_position)
+		_armor_spark = ArmorSpark.spawn(self, direction)
+	return reduced
 
 # Acumula el daño; el número sale al acabar la ventana (o al morir) para no tapar la nave con una ráfaga.
 func _queue_damage_text(dealt: float) -> void:
@@ -319,6 +336,8 @@ func _end_slow() -> void:
 
 # Destello de golpe; al acabar vuelve al color normal, o al tinte si está ralentizado.
 func flash() -> void:
+	if _deflected:
+		return
 	var tween: Tween = create_tween()
 	tween.tween_property(sprite, "modulate", _rest_color(), HIT_FLASH_TIME).from(SLOW_FLASH)
 	tween.tween_callback(func() -> void: sprite.modulate = _rest_color())

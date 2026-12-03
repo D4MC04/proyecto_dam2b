@@ -4,6 +4,7 @@
 [ext_resource type="Resource" uid="uid://do4ht7x2audbo" path="res://resources/enemy_data/acorazado.tres" id="2_8hcuq"]
 [ext_resource type="Resource" uid="uid://bakq6nmr73sl0" path="res://resources/enemy_data/dart_rojo.tres" id="2_n00ip"]
 [ext_resource type="Resource" path="res://resources/enemy_data/cruiser.tres" id="2_w5laf"]
+[ext_resource type="Resource" path="res://resources/enemy_data/shell.tres" id="enemy_shell"]
 [ext_resource type="Resource" uid="uid://bfiipacu4434d" path="res://resources/enemy_data/wasp.tres" id="3_n00ip"]
 [ext_resource type="Resource" path="res://resources/enemy_data/streak.tres" id="6_nc73y"]
 [ext_resource type="Script" uid="uid://bov3v8pbstdra" path="res://scripts/resources/WaveData.gd" id="7_lgbi6"]
@@ -88,8 +89,8 @@ pause_after = 1.0
 
 [sub_resource type="Resource" id="Resource_m6xys"]
 script = ExtResource("1_l78e2")
-enemy_data = ExtResource("2_w5laf")
-count = 2
+enemy_data = ExtResource("enemy_shell")
+count = 3
 pause_after = 1.2
 
 [sub_resource type="Resource" id="Resource_0jjyp"]

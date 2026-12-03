@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dclc5suu1kxn3" path="res://scripts/resources/SpawnGroup.gd" id="1_8v2ea"]
 [ext_resource type="Resource" path="res://resources/enemy_data/cruiser.tres" id="2_8v2ea"]
+[ext_resource type="Resource" path="res://resources/enemy_data/shell.tres" id="enemy_shell"]
 [ext_resource type="Resource" uid="uid://do4ht7x2audbo" path="res://resources/enemy_data/acorazado.tres" id="2_a0d8w"]
 [ext_resource type="Resource" uid="uid://bfiipacu4434d" path="res://resources/enemy_data/wasp.tres" id="3_a0d8w"]
 [ext_resource type="Resource" uid="uid://bakq6nmr73sl0" path="res://resources/enemy_data/dart_rojo.tres" id="6_26vu3"]
@@ -24,8 +25,8 @@ path_index = 1
 
 [sub_resource type="Resource" id="Resource_srhfx"]
 script = ExtResource("1_8v2ea")
-enemy_data = ExtResource("2_8v2ea")
-count = 2
+enemy_data = ExtResource("enemy_shell")
+count = 3
 pause_after = 2.5
 
 [sub_resource type="Resource" id="Resource_fobpw"]

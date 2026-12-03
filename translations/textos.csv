@@ -139,6 +139,8 @@ ENEMY_REPARADORA_NAME,Mender,Mender
 ENEMY_REPARADORA_DESC,"Nave de apoyo que se vacía para curar: engancha un rayo a la nave más dañada de cerca y le pasa su propia vida. Si nadie la para, se gasta sola.","Support ship that drains itself to heal: it hooks a beam to the most damaged ship nearby and gives it its own health. Left alone, it burns itself out."
 ENEMY_SABOTEADORA_NAME,Payload,Payload
 ENEMY_SABOTEADORA_DESC,"Bomba voladora que late cada vez más rápido según avanza. Al morir explota: apaga las torretas cercanas y daña a las naves de alrededor.","Flying bomb that pulses faster as it advances. When destroyed it explodes, shutting down nearby turrets and damaging the ships around it."
+ENEMY_SHELL_NAME,Shell,Shell
+ENEMY_SHELL_DESC,"Su coraza resta 5 de daño a cada golpe: los flojos apenas le hacen nada.","Its armor takes 5 damage off every hit: weak ones barely scratch it."
 ENEMY_STREAK_NAME,Streak,Streak
 ENEMY_STREAK_DESC,"La nave más rápida. Va sola o en pareja, no en enjambre.","The fastest ship. Flies alone or in pairs, never in swarms."
 ENEMY_VANGUARD_NAME,Vanguard,Vanguard
@@ -259,6 +261,7 @@ STAT_AMP,AMPLIF.,AMPLIF.
 STAT_DAMAGE,DAÑO,DAMAGE
 STAT_JUMP,SALTO,JUMP
 STAT_HEALTH,VIDA,HEALTH
+STAT_ARMOR,BLINDAJE,ARMOR
 STAT_SPEED,VELOCIDAD,SPEED
 STAT_LOOT,BOTÍN,LOOT
 STAT_COST,COSTE,COST
