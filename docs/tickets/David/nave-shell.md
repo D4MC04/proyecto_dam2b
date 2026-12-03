@@ -1,6 +1,6 @@
 # Nave nueva: Shell
 
-Estado: propuesta
+Estado: aceptada
 Prioridad: media
 Modelo recomendado: opus
 Esfuerzo recomendado: medium
