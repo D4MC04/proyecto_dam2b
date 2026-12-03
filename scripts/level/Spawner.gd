@@ -123,17 +123,19 @@ func _process(delta: float) -> void:
 		return
 	_elapsed += delta
 	while _next_index < _entries.size() and _entries[_next_index].time <= _elapsed:
-		_spawn(_entries[_next_index])
+		_spawn(_entries[_next_index], _elapsed - _entries[_next_index].time)
 		_next_index += 1
 	if _next_index >= _entries.size():
 		_spawning = false
 		wave_spawn_finished.emit(_wave_index)
 		_check_cleared()
 
-func _spawn(entry: SpawnEntry) -> void:
+## lag: segundos que el frame llega tarde respecto al tiempo de la entrada (tirón o velocidad x4).
+func _spawn(entry: SpawnEntry, lag: float) -> void:
 	var index: int = entry.path_index % paths.size()
 	# Los caminos empiezan 2 casillas fuera del mapa: las naves entran volando desde fuera de la pantalla.
-	_spawn_enemy(entry.enemy_data, paths[index], 0.0)
+	# Se adelanta lo que ya habría avanzado en ese retraso, para que las del grupo mantengan su separación.
+	_spawn_enemy(entry.enemy_data, paths[index], lag * entry.enemy_data.speed)
 
 func _spawn_enemy(data: EnemyData, path: Path2D, progress: float) -> Enemy:
 	var enemy: Enemy = ENEMY_SCENE.instantiate()
