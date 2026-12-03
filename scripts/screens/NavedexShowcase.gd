@@ -249,9 +249,9 @@ func _build_turret(data: TurretData, world: Vector2) -> void:
 		_level.add_child(timer)
 		_spawn_group(scene)
 
-# Archivo de la torreta base (el de una mejora es el de su base + "_fusion").
+# Archivo de la torreta base (el de una mejora es el de su base + "_fusion" o "_level3").
 func _turret_base(data: TurretData) -> String:
-	return data.resource_path.get_file().get_basename().trim_suffix("_fusion")
+	return data.resource_path.get_file().get_basename().trim_suffix("_fusion").trim_suffix("_level3")
 
 # Saca por cada camino un grupo de naves en fila, por donde entra en la vitrina, si caben.
 func _spawn_group(scene: Dictionary) -> void:

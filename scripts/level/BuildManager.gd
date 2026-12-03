@@ -176,7 +176,9 @@ func _update_preview(mouse_pos: Vector2) -> void:
 func _hide_preview() -> void:
 
 	_preview.visible = false
-	grid.set_preview_cell(Vector2i(-9999, -9999))
+	# La vitrina de la Navedex usa un BuildManager sin Grid.
+	if grid != null:
+		grid.set_preview_cell(Vector2i(-9999, -9999))
 	_last_cell = Vector2i(-9999, -9999)
 	_last_data = null
 
