@@ -20,7 +20,7 @@ El candado actual se ve muy simple. Falta dar con un diseño que guste y que vay
 ## Qué leer
 - docs/design/menu.md › "Navedex"
 - docs/design/ui.md › "TurretButton" (Bloqueado)
-- scripts/level_ui/TurretButton.gd › `_get_locked_texture()`, `_build_locked_image()`
+- scripts/level_ui/TurretButton.gd › `get_locked_texture()`, `_build_locked_image()`
 - scripts/screens/Navedex.gd › `_ready()`, `_select()`
 - scripts/screens/NavedexShowcase.gd › `_build_turret()`
 
