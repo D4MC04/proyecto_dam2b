@@ -38,14 +38,14 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 | Aniquilador | Disintegrator | 900 | 60/130/280 por s | 128 | no se usa | Sube de nivel en la mitad de tiempo (`level_time` 0,75) |
 | Amplificador mayor | Amplificador | 800 | no ataca | aura 100 | no se usa | Las torretas de su aura ganan el efecto mayor |
 
-**Nivel 3 (provisional).** De momento cada `<x>_level3.tres` usa los sprites y el ataque del nivel 2 (sin `upgrade_frames`), con nombre "<nivel 2> III" y la misma descripción; cada torreta lo sustituirá por su propio diseño (la Lanza dorada y la Lámpara de plasma ya lo tienen, y el Cinturón III su aspecto). Sus números siguen el mismo camino que la mejora 1 → 2 pero con medio paso: cada stat que cambió del nivel 1 al 2 vuelve a cambiar en la misma dirección la mitad (nivel 3 = nivel 2 + (nivel 2 − nivel 1) / 2). Los stats propios van en recursos `<x>_level3` (`collision_shapes/`, `bullet_data/<x>_level3_bullet`, `pulse_data/`, `chain_data/`, `beam_data/`, `focus_beam_data/`, `orbit_data/`). No se repite lo que en el nivel 2 empeoró para compensar una mecánica nueva (cadencia del Lanzamisiles por la salva) ni lo visual (velocidad de bala, `growth`, `fire_frame`, `tint`).
+**Nivel 3 (provisional).** De momento cada `<x>_level3.tres` usa los sprites y el ataque del nivel 2 (sin `upgrade_frames`), con nombre "<nivel 2> III" y la misma descripción; cada torreta lo sustituirá por su propio diseño (la Lanza dorada, la Lámpara de plasma y el Doble remolino ya lo tienen, y el Cinturón III su aspecto). Sus números siguen el mismo camino que la mejora 1 → 2 pero con medio paso: cada stat que cambió del nivel 1 al 2 vuelve a cambiar en la misma dirección la mitad (nivel 3 = nivel 2 + (nivel 2 − nivel 1) / 2). Los stats propios van en recursos `<x>_level3` (`collision_shapes/`, `bullet_data/<x>_level3_bullet`, `pulse_data/`, `chain_data/`, `beam_data/`, `focus_beam_data/`, `orbit_data/`). No se repite lo que en el nivel 2 empeoró para compensar una mecánica nueva (cadencia del Lanzamisiles por la salva) ni lo visual (velocidad de bala, `growth`, `fire_frame`, `tint`).
 
 | Nivel 3 | Coste | Cambios respecto al nivel 2 |
 |---|---|---|
 | Lanza dorada (diseño propio) | 400 | Tres lanzas que disparan por turnos (izquierda, centro y derecha, `muzzle_offsets`); daño 5 → 7, cadencia 0,15 → 0,12 s, alcance 70 → 80; dardo de 340 px/s con estela (`trail_frames`) y chispazo oro (`impact_frames`). Sprites propios en `turret_level3/` (ver [art.md](art.md)) |
 | Minigun pesada III | 800 | Daño 14 → 17, alcance 96 → 104, cadencia 0,3 → 0,25 (mínima 0,04 → 0,035), 105 disparos hasta sobrecalentarse, parada 1,5 s, tubos 0,275 s |
 | Lanzamisiles II | 1000 | Un solo cohete gigante de 120 de daño (antes salva de 2 × 60), alcance 80 → 90 (área y velocidad igual que el nivel 2). Ya tiene sus sprites propios (`turret2_level3/`) y su animación de mejora |
-| Cryo ventisca III | 1000 | Daño 12 → 15, alcance 96 → 112 (`wave_scale` 1,75), frena al 25 % durante 5 s |
+| Doble remolino (diseño propio) | 1000 | Daño 12 → 18, cadencia 2,0 → 1,8 s, alcance 96 → 112 (`wave_scale` 1,75, `start_radius` y `growth` 14 para que el borde llegue a 112), frena al 30 % durante 5 s (con el Amplificador, al tope de 0,25). Sin mecánica nueva (decisión del usuario): una sola onda, como el nivel 2. Sprites propios en `cryo_level3/` (engranaje de 6 dientes con dos aros que giran en sentidos contrarios, ver [art.md](art.md)); onda, impacto y escarcha del nivel 2 |
 | Lámpara de plasma (diseño propio) | 1400 | Daño 50 → 60, 7 objetivos (8 por la fórmula, se deja en 7), saltos de 88 px, alcance 120 → 125. Sin mecánica nueva (excepción pedida). Sprites propios en `tesla_level3/` (ver [art.md](art.md)) |
 | Cinturón III (diseño propio) | 1400 | Tres anillos elípticos tipo átomo, 4 cargas por anillo; cadencia 1,0 → 0,7 s, daño 85 → 103, alcance 96 → 104, 120°/s. Sprites propios en `orbiter_level3/` (diseño "Armilla", ver [art.md](art.md)) y animación de mejora |
 | Rail Gauss III | 2000 | Daño 800 → 975, cadencia 4,5 → 4,25 s, haz de 1000 px y `half_width` 18, alcance 176 → 184 |
@@ -194,6 +194,7 @@ DPS efectivo = DPS a un objetivo × objetivos que se estiman golpeados por dispa
 | Minigun pesada | 600 (600) | 1 | 91 (65), pico 350 | 91 (65) | 0,15 (0,11) | 0,15 (0,11) |
 | Cryo | 250 (250) | 6 | 3 (2) | 18 (15) + frena 45 % | 0,012 (0,010) | 0,07 (0,06) |
 | Cryo ventisca | 750 (750) | 9 | 6 (4) | 54 (36) + frena 65 % | 0,008 (0,005) | 0,07 (0,05) |
+| Doble remolino | 1750 (1750) | 12 | 10 (8) | 120 (90) + frena 70 % | 0,006 (0,004) | 0,07 (0,05) |
 | Lanzacohetes | 200 (300) | 2,2 | 23 (27) | 51 (59) | 0,12 (0,09) | 0,26 (0,20) |
 | Lanzamisiles | 600 (900) | 2,8 | 67 (52) + frena | 187 (147) + frena | 0,11 (0,06) | 0,31 (0,16) |
 | Tesla | 350 (400) | 2,6 | 23 (23) | 60 (60) | 0,07 (0,06) | 0,17 (0,15) |
