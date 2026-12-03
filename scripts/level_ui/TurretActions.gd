@@ -1,32 +1,37 @@
-extends VBoxContainer
+extends HBoxContainer
 class_name TurretActions
-## Recuadro con los iconos de Mejorar (flecha) y Vender (papelera) que sale encima de la torreta colocada seleccionada (debajo
-## si arriba no cabe en el área de juego). Solo emite peticiones; LevelUI y LevelState deciden.
+## Recuadro con los botones de Mejorar (flecha verde) y Vender (papelera roja), uno al lado del otro,
+## que sale encima de la torreta colocada seleccionada (debajo si arriba no cabe en el área de juego).
+## Solo emite peticiones; LevelUI y LevelState deciden.
 
 ## El jugador pulsa "Vender" por segunda vez (la primera pide confirmar).
 signal sell_requested
 ## El jugador pulsa "Mejorar"; la torreta y el dinero los gestiona BuildManager.
 signal upgrade_requested
 
-const BG_COLOR: Color = Color("#0e1626")
-const BORDER_COLOR: Color = Color("#1c7496")
-const HOVER_BG_COLOR: Color = Color("#16243c")
-const HOVER_BORDER_COLOR: Color = Color("#40e0f0")
-const PRESSED_BG_COLOR: Color = Color("#14304a")
+# Colores de cada botón por estado: [fondo normal, borde normal, fondo hover, borde hover,
+# fondo pulsado, borde pulsado y texto]. Fondo oscuro con el color en el borde, el icono y el precio.
+const UPGRADE_COLORS: Array[Color] = [Color("#0c2018"), Color("#1c7440"), Color("#123c26"), Color("#3cb860"), Color("#1c7440"), Color("#c4f5d0")]
+const SELL_COLORS: Array[Color] = [Color("#240c18"), Color("#961432"), Color("#46102a"), Color("#ff3c5a"), Color("#961432"), Color("#ffaabe")]
+# Esperando el segundo clic de Vender: rojo vivo que parpadea entre estos dos pares (fondo, borde).
+const CONFIRM_BRIGHT: Array[Color] = [Color("#c81e46"), Color.WHITE]
+const CONFIRM_DIM: Array[Color] = [Color("#961432"), Color("#ff3c5a")]
+const CONFIRM_BLINK_TIME: float = 0.35
 const DISABLED_BG_COLOR: Color = Color("#0a0f1a")
-const DISABLED_BORDER_COLOR: Color = Color("#1c4a60")
-const DISABLED_FONT_COLOR: Color = Color(1, 1, 1, 0.3)
+const DISABLED_BORDER_COLOR: Color = Color("#262c3a")
+const DISABLED_FONT_COLOR: Color = Color("#4c566a")
 # Hueco en px entre el centro de la torreta y el borde del recuadro (media casilla, más lo que
 # sobresalen los cañones y un respiro).
 const TURRET_GAP: float = 22.0
-# Margen del texto de los botones al borde, en px.
-const BUTTON_H_MARGIN: float = 6.0
-const BUTTON_V_MARGIN: float = 2.0
-# Hueco en px entre el icono y el precio.
-const ICON_TEXT_GAP: int = 3
+# Margen del icono al borde de arriba y a los lados, en px.
+const BUTTON_TOP_MARGIN: float = 4.0
+const BUTTON_H_MARGIN: float = 4.0
+# Alto en px (desde arriba del botón) donde va el centro de la línea del precio, bajo el icono de 18 px.
+const PRICE_CENTER_Y: float = 31.0
 const UPGRADE_ICON: Texture2D = preload("res://assets/ui/upgrade.png")
+const UPGRADE_OFF_ICON: Texture2D = preload("res://assets/ui/upgrade_off.png")
 const SELL_ICON: Texture2D = preload("res://assets/ui/sell_closed.png")
-# Papelera con la tapa levantada: se ve mientras espera el segundo clic que confirma la venta.
+# Papelera blanca con la tapa levantada: se ve mientras espera el segundo clic que confirma la venta.
 const SELL_OPEN_ICON: Texture2D = preload("res://assets/ui/sell_open.png")
 
 @onready var upgrade_button: Button = %UpgradeButton
@@ -38,10 +43,15 @@ var tutorial_hints: TutorialHints
 var _turret: Turret
 var _money: int = 0
 var _confirming_sell: bool = false
+var _blink_time: float = 0.0
+var _blink_bright: bool = true
 
 func _ready() -> void:
 	for button: Button in [upgrade_button, sell_button]:
-		_style_button(button)
+		button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+		button.add_theme_color_override(&"icon_disabled_color", Color.WHITE)
+		_price_label(button).add_theme_color_override(&"font_shadow_color", Color.TRANSPARENT)
+	_paint(upgrade_button, UPGRADE_COLORS)
 	upgrade_button.pressed.connect(_on_upgrade_pressed)
 	sell_button.pressed.connect(_on_sell_pressed)
 	hide()
@@ -64,19 +74,51 @@ func set_money(amount: int) -> void:
 	if visible:
 		_refresh_upgrade()
 
+# Mientras espera el segundo clic, Vender parpadea.
+func _process(delta: float) -> void:
+	if not visible or not _confirming_sell:
+		return
+	_blink_time += delta
+	if _blink_time >= CONFIRM_BLINK_TIME:
+		_blink_time = 0.0
+		_blink_bright = not _blink_bright
+		_refresh_sell()
+
 func _refresh() -> void:
-	sell_button.icon = SELL_OPEN_ICON if _confirming_sell else SELL_ICON
-	sell_button.text = "+" + UiFormat.money(_turret.get_sell_value())
+	_set_price(sell_button, "+" + UiFormat.money(_turret.get_sell_value()))
 	if _turret.data.fusion != null:
-		upgrade_button.icon = UPGRADE_ICON
-		upgrade_button.text = "-" + UiFormat.money(_turret.data.fusion.cost)
+		_set_price(upgrade_button, "-" + UiFormat.money(_turret.data.fusion.cost))
+	_blink_time = 0.0
+	_blink_bright = true
+	_refresh_sell()
 	_refresh_upgrade()
-	# El texto cambia el ancho: se encoge al mínimo y se recoloca.
 	reset_size()
 	_reposition()
 
 func _refresh_upgrade() -> void:
 	upgrade_button.disabled = _turret.data.fusion != null and _money < _turret.data.fusion.cost
+	upgrade_button.icon = UPGRADE_OFF_ICON if upgrade_button.disabled else UPGRADE_ICON
+	_price_label(upgrade_button).add_theme_color_override(&"font_color", DISABLED_FONT_COLOR if upgrade_button.disabled else UPGRADE_COLORS[5])
+
+func _refresh_sell() -> void:
+	sell_button.icon = SELL_OPEN_ICON if _confirming_sell else SELL_ICON
+	if not _confirming_sell:
+		_paint(sell_button, SELL_COLORS)
+		_price_label(sell_button).add_theme_color_override(&"font_color", SELL_COLORS[5])
+		return
+	var pair: Array[Color] = CONFIRM_BRIGHT if _blink_bright else CONFIRM_DIM
+	_paint(sell_button, [pair[0], pair[1], pair[0], pair[1], CONFIRM_DIM[0], Color.WHITE])
+	_price_label(sell_button).add_theme_color_override(&"font_color", Color.WHITE)
+
+# El precio va en un Label propio bajo el icono: el texto del Button deja demasiado hueco debajo.
+func _set_price(button: Button, text: String) -> void:
+	var label: Label = _price_label(button)
+	label.text = text
+	label.size = Vector2(button.custom_minimum_size.x, 0.0)
+	label.position = Vector2(0.0, roundf(PRICE_CENTER_Y - label.get_minimum_size().y / 2.0))
+
+func _price_label(button: Button) -> Label:
+	return button.get_node(^"PriceLabel")
 
 func _on_upgrade_pressed() -> void:
 	if tutorial_hints == null or tutorial_hints.allows(TutorialHints.Action.UPGRADE):
@@ -102,19 +144,17 @@ func _reposition() -> void:
 		y = turret_pos.y + TURRET_GAP
 	position = Vector2(roundf(x), roundf(y))
 
-func _style_button(button: Button) -> void:
-	button.add_theme_stylebox_override("normal", _create_style(BG_COLOR, BORDER_COLOR))
-	button.add_theme_stylebox_override("hover", _create_style(HOVER_BG_COLOR, HOVER_BORDER_COLOR))
-	button.add_theme_stylebox_override("pressed", _create_style(PRESSED_BG_COLOR, HOVER_BORDER_COLOR))
-	button.add_theme_stylebox_override("disabled", _create_style(DISABLED_BG_COLOR, DISABLED_BORDER_COLOR))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	button.add_theme_color_override("font_disabled_color", DISABLED_FONT_COLOR)
-	button.add_theme_constant_override("h_separation", ICON_TEXT_GAP)
+func _paint(button: Button, colors: Array[Color]) -> void:
+	button.add_theme_stylebox_override(&"normal", _create_style(colors[0], colors[1]))
+	button.add_theme_stylebox_override(&"hover", _create_style(colors[2], colors[3]))
+	button.add_theme_stylebox_override(&"pressed", _create_style(colors[4], colors[5]))
+	button.add_theme_stylebox_override(&"hover_pressed", _create_style(colors[4], colors[5]))
+	button.add_theme_stylebox_override(&"disabled", _create_style(DISABLED_BG_COLOR, DISABLED_BORDER_COLOR))
 
 func _create_style(bg: Color, border: Color) -> ClippedBoxStyle:
 	var style: ClippedBoxStyle = ClippedBoxStyle.create(bg, border)
 	style.content_margin_left = BUTTON_H_MARGIN
 	style.content_margin_right = BUTTON_H_MARGIN
-	style.content_margin_top = BUTTON_V_MARGIN
-	style.content_margin_bottom = BUTTON_V_MARGIN
+	style.content_margin_top = BUTTON_TOP_MARGIN
+	style.content_margin_bottom = 0.0
 	return style
