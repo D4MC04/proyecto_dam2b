@@ -98,7 +98,6 @@ func _try_place(mouse_pos: Vector2) -> void:
 	turret.data = data
 	add_child(turret)
 	turret.global_position = grid.center(cell)
-	turret.invested = data.cost
 	turret.play_build()
 
 	grid.register_turret(cell, turret)
@@ -128,7 +127,6 @@ func upgrade_selected() -> void:
 	var cell: Vector2i = grid.cell(old.global_position)
 	var turret: Turret = turret_scene.instantiate()
 	turret.data = fused
-	turret.invested = old.invested + fused.cost
 	turret.kills = old.kills
 	turret.damage_dealt = old.damage_dealt
 	var old_aims: bool = old.aims_cannon()
@@ -142,6 +140,8 @@ func upgrade_selected() -> void:
 	if old_aims and turret.aims_cannon():
 		turret.cannon.rotation = cannon_rotation
 	turret.play_upgrade()
+	# Aparte de `built_`, para no cambiar la torreta favorita.
+	GameState.add_stat("upgraded_" + fused.resource_path.get_file().get_basename())
 	GameState.register_fusion(fused)
 	grid.register_turret(cell, turret)
 	state.inspect_placed(turret)

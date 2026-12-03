@@ -3,8 +3,8 @@ extends Control
 ## Archivo del menú, dentro de la tablet de la oficina (MainMenu se acerca a ella y esto aparece encima):
 ## el terminal de frente con sus botones físicos NAVES / TORRETAS / Volver. En la pantalla, lo elegido
 ## manda: arriba la vitrina con su escena en vivo (NavedexShowcase), debajo nombre, descripción y stats
-## con barra, y abajo un carrusel para elegir. Los que aún no han salido en una partida se ven en
-## silueta y con "???".
+## con barra, y abajo un carrusel para elegir. Las naves no vistas se ven en silueta, y las torretas sin
+## desbloquear y las mejoras nunca construidas, con el candado de la tienda; todas con "???".
 
 signal back_pressed
 
@@ -66,6 +66,8 @@ const BAR_HEIGHT: int = 3
 var _entries: Array[InspectableData] = []
 var _selected: int = 0
 var _cells: Array[EnemyCell] = []
+# El candado de cada celda, encima de ella.
+var _locks: Array[TextureRect] = []
 # Cadena de versiones de la torreta mostrada (base, mejora...) y cuál se ve.
 var _versions: Array[TurretData] = []
 var _version_index: int = 0
@@ -101,6 +103,11 @@ func _ready() -> void:
 		@warning_ignore("integer_division")
 		cell.pressed.connect(_step.bind(i - CAROUSEL_CELLS / 2))
 		_cells.append(cell)
+		var lock: TextureRect = TextureRect.new()
+		lock.texture = TurretButton.get_locked_texture(Vector2i(CELL_SIZE, CELL_SIZE))
+		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(lock)
+		_locks.append(lock)
 	_open_tab(TAB_ENEMIES)
 	visibility_changed.connect(_on_visibility_changed)
 
@@ -181,9 +188,13 @@ func _open_tab(tab: int) -> void:
 	showcase.custom_minimum_size.y = SHIP_SHOWCASE_MIN_HEIGHT if enemies else TURRET_SHOWCASE_HEIGHT
 	showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL if enemies else Control.SIZE_FILL
 	spacer.size_flags_vertical = Control.SIZE_FILL if enemies else Control.SIZE_EXPAND_FILL
-	for file: String in (ENEMY_FILES if enemies else TURRET_FILES):
-		var data: InspectableData = load((ENEMY_DIR if enemies else TURRET_DIR) + file + ".tres") as InspectableData
-		_entries.append(data)
+	if enemies:
+		for file: String in ENEMY_FILES:
+			_entries.append(load(ENEMY_DIR + file + ".tres") as InspectableData)
+	else:
+		# En el orden en que se desbloquean.
+		_entries.append_array(GameData.turret_order)
+	for data: InspectableData in _entries:
 		_collect_stat_max(data)
 	_select(0)
 
@@ -213,7 +224,9 @@ func _select(index: int) -> void:
 		var data: InspectableData = _entries[posmod(index + i - CAROUSEL_CELLS / 2, _entries.size())]
 		var cell: EnemyCell = _cells[i]
 		cell.setup(data, 0)
-		cell.icon_rect.modulate = Color.WHITE if _is_known(data) else Color.BLACK
+		var known: bool = _is_known(data)
+		_locks[i].visible = not known and data is TurretData
+		cell.icon_rect.modulate = Color.WHITE if known else Color.TRANSPARENT if data is TurretData else Color.BLACK
 		@warning_ignore("integer_division")
 		cell.set_pressed_no_signal(i == CAROUSEL_CELLS / 2)
 	_versions.clear()
@@ -224,10 +237,11 @@ func _select(index: int) -> void:
 		turret = turret.fusion
 	_show_entry(_entries[index])
 
-# Las torretas siempre se conocen; las naves, solo si ya han salido en una partida.
+# Naves: si ya han salido en una partida. Torretas: ver GameState.knows_turret().
 func _is_known(data: InspectableData) -> bool:
-	var enemy: EnemyData = data as EnemyData
-	return enemy == null or GameState.has_seen_enemy(enemy)
+	if data is TurretData:
+		return GameState.knows_turret(data as TurretData)
+	return GameState.has_seen_enemy(data as EnemyData)
 
 # Pasa a la versión anterior (-1) o siguiente (+1) de la torreta.
 func _change_version(step: int) -> void:
@@ -242,9 +256,10 @@ func _show_entry(data: InspectableData) -> void:
 	# Invisibles (no ocultas) en las naves para que el nombre no se mueva.
 	prev_button.modulate.a = 1.0 if turret != null else 0.0
 	next_button.modulate.a = 1.0 if turret != null else 0.0
-	fusion_label.visible = turret != null and turret.fusion != null
+	fusion_label.visible = seen and turret != null and turret.fusion != null
 	if fusion_label.visible:
-		fusion_label.text = tr("NAVEDEX_UPGRADE") % turret.fusion.get_inspect_name().to_upper()
+		var upgrade_name: String = turret.fusion.get_inspect_name().to_upper() if _is_known(turret.fusion) else UNKNOWN_TEXT
+		fusion_label.text = tr("NAVEDEX_UPGRADE") % upgrade_name
 	showcase.show_data(data, seen)
 	name_label.text = data.get_inspect_name().to_upper() if seen else UNKNOWN_TEXT
 	description_label.text = data.get_inspect_description() if seen else ""
