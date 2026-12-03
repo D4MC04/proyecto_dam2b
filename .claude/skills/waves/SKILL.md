@@ -1,12 +1,12 @@
 ---
-name: oleadas
+name: waves
 description: Diseño de oleadas y niveles de Astro Artillery - qué naves salen, en qué grupos, con qué pausas, por qué caminos, cuántas oleadas y con cuánto dinero inicial, y en qué nivel se presenta cada nave. Usar siempre que haya que diseñar, prototipar, revisar, retocar o equilibrar oleadas de cualquier nivel (también dentro de /work, /fix, /add, /ideas y /check), o decidir qué naves trae un nivel.
 argument-hint: "[nivel u oleadas a diseñar]"
 ---
 
 Oleadas: $ARGUMENTS
 
-Esta skill fija **cómo** se diseñan las oleadas y **qué reglas** cumplen. La filosofía y las reglas están en `.claude/skills/oleadas/reglas.md`: léelo entero antes de tocar nada. La referencia de cómo se aplican es el nivel 1 (oleadas 1 a 9), diseñado a mano por el usuario.
+Esta skill fija **cómo** se diseñan las oleadas y **qué reglas** cumplen. La filosofía y las reglas están en `.claude/skills/waves/reglas.md`: léelo entero antes de tocar nada. La referencia de cómo se aplican es el nivel 1 (oleadas 1 a 9), diseñado a mano por el usuario.
 
 ## 1. Qué leer (solo lo necesario)
 - Las oleadas actuales del nivel: `resources/level_data/level_N.tres` (lista `waves`, `starting_money`, `turrets`) y sus `resources/wave_data/level_N*.tres`. El orden de las oleadas es el de la lista `waves`, no el número del archivo.

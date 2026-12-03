@@ -52,7 +52,7 @@
 - Cualquier cambio o asset visual (sprites, animaciones, efectos, UI, visuales hechos en código) sigue la skill `design` (`.claude/skills/design/SKILL.md` y sus reglas en `reglas.md`): decide si van bocetos o cambio directo y afina las reglas con cada corrección.
 
 ## Oleadas y niveles
-- Diseñar, retocar o equilibrar oleadas (y decidir qué naves trae un nivel) sigue la skill `oleadas` (`.claude/skills/oleadas/SKILL.md` y sus reglas en `reglas.md`), que se afina con cada corrección.
+- Diseñar, retocar o equilibrar oleadas (y decidir qué naves trae un nivel) sigue la skill `waves` (`.claude/skills/waves/SKILL.md` y sus reglas en `reglas.md`), que se afina con cada corrección.
 
 ## Antes de dar algo por terminado
 - Comprobar con el agente `probador` que el proyecto carga sin errores en headless. Busca Godot en la variable de entorno `GODOT`, que cada uno pone en su `.claude/settings.local.json` (ver docs/CLAUDE-CODE.md).
