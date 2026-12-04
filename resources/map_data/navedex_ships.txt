@@ -1,0 +1,8 @@
+# Vitrina de la Navedex, naves: un pasillo recto de lado a lado por el que vuela la nave elegida.
+# Datos de scripts/tools/map_generator.gd.
+
+size = 28 16
+seed = 731
+rocks = grey ice
+path = -3,8 31,8
+landmark = ship 1,1
