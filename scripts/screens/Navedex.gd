@@ -50,6 +50,8 @@ const LIGHT_STRIP_Y: int = 153
 const STAT_MARGIN: Vector2i = Vector2i(3, 0)
 # Lo que tarda una barra de stat en ir de su largo anterior al nuevo.
 const BAR_TIME: float = 0.25
+# Grosor de la línea cian de abajo de cada barra, en píxeles del juego.
+const BAR_LINE: float = 2.0
 # Grupo de los rellenos de las barras, para repintar sus líneas.
 const BAR_GROUP: StringName = &"navedex_bars"
 # Pestañas de versión de torreta: alto, lado del mini icono y su margen izquierdo.
@@ -369,10 +371,10 @@ func _set_bar_ratio(ratio: float, fill: ColorRect, label: String) -> void:
 	fill.offset_right = roundf((holder.size.x + 2 * STAT_MARGIN.x) * ratio) - STAT_MARGIN.x
 
 # Línea cian de abajo de la barra, ajustada a los píxeles de la pantalla: con la ventana a una escala no
-# entera (1366x768...), una línea de 1 px del juego salía de 1 o de 2 px según la fila.
+# entera (1366x768...), una línea fina salía con distinto grosor según la fila.
 func _draw_bar_line(fill: ColorRect) -> void:
 	var to_screen: Transform2D = fill.get_viewport().get_final_transform() * fill.get_global_transform_with_canvas()
 	var scale_y: float = to_screen.get_scale().y
-	var thickness: float = maxf(1.0, floorf(scale_y + 0.01))
+	var thickness: float = maxf(1.0, roundf(BAR_LINE * scale_y))
 	var top: float = roundf((to_screen * Vector2(0.0, fill.size.y)).y) - thickness
 	fill.draw_rect(Rect2(0.0, (top - to_screen.origin.y) / scale_y, fill.size.x, thickness / scale_y), OfficePaint.CYAN)
