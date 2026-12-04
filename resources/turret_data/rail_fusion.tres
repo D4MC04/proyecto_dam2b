@@ -11,6 +11,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Rail/RailgunCharging.wav" id="chg"]
 [ext_resource type="Resource" path="res://resources/amp_effects/rail.tres" id="amp"]
 [ext_resource type="Resource" path="res://resources/turret_data/rail_level3.tres" id="level3"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/rail_fusion_transform.tres" id="transform"]
 
 [resource]
 script = ExtResource("1")
@@ -20,6 +21,7 @@ name = "TURRET_RAIL_FUSION_NAME"
 attack_cooldown = 4.5
 icon = ExtResource("4")
 sprite_frames = ExtResource("5")
+upgrade_frames = ExtResource("transform")
 attack_range = ExtResource("2")
 muzzle_flash = ExtResource("6")
 muzzle_offset = Vector2(0, -14)

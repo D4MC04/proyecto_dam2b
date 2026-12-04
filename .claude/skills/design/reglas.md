@@ -27,7 +27,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Nada de píxeles de luz o de sombra sueltos que no sigan una forma (una luz de 1 px en una pieza pequeña, un brillo suelto): una luz es una pieza con su forma (franja, faro, bombilla) o no va. Ejemplos: se quitó la luz de 1 px de las abrazaderas del Cinturón III; y ver "Preferencias vistas" (caras).
 - Lo de dentro no toca el marco: deja al menos 1 px de aire entre una punta o pieza y la línea interior del marco. Ejemplo: la punta del cristal de la Tesla de nivel 1.
 - La placa también se diseña: la octogonal lisa de siempre se ve genérica. Cada torreta le pone algo propio y grande (juntas, remaches, luces empotradas, un engaste o un chasis), sin recargar los laterales.
-- Cada nivel de una torreta cambia el diseño (otra idea o pieza principal), no solo el tamaño: un nivel que es el anterior más gordo no se distingue. Ejemplo: Lanzacohetes, nivel 2 con el cohete en una ventana y depósitos; nivel 3 con el cohete a la vista sobre raíles, depósitos esféricos y rebufo al disparar.
+- Cada nivel de una torreta cambia el diseño (otra idea o pieza principal), no solo el tamaño: un nivel que es el anterior más gordo no se distingue. Ejemplo: Lanzacohetes, nivel 2 con el cohete en una ventana y depósitos; nivel 3 con el cohete a la vista sobre raíles, depósitos esféricos y rebufo al disparar. De un nivel al siguiente se añade algo grande a los lados y la base gana un poco de detalle, sin salirse de la misma línea, y cada nivel tiene su color (luces, carga y haz). Ejemplo: el Rail, de depósitos (cian) a depósitos con compuertas (carmesí); se rechazaron niveles 1 que eran el 2 encogido y otros con una idea distinta.
 - Los detalles de una pieza simétrica (luces, aros discontinuos y rejillas de la placa, franjas de una carcasa) son simétricos como ella: en la placa, el mismo dibujo en los cuatro cuartos; en un cuerpo, a izquierda y derecha. Solo la luz y la sombra rompen la simetría. Ejemplo: el aro verde de la placa del Cañón doble destacaba más abajo y a la derecha, y ahora sale del cuarto de arriba a la izquierda reflejado.
 
 ### Legibilidad
@@ -60,6 +60,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Golpes pequeños (1 px de retroceso, un destello) antes que sacudidas o explosiones grandes, salvo que sea el momento fuerte (morir, el meteorito).
 
 ### Construcción
+- Si se piden retoques de algo que ya existe, se parte de sus píxeles y solo se toca lo pedido: no se redibuja ni se "mejora" el resto de paso. Ejemplo: en el Rail de nivel 1 se pidió quitar cuatro puntos y doblar el agarre, y rehacerlo entero se rechazó.
 - Los sprites salen de un generador en `scripts/tools/` (plantilla de texto de un carácter por píxel, a veces de la mitad izquierda reflejada, o figuras calculadas), no se pintan a mano ni se editan sueltos: así se pueden rehacer y retocar. Los `.gd` se lanzan con `godot --headless --path . -s scripts/tools/<x>.gd`.
 - Cajas, marcos y paneles de UI se pintan en código con los estilos que ya hay (`ClippedBoxStyle`, `OverlayFrame`, `TabletFrameStyle`), no como PNG nuevos.
 
