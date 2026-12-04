@@ -96,8 +96,7 @@ func _try_place(mouse_pos: Vector2) -> void:
 
 	var turret: Node = turret_scene.instantiate()
 	turret.data = data
-	add_child(turret)
-	turret.global_position = grid.center(cell)
+	_add_turret(turret, cell)
 	turret.play_build()
 
 	grid.register_turret(cell, turret)
@@ -105,6 +104,17 @@ func _try_place(mouse_pos: Vector2) -> void:
 	GameState.add_stat("built_" + data.resource_path.get_file().get_basename())
 
 	_hide_preview()
+
+# Cuelgan siempre ordenadas por casilla: así atacan en el mismo orden se construyan en el que se construyan.
+func _add_turret(turret: Turret, cell: Vector2i) -> void:
+	turret.position = grid.center(cell)
+	add_child(turret)
+	for child: Node in get_children():
+		var other: Turret = child as Turret
+		if other != null and (other.position.y > turret.position.y
+				or (other.position.y == turret.position.y and other.position.x > turret.position.x)):
+			move_child(turret, other.get_index())
+			return
 
 # Sin tutorial en marcha (o fuera del nivel de emergencia) todo está permitido.
 func _tutorial_allows(action: TutorialHints.Action) -> bool:
@@ -134,11 +144,11 @@ func upgrade_selected() -> void:
 	# Se saca del árbol ya (tree_exiting libera la casilla) para que no borre el registro de la nueva.
 	remove_child(old)
 	old.queue_free()
-	add_child(turret)
-	turret.global_position = grid.center(cell)
+	_add_turret(turret, cell)
 	# El cañón sigue apuntando a donde apuntaba, también durante la animación de mejora.
 	if old_aims and turret.aims_cannon():
 		turret.cannon.rotation = cannon_rotation
+		turret.cannon.reset_physics_interpolation()
 	turret.play_upgrade()
 	# Aparte de `built_`, para no cambiar la torreta favorita.
 	GameState.add_stat("upgraded_" + fused.resource_path.get_file().get_basename())

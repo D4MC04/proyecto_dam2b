@@ -332,7 +332,7 @@ func set_state(new_state: UiState) -> void:
 	# La derrota y la victoria devuelven la velocidad a ×1; la pausa la conserva para volver a ella.
 	if new_state == UiState.LOST or new_state == UiState.WON:
 		_set_speed(NORMAL_SPEED)
-	Engine.time_scale = _speed if new_state == UiState.PLAYING else NORMAL_SPEED
+	GameSpeed.apply(_speed if new_state == UiState.PLAYING else NORMAL_SPEED)
 	# Con cualquier pantalla abierta (o en camino, durante la cámara lenta o el respiro) no se puede
 	# seleccionar torreta.
 	sidebar.set_selection_locked(new_state != UiState.PLAYING)
@@ -348,7 +348,7 @@ func set_state(new_state: UiState) -> void:
 		_screen_delay = create_tween().set_ignore_time_scale().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		if new_state == UiState.LOST:
 			# Cámara lenta: el juego se frena hasta casi pararse.
-			_screen_delay.tween_method(func(time_scale: float) -> void: Engine.time_scale = time_scale,
+			_screen_delay.tween_method(GameSpeed.apply,
 					1.0, SLOW_MOTION_MIN_SCALE, SLOW_MOTION_RAMP_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			_screen_delay.tween_interval(SLOW_MOTION_HOLD_TIME)
 		else:
@@ -357,7 +357,7 @@ func set_state(new_state: UiState) -> void:
 		var screen: OverlayScreen = _screens_by_state[new_state]
 		_screen_delay.tween_callback(func() -> void:
 			_screen_delay = null
-			Engine.time_scale = 1.0
+			GameSpeed.apply(NORMAL_SPEED)
 			get_tree().paused = true
 			_show_screen(screen))
 		return

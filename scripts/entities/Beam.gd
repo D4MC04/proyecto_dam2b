@@ -62,7 +62,8 @@ static func _set_texture(line: Line2D, tile: Texture2D) -> void:
 	line.texture_mode = Line2D.LINE_TEXTURE_TILE
 	line.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
-func _process(delta: float) -> void:
+# En pasos de física: mientras dura, el cañón no gira.
+func _physics_process(delta: float) -> void:
 	_age += delta
 	var index: int = int(_age / _data.frame_time)
 	if index >= _data.beam_textures.size():

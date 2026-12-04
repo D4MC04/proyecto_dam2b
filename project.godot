@@ -124,6 +124,8 @@ locale/fallback="es"
 
 [physics]
 
+common/max_physics_steps_per_frame=16
+common/physics_interpolation=true
 3d/physics_engine="Jolt Physics"
 
 [rendering]

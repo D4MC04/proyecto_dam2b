@@ -187,12 +187,16 @@ Objetivo: construyendo bien el ratio final va de 0,6 (nivel 1) a 0,85 (nivel 9) 
 
 Lleva el ciclo de oleadas del nivel: cuándo se lanzan, qué enemigos quedan vivos y el modo AUTO.
 
+### Pasos fijos
+
+Naves, torretas, balas y `Spawner` avanzan en pasos de física que duran siempre 1/60 s de juego. `GameSpeed.apply(velocidad)` (`scripts/level/GameSpeed.gd`) es lo único que escribe `Engine.time_scale`: además sube los pasos por segundo (60, 120 y 240 en ×1, ×2 y ×4), así que al acelerar se hacen más pasos, no pasos más largos. Si el equipo no da para tantos (tope de 16 por fotograma), el juego va más lento pero el resultado es el mismo. Más en [torretas.md](torretas.md) › "Combate determinista".
+
 ### Ciclo de oleadas
 
 - `setup(paths, waves)` solo guarda los datos. El nivel empieza en espera, sin enemigos, para dejar construir; la primera oleada se lanza con el botón de la pestaña Oleadas o con AUTO.
 - `start_next_wave() -> bool` lanza la siguiente oleada: toma sus entradas (`get_entries()`, ya ordenadas por `time`), pone el reloj a `-WAVE_START_DELAY` (2,5 s de espera hasta el tiempo 0) y emite `wave_started(index, total)` (índice desde 0). Devuelve `false` y no hace nada si el nivel no está limpio (la actual sigue sacando o quedan enemigos vivos) o no quedan oleadas (`can_start_next_wave()`). Así nunca conviven enemigos de dos oleadas.
-- En `_process` suma el tiempo y crea cada enemigo cuando su `time` se cumple. Al crear el último emite `wave_spawn_finished(index)`.
-- `_spawn(entry, lag)` llama a `_spawn_enemy(data, path, progress)` con el `Path2D` número `entry.path_index % paths.size()` y `progress` = `lag * data.speed`, donde `lag` es lo que el frame llega tarde respecto al `time` de la entrada (`_elapsed - time`). Así, si un tirón o el ×4 hacen que varias naves salgan en el mismo frame, cada una aparece donde estaría de haber salido a su hora y el grupo conserva su separación. Los caminos empiezan 2 casillas fuera del mapa, así que las naves entran volando desde fuera de la pantalla. `_spawn_enemy` instancia `scenes/entities/Enemy.tscn` como hijo de ese camino, lo pone en `progress` (antes de `setup`, para que su primer giro salga del camino), llama a `enemy.setup(data)`, lo apunta como vivo, conecta sus señales `died` y `reached_end` y lo devuelve.
+- En `_physics_process` suma el tiempo, emite `wave_entering(index)` al pasar por el tiempo 0 y crea cada enemigo cuando su `time` se cumple. Al crear el último emite `wave_spawn_finished(index)`.
+- `_spawn(entry, lag)` llama a `_spawn_enemy(data, path, progress)` con el `Path2D` número `entry.path_index % paths.size()` y `progress` = `lag * data.speed`, donde `lag` es lo que el paso llega tarde respecto al `time` de la entrada (`_elapsed - time`). Así, si varias naves salen en el mismo paso, cada una aparece donde estaría de haber salido a su hora y el grupo conserva su separación. Los caminos empiezan 2 casillas fuera del mapa, así que las naves entran volando desde fuera de la pantalla. `_spawn_enemy` instancia `scenes/entities/Enemy.tscn` como hijo de ese camino, lo pone en `progress` (antes de `setup`, para que su primer giro salga del camino), llama a `enemy.setup(data)`, lo apunta como vivo, conecta sus señales `died` y `reached_end` y lo devuelve.
 
 ### Enemigos vivos
 
@@ -216,6 +220,7 @@ Si el enemigo muerto se parte (`EnemyData.split_into`, ver [enemigos.md](enemigo
 | Señal | Cuándo |
 |---|---|
 | `wave_started(index, total)` | Al lanzar una oleada |
+| `wave_entering(index)` | En el tiempo 0 de la oleada, antes de que salga nadie. `Level` deja listas las torretas |
 | `wave_spawn_finished(index)` | Al crear el último enemigo de la oleada |
 | `wave_cleared(index)` | Cuando, tras lanzar la oleada `index`, el nivel pasa a limpio |
 | `all_waves_cleared` | Cuando se limpia la última oleada. La escucha `Level` (emite `won`) |
@@ -229,7 +234,7 @@ Si el enemigo muerto se parte (`EnemyData.split_into`, ver [enemigos.md](enemigo
 - Con AUTO activo, cuando el nivel queda limpio y quedan oleadas, empieza una cuenta atrás de `AUTO_WAVE_DELAY` (1,5 s) y después se lanza la siguiente.
 - Activarlo estando limpio (también antes de la primera oleada) arranca esa misma cuenta atrás.
 - Desactivarlo la cancela. Lanzar una oleada a mano también.
-- La cuenta atrás corre en `_process` del `Spawner`, con `process_mode` heredado, así que la pausa del juego la congela.
+- La cuenta atrás corre en `_physics_process` del `Spawner`, con `process_mode` heredado, así que la pausa del juego la congela.
 
 ## Mapa
 
