@@ -48,6 +48,14 @@ const BUTTON_LEDS: Array[int] = [32, 74, 115]
 const LIGHT_STRIP_Y: int = 153
 # Márgenes de cada fila de stat (horizontal, vertical).
 const STAT_MARGIN: Vector2i = Vector2i(3, 0)
+# Lo que tarda una barra de stat en ir de su largo anterior al nuevo.
+const BAR_TIME: float = 0.25
+# Grosor de la línea cian de abajo de cada barra, en píxeles del juego.
+const BAR_LINE: float = 2.0
+# Hueco que gana cada fila por abajo para que esa línea no pise las letras. Con más no caben las 8 filas.
+const BAR_ROOM: int = 1
+# Grupo de los rellenos de las barras, para repintar sus líneas.
+const BAR_GROUP: StringName = &"navedex_bars"
 # Pestañas de versión de torreta: alto, lado del mini icono y su margen izquierdo.
 const VERSION_TAB_HEIGHT: int = 34
 const VERSION_ICON_SIZE: int = 32
@@ -77,6 +85,8 @@ var _versions: Array[TurretData] = []
 var _version_index: int = 0
 # Valor más alto de cada stat entre los de la pestaña, para escalar las barras.
 var _stat_max: Dictionary[String, float] = {}
+# Largo (0-1) que tiene ahora la barra de cada stat a la vista: de ahí sale la animación al cambiar.
+var _bar_ratios: Dictionary[String, float] = {}
 
 func _ready() -> void:
 	%VolverButton.pressed.connect(back_pressed.emit)
@@ -117,6 +127,8 @@ func _process(_delta: float) -> void:
 	if is_visible_in_tree():
 		# Los pilotos de los botones siguen a la pestaña.
 		queue_redraw()
+		# La línea de cada barra depende de dónde caiga en pantalla, y al moverse una fila no se repinta sola.
+		get_tree().call_group(BAR_GROUP, &"queue_redraw")
 
 # El terminal de frente, como tablet.png: asas, carcasa de metal con las esquinas cortadas y tornillos,
 # pantalla con su aro, tira de luz y el piloto de cada botón (encendido el de la pestaña elegida).
@@ -185,6 +197,7 @@ func _style_arrow(button: Button) -> void:
 func _open_tab(tab: int) -> void:
 	_entries.clear()
 	_stat_max.clear()
+	_bar_ratios.clear()
 	var enemies: bool = tab == TAB_ENEMIES
 	# Naves: la vitrina crece con el hueco. Torretas: alto fijo y los stats se reparten el hueco.
 	showcase.custom_minimum_size.y = SHIP_SHOWCASE_MIN_HEIGHT if enemies else TURRET_SHOWCASE_HEIGHT
@@ -214,6 +227,7 @@ func _collect_stat_max(data: InspectableData) -> void:
 # Al abrirse se refresca lo visto, por si se jugó una partida desde la última vez.
 func _on_visibility_changed() -> void:
 	if visible:
+		_bar_ratios.clear()
 		_select(_selected)
 
 # Mueve el carrusel `step` puestos (da la vuelta en los extremos).
@@ -312,17 +326,20 @@ func _show_entry(data: InspectableData) -> void:
 	for row: Node in stat_rows.get_children():
 		stat_rows.remove_child(row)
 		row.queue_free()
+	var previous: Dictionary[String, float] = _bar_ratios.duplicate()
+	_bar_ratios.clear()
 	if seen:
 		var stats: Array[StatEntry] = data.get_stats()
 		for i: int in stats.size():
-			stat_rows.add_child(_make_stat_row(stats[i], i))
+			stat_rows.add_child(_make_stat_row(stats[i], i, previous.get(stats[i].label, 0.0)))
 
 # Fila del stat con su barra dentro, de fondo: su valor frente al más alto de la pestaña, en un tono más
-# claro con una línea cian abajo (si no es un número, sin barra).
-func _make_stat_row(entry: StatEntry, index: int) -> Control:
+# claro con una línea cian abajo (si no es un número, sin barra). La barra se anima desde el largo `from`.
+func _make_stat_row(entry: StatEntry, index: int, from: float) -> Control:
 	var row: PanelContainer = StatRow.create(entry, index, STAT_MARGIN.x, STAT_MARGIN.y)
 	# Cada fila se queda en el centro de su parte del hueco, así que se reparten por igual.
 	row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	(row.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_bottom = STAT_MARGIN.y + BAR_ROOM
 	var top: float = _stat_max.get(entry.label, 0.0)
 	if top > 0.0:
 		var ratio: float = clampf(entry.value.to_float() / top, 0.0, 1.0)
@@ -334,17 +351,33 @@ func _make_stat_row(entry: StatEntry, index: int) -> Control:
 		var fill: ColorRect = ColorRect.new()
 		fill.color = OfficePaint.SCREEN_LINE
 		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fill.set_anchors_preset(Control.PRESET_FULL_RECT)
-		fill.anchor_right = ratio
+		fill.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 		fill.offset_left = -STAT_MARGIN.x
 		fill.offset_top = -STAT_MARGIN.y
-		fill.offset_bottom = STAT_MARGIN.y
-		fill.offset_right = roundf(2 * STAT_MARGIN.x * ratio - STAT_MARGIN.x)
+		fill.offset_bottom = STAT_MARGIN.y + BAR_ROOM
 		holder.add_child(fill)
-		var line: ColorRect = ColorRect.new()
-		line.color = OfficePaint.CYAN
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		line.offset_top = -1
-		fill.add_child(line)
+		var label: String = entry.label
+		_set_bar_ratio(from, fill, label)
+		# El ancho de la fila no se sabe hasta que se coloca.
+		holder.resized.connect(func() -> void: _set_bar_ratio(_bar_ratios[label], fill, label))
+		# Ligado a la barra: al cambiar de entrada se borra y el tween se corta solo.
+		var tween: Tween = create_tween().bind_node(fill).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.tween_method(_set_bar_ratio.bind(fill, label), from, ratio, BAR_TIME)
+		fill.add_to_group(BAR_GROUP)
+		fill.draw.connect(_draw_bar_line.bind(fill))
 	return row
+
+# Pone la barra a `ratio` del ancho de la fila, redondeado a píxel entero.
+func _set_bar_ratio(ratio: float, fill: ColorRect, label: String) -> void:
+	_bar_ratios[label] = ratio
+	var holder: Control = fill.get_parent() as Control
+	fill.offset_right = roundf((holder.size.x + 2 * STAT_MARGIN.x) * ratio) - STAT_MARGIN.x
+
+# Línea cian de abajo de la barra, ajustada a los píxeles de la pantalla: con la ventana a una escala no
+# entera (1366x768...), una línea fina salía con distinto grosor según la fila.
+func _draw_bar_line(fill: ColorRect) -> void:
+	var to_screen: Transform2D = fill.get_viewport().get_final_transform() * fill.get_global_transform_with_canvas()
+	var scale_y: float = to_screen.get_scale().y
+	var thickness: float = maxf(1.0, roundf(BAR_LINE * scale_y))
+	var top: float = roundf((to_screen * Vector2(0.0, fill.size.y)).y) - thickness
+	fill.draw_rect(Rect2(0.0, (top - to_screen.origin.y) / scale_y, fill.size.x, thickness / scale_y), OfficePaint.CYAN)
