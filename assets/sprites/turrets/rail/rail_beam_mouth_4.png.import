@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c533cvoej46hb"
-path="res://.godot/imported/rail_muzzle_sheet.png-a59d438294793c42e465ac8bc3460de4.ctex"
+uid="uid://b1a7ifj7hseao"
+path="res://.godot/imported/rail_beam_mouth_4.png-88ad604a5ba639c58d9c590aede40246.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/turrets/rail_fusion/rail_muzzle_sheet.png"
-dest_files=["res://.godot/imported/rail_muzzle_sheet.png-a59d438294793c42e465ac8bc3460de4.ctex"]
+source_file="res://assets/sprites/turrets/rail/rail_beam_mouth_4.png"
+dest_files=["res://.godot/imported/rail_beam_mouth_4.png-88ad604a5ba639c58d9c590aede40246.ctex"]
 
 [params]
 

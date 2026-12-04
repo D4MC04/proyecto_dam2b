@@ -31,20 +31,20 @@ Se cumplen también las reglas generales de `.claude/skills/design/reglas.md`, y
 
 ### Además, en el nivel 3
 - **El nivel 1 y el nivel 2 no cambian.** La referencia es el nivel 2.
-- **Siempre con mecánicas** (no hay diseños estéticos): se mantiene el tipo de ataque y se añade **otra** mecánica que se vea y se sienta, distinta de la que ganó en el nivel 2 (que se conserva).
+- **Estético salvo que el usuario pida mecánicas:** se mantiene el ataque del nivel 2 y suben los números. Si las pide, se añade **otra** mecánica que se vea y se sienta, distinta de la que ganó en el nivel 2 (que se conserva).
 - **Silueta nueva, todavía más brusca que la del nivel 2.** No es el nivel 2 recoloreado ni con piezas pegadas.
-- **Números a la altura del coste:** el coste del nivel 3 es 2 × el del nivel 2 (ver `docs/design/torretas.md` › "Mejorar (fusión)"), y daño, alcance, cadencia y la mecánica nueva tienen que justificarlo.
+- **Números a la altura del coste:** el coste del nivel 3 es 2 × el del nivel 2 (ver `docs/design/torretas.md` › "Mejorar (fusión)"), y daño, alcance, cadencia y la mecánica nueva (si la hay) tienen que justificarlo.
 - **Animación de transformación del nivel 2 al 3** (`upgrade_frames` en `<x>_level3.tres`), con las mismas reglas de coherencia: cada pieza del nivel 2 se convierte en una del nivel 3.
 - Datos en `resources/turret_data/<x>_level3.tres` y sprites en `assets/sprites/turrets/<x>_level3/`.
 
 ## Cómo se trabaja
 **Antes de nada, preguntar** (un solo AskUserQuestion, con opciones para elegir con un clic; el usuario puede usar "Otro" para escribir lo suyo; no leer ni proponer nada hasta tener las respuestas):
 - Cuántos diseños quiere. Por defecto 3 (opción recomendada); puede pedir otro número.
-- Solo en el nivel 2: qué tipo de diseños: todos estéticos, todos con mecánicas (ataques nuevos y cosas así) o una mezcla. Si es mezcla, preguntar después cuántos de cada tipo. En el nivel 3 no se pregunta: siempre son con mecánicas.
+- Qué tipo de diseños: todos estéticos, todos con mecánicas (ataques nuevos y cosas así) o una mezcla. Si es mezcla, preguntar después cuántos de cada tipo. En el nivel 3, estéticos por defecto (opción recomendada).
 
 Fase de diseño, sin tocar archivos del proyecto:
 1. Leer cómo es ahora la torreta: su `TurretData` en `resources/turret_data/<x>.tres` y `<x>_fusion.tres` (en el nivel 3, también `<x>_level3.tres`, que es provisional), su ataque (`*Data`), sus sprites en `assets/sprites/turrets/`, `docs/design/torretas.md` (su fila de "Mejorar (fusión)", y en el nivel 3 lo que diga del nivel 3, y su tipo de ataque) y `docs/design/art.md`. Mirar también la sección "Decidido" de `docs/DESIGN.md`. Si en el nivel 3 no existe `<x>_level3.tres`, avisar de que falta el ticket `nivel3-sistema` y parar.
-2. Proponer **exactamente los diseños pedidos**, en texto, cada uno marcado como estético o con mecánicas. Para cada uno: aspecto y por qué se ve más brusco; en los de mecánicas, además, cómo cambia el ataque respecto al nivel anterior (con números). En el nivel 3, poner el coste (2 × el del nivel 2) y qué mecánica nueva añade frente a la del nivel 2.
+2. Proponer **exactamente los diseños pedidos**, en texto, cada uno marcado como estético o con mecánicas. Para cada uno: aspecto y por qué se ve más brusco; en los de mecánicas, además, cómo cambia el ataque respecto al nivel anterior (con números). En el nivel 3, poner el coste (2 × el del nivel 2) y, si es con mecánicas, cuál añade frente a la del nivel 2.
 3. El usuario elige uno. No proponer rondas nuevas ni mezclas por tu cuenta: solo cambiar lo que él pida.
 4. Cuando lo pida, hacer **bocetos en GIF**, uno por diseño, con Python y Pillow en la carpeta temporal de la sesión (nunca en el repo). Partir de los sprites reales del nivel anterior (nivel 1 para el nivel 2, nivel 2 para el nivel 3), enseñar la torreta disparando a una fila de naves y, al lado, la torreta ampliada x4 con sus datos. Mirar los fotogramas antes de enviarlos.
 
@@ -53,7 +53,7 @@ Paso a tickets con `/add`, dos por torreta:
   - `<torreta>-nivel2`: aspecto nuevo, recarga o mecánica visible, y bala o efecto; si el diseño es con mecánicas, también el ataque nuevo. Opus, esfuerzo high (medium si es estético).
   - `<torreta>-transformacion`: animación de mejora. Va después del primero. Opus, esfuerzo medium.
 - Nivel 3:
-  - `<torreta>-nivel3`: aspecto nuevo, la mecánica nueva visible, bala o efecto y el ataque nuevo con sus números en `<x>_level3.tres`. Opus, esfuerzo high.
+  - `<torreta>-nivel3`: aspecto nuevo, bala o efecto, los números y, si la hay, la mecánica nueva visible en `<x>_level3.tres`. Opus, esfuerzo high.
   - `<torreta>-transformacion3`: animación de mejora del nivel 2 al 3 (`upgrade_frames` de `<x>_level3.tres`). Va después del primero. Opus, esfuerzo medium.
 
 En los dos, poner los números exactos, los pasos de la animación y la ruta de los GIF de referencia.
