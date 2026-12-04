@@ -9,6 +9,8 @@ class_name BeamData
 @export var length: float
 # Frames del haz desvaneciéndose (se repiten a lo largo de la línea), uno cada frame_time segundos.
 @export var beam_textures: Array[Texture2D]
+# Arranque del haz en cada uno de esos frames: sale del canal del cañón y se abre hasta el ancho del haz.
+@export var mouth_textures: Array[Texture2D]
 @export var frame_time: float = 0.05
 # Mira que se ve desde la boca del cañón durante la carga.
 @export var sight_texture: Texture2D
