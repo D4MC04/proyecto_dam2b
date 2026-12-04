@@ -1,4 +1,4 @@
-// Pestaña Sprites: torretas (base, fusión y nivel 3 juntos) y naves, a escala entera y con sus animaciones.
+// Pestaña Sprites: torretas (todos sus niveles juntos) y naves, a escala entera y con sus animaciones.
 // Solo se ve: lee los SpriteFrames de los .tres y los PNG de la carpeta elegida; no escribe nada.
 "use strict";
 
@@ -11,11 +11,6 @@ const SpritesTab = (() => {
 	const TURRET_KINDS = ["main", "upgrade"];
 	// Tipos de vista que se recortan a lo que pintan (el resto se centra con el tamaño entero del frame).
 	const CROPPED_KINDS = ["upgrade"];
-	const TIERS = [
-		{ id: "base", label: "Base" },
-		{ id: "fusion", label: "Fusión" },
-		{ id: "level3", label: "Nivel 3" },
-	];
 
 	let families = [];
 	let enemies = [];
@@ -265,20 +260,26 @@ const SpritesTab = (() => {
 		enemies = [];
 		images = new Map();
 		frameModels = new Map();
-		const byFamily = new Map();
+		const turrets = new Map();
 		for (const path of await Project.loadDir(TURRET_DIR)) {
 			const n = Project.node(path, null);
-			if (!n) {
+			if (n) {
+				turrets.set(path, n);
+			}
+		}
+		// Cada torreta tiene los niveles que encadena su campo fusion (uno o más).
+		const nextPath = (n) => (Project.linked(n, "fusion") || {}).path;
+		const upgrades = new Set([...turrets.values()].map(nextPath));
+		for (const base of turrets.keys()) {
+			if (upgrades.has(base)) {
 				continue;
 			}
-			const stem = Project.fileName(path);
-			const tier = stem.endsWith("_fusion") ? "fusion" : stem.endsWith("_level3") ? "level3" : "base";
-			const family = stem.replace(/_(fusion|level3)$/, "");
-			if (!byFamily.has(family)) {
-				byFamily.set(family, { id: family, tiers: {} });
-				families.push(byFamily.get(family));
+			const levels = [];
+			for (let path = base; turrets.has(path) && !levels.some((l) => l.path === path); path = nextPath(turrets.get(path))) {
+				const n = turrets.get(path);
+				levels.push({ path, node: n, slots: await turretSlots(n) });
 			}
-			byFamily.get(family).tiers[tier] = { path, node: n, slots: await turretSlots(n) };
+			families.push({ levels });
 		}
 		for (const path of await Project.loadDir(ENEMY_DIR)) {
 			const n = Project.node(path, null);
@@ -287,7 +288,7 @@ const SpritesTab = (() => {
 			}
 		}
 		const paths = new Set();
-		const entries = [...enemies, ...families.flatMap((f) => Object.values(f.tiers))];
+		const entries = [...enemies, ...families.flatMap((f) => f.levels)];
 		for (const entry of entries) {
 			for (const view of Object.values(entry.slots)) {
 				for (const layer of view.layers) {
@@ -658,7 +659,7 @@ const SpritesTab = (() => {
 		stopAnimation();
 		panel = container;
 		container.textContent = "";
-		computeKinds([...enemies, ...families.flatMap((f) => Object.values(f.tiers))]);
+		computeKinds([...enemies, ...families.flatMap((f) => f.levels)]);
 		applyLayout();
 
 		const toolbar = element("div", "sprite-toolbar");
@@ -686,18 +687,19 @@ const SpritesTab = (() => {
 		toolbar.appendChild(element("span", "sprite-hint", "Solo se ve: la animación va con los fps y el bucle del SpriteFrames. Cada vista tiene su ▶."));
 		container.appendChild(toolbar);
 
-		// Torretas: una fila por torreta, con una columna por fase (base, fusión, nivel 3).
+		// Torretas: una fila por torreta, con una columna por nivel (las que pida la que más tenga).
 		container.appendChild(element("h2", "sprite-section", "Torretas"));
 		const turretGrid = element("div", "sprite-grid sprite-grid-turrets");
 		turretGrid.appendChild(element("div"));
-		for (const tier of TIERS) {
-			turretGrid.appendChild(element("div", "sprite-col-head", tier.label));
+		const levelCount = Math.max(1, ...families.map((f) => f.levels.length));
+		turretGrid.style.gridTemplateColumns = `150px repeat(${levelCount}, max-content)`;
+		for (let i = 0; i < levelCount; i++) {
+			turretGrid.appendChild(element("div", "sprite-col-head", `Nivel ${i + 1}`));
 		}
 		for (const family of families) {
-			const first = family.tiers.base || Object.values(family.tiers)[0];
-			turretGrid.appendChild(element("div", "sprite-family-name", entryName(first)()));
-			for (const tier of TIERS) {
-				const entry = family.tiers[tier.id];
+			turretGrid.appendChild(element("div", "sprite-family-name", entryName(family.levels[0])()));
+			for (let i = 0; i < levelCount; i++) {
+				const entry = family.levels[i];
 				turretGrid.appendChild(entry ? buildCard(entry, TURRET_KINDS) : element("div"));
 			}
 		}

@@ -18,7 +18,7 @@ const ENEMY_FILES: Array[String] = [
 	"saboteadora",
 ]
 const TURRET_DIR: String = "res://resources/turret_data/"
-# Solo las torretas base; sus mejoras se ven con las flechas junto al nombre.
+# Solo las torretas base; sus mejoras (si las hay) se ven en sus pestañas.
 const TURRET_FILES: Array[String] = [
 	"turret", "minigun", "rocket_launcher", "cryo", "disintegrator", "rail", "tesla", "amplifier", "orbiter", "miner",
 ]
