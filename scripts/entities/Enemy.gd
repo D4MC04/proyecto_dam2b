@@ -243,6 +243,10 @@ func _flash_heal() -> void:
 
 # Mender: mantiene el rayo en la curada (o busca otra) y le pasa vida de la suya. Si se vacía, muere.
 func _update_heal_beam(delta: float) -> void:
+	# Una curada ya liberada no se puede pasar a _can_heal (parámetro tipado).
+	if not is_instance_valid(_heal_target):
+		_heal_target = null
+		_heal_beam.visible = false
 	if not _can_heal(_heal_target):
 		_set_heal_target(_find_heal_target())
 	if _heal_target == null:
