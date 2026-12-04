@@ -214,6 +214,8 @@ const TurretsTab = (() => {
 			},
 			turretColumn("attack_cooldown", "Cooldown", "Torreta", "attack_cooldown (s)"),
 			turretColumn("salvo_count", "Salva", "Torreta", "salvo_count: balas por disparo"),
+			turretColumn("salvo_delay", "T. salva", "Torreta", "salvo_delay (s) entre las balas de una salva"),
+			turretColumn("spin_up_time", "Arranque", "Torreta", "spin_up_time (s) que tardan los tubos en girar lo bastante para disparar (0 = sin tubos)"),
 			{
 				id: "range",
 				label: "Alcance",
@@ -254,10 +256,11 @@ const TurretsTab = (() => {
 			attackColumn("orbit", "ring_count", "Anillos", "Órbita", "ring_count: anillos por los que giran las cargas (el alcance es el radio del círculo que los rodea: al subirlo se estiran)"),
 			attackColumn("orbit", "orbs_per_ring", "Por anillo", "Órbita", "orbs_per_ring: cargas que caben en cada anillo (una nueva cada cooldown, al anillo con menos)"),
 			attackColumn("orbit", "orbit_speed", "Vel. giro", "Órbita", "orbit_speed (°/s): velocidad de las cargas"),
+			attackColumn("orbit", "hit_radius", "Choque", "Órbita", "hit_radius (px) entre el centro de una carga y el de la nave a la que choca"),
 			turretColumn("overheat_shots", "Disparos", "Sobrecalentamiento", "overheat_shots: disparos hasta pararse (0 = no se calienta)"),
 			turretColumn("overheat_min_cooldown", "Cad. mín.", "Sobrecalentamiento", "overheat_min_cooldown (s): cooldown a tope"),
-			turretColumn("overheat_time", "Rampa", "Sobrecalentamiento", "overheat_time (s)"),
-			turretColumn("overheat_cool_time", "Parada", "Sobrecalentamiento", "overheat_cool_time (s)"),
+			turretColumn("overheat_time", "Parada", "Sobrecalentamiento", "overheat_time (s) parada al sobrecalentarse"),
+			turretColumn("overheat_cool_time", "Enfriado", "Sobrecalentamiento", "overheat_cool_time (s) en perder todo el calor sin objetivo"),
 			turretColumn("money_amount", "Dinero", "Apoyo", "money_amount (€ cada attack_cooldown s): Minero"),
 			turretColumn("amplifier_level", "Nv. amp.", "Apoyo", "amplifier_level: Amplificador"),
 			{

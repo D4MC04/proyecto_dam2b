@@ -1,7 +1,7 @@
 extends Node2D
 class_name FocusBeam
 # Haz continuo de una torreta (va como hijo suyo): mientras el cañón apunta al objetivo lo daña
-# cada frame, y sube de nivel cuanto más tiempo lleva sobre el mismo enemigo.
+# en cada paso de física, y sube de nivel cuanto más tiempo lleva sobre el mismo enemigo.
 # El cañón anima "default" en reposo y "fire_0", "fire_1"... (en loop), una por nivel.
 
 var _turret: Turret
@@ -31,7 +31,7 @@ func _ready() -> void:
 	_show(false)
 	_turret.cannon.play(&"default")
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var target: Enemy = _turret._get_target()
 	if target != _locked:
 		_untint()
@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 	_impact.global_position = target.global_position
 	_impact.scale = Vector2.ONE * target.effect_scale()
 	target.sprite.modulate = target._rest_color().lerp(_data.tint, _data.tint_amount[_level])
-	# El blindaje se resta al daño por segundo: por frame lo dejaría en nada.
+	# El blindaje se resta al daño por segundo: por paso lo dejaría en nada.
 	target.take_damage(target.data.after_armor(_data.damage_per_second[_level]) * delta, _turret, true)
 	if target.hp <= 0:
 		if _data.death_frames:

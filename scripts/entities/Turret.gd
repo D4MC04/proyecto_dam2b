@@ -52,7 +52,6 @@ const MINE_PAYOUT_FRAME: int = 4
 @onready var cannon: AnimatedSprite2D = $Cannon
 @onready var attack_range_area: Area2D = $RangeDetector
 @onready var attack_range_shape: CollisionShape2D = $RangeDetector/CollisionShape2D
-@onready var attack_timer: Timer = $Timer
 
 # Bajas y daño hecho por esta torreta (la fusión los hereda).
 var kills: int = 0
@@ -65,8 +64,12 @@ var _target: Enemy = null
 var _turn_direction: int = 0
 var _turn_target: Enemy = null
 var _enemy_rate: float = 0.0
-# Cooldown cumplido, a la espera de que el cañón termine de girar hacia el enemigo.
-var _pending_shot: bool = false
+# Segundos de juego que faltan para poder atacar otra vez; a 0 se queda lista hasta que tenga a quién.
+var _cooldown_left: float = 0.0
+# Torretas de onda, rayo u órbita y Minero: lo que tarda su animación de ataque en llegar al frame en el
+# que sale, y lo que falta para que salga el que ya ha empezado (< 0 = ninguno).
+var _strike_delay: float = 0.0
+var _strike_left: float = -1.0
 # Salva (ver TurretData.salvo_count): balas que faltan por salir y segundos hasta la siguiente.
 var _salvo_left: int = 0
 var _salvo_wait: float = 0.0
@@ -78,8 +81,7 @@ var _heat_tinted: bool = false
 var _heat_glow: HeatGlow
 # Tubos rotativos: 0 parados, 1 girando lo bastante para disparar.
 var _spin: float = 0.0
-# Haz de carga (Rail): cooldown cumplido (puede cargar), carga de 0 a 1 y segundos que tarda en llenarse.
-var _beam_ready: bool = false
+# Haz de carga (Rail): carga de 0 a 1 y segundos que tarda en llenarse.
 var _beam_charge: float = 0.0
 var _beam_charge_time: float = 0.0
 # Haz que está saliendo: mientras dura, el cañón no gira.
@@ -93,22 +95,24 @@ var _shoot_fade: Tween
 var _charge_player: AudioStreamPlayer2D
 # Apagada por un pulso EMP (ver disable): no apunta ni dispara.
 var disabled: bool = false
+var _disable_left: float = 0.0
 # Mientras se ve la transformación de la mejora no apunta ni dispara.
 var _transforming: bool = false
-var _disable_tween: Tween
+var _transform_left: float = 0.0
+var _transform_layers: Array[AnimatedSprite2D] = []
 ## Nivel del mejor Amplificador encendido cuya aura la alcanza (0 = ninguno); lo pone Grid.
 var amp_level: int = 0
 var _amp_scan: ShaderMaterial
 var _amp_scan_tween: Tween
 var _sparks: EmpSparks
-# Minero: estado del nivel (oleada en curso y dinero) y si ya cumplió su intervalo y espera a acabar
-# la vuelta de reposo del cañón para generar.
+# Minero: estado del nivel (oleada en curso y dinero).
 var _level_state: LevelState
-var _mine_pending: bool = false
 # Órbita de los proyectiles (solo torretas de órbita, ver TurretData.orbit).
 var _orbit: Orbit
 # Ratón sobre la torreta: dibuja el alcance.
 var _hovered: bool = false
+# Giro y frames con los que se dibujó el borde de selección.
+var _selection_pose: Array = []
 ## Seleccionada en el mapa (ver LevelState.sellable_turret): dibuja un borde ámbar en su casilla.
 var selected: bool = false:
 	set(value):
@@ -136,15 +140,14 @@ func _ready() -> void:
 	# La base en bucle si tiene reposo animado (la Armilla gira sus anillos en la base).
 	IdlePreview.play_idle(sprite)
 	cannon.sprite_frames = data.cannon
-	set_process(data.cannon != null and not _is_static())
 	if data.beam:
 		_sight = Beam.make_sight(self)
-		for frame: int in data.beam.fire_frame:
-			_beam_charge_time += data.cannon.get_frame_duration(&"fire_0", frame) / data.cannon.get_animation_speed(&"fire_0")
-		cannon.animation_changed.connect(_on_cannon_frame_changed)
+		_beam_charge_time = _animation_time(data.cannon, &"fire_0", data.beam.fire_frame)
+		cannon.animation_changed.connect(_update_sight)
+		cannon.frame_changed.connect(_update_sight)
 	if _is_static() or data.beam:
+		_strike_delay = _animation_time(data.cannon, &"fire_0", _fire_frame())
 		cannon.play()
-		cannon.frame_changed.connect(_on_cannon_frame_changed)
 		cannon.animation_finished.connect(cannon.play.bind(&"default"))
 	_shoot_player.stream = data.shoot_sound
 	_shoot_player.bus = &"SFX"
@@ -157,8 +160,6 @@ func _ready() -> void:
 		add_child(_charge_player)
 	if data.is_amplifier():
 		# Sin ataque: no apunta ni dispara. El emisor brilla en bucle y se pinta el borde del aura.
-		set_process(false)
-		attack_timer.stop()
 		cannon.play()
 		add_child(AmpAura.new())
 		return
@@ -166,23 +167,16 @@ func _ready() -> void:
 		_setup_miner()
 		return
 	attack_range_shape.shape = data.attack_range
-	# El Disintegrator no tiene cadencia (0): el Timer no admite 0 y se queda con la suya.
-	if data.attack_cooldown > 0.0:
-		attack_timer.wait_time = data.attack_cooldown
-	attack_timer.timeout.connect(_on_attack_timeout)
 	attack_range_area.area_entered.connect(_on_area_entered)
 	attack_range_area.area_exited.connect(_on_area_exited)
-	attack_timer.start()
-	if data.beam:
-		# Nada más construirse ya puede cargar.
-		attack_timer.start(BUILD_TIME)
+	# El Rail puede cargar nada más construirse.
+	_cooldown_left = BUILD_TIME if data.beam else data.attack_cooldown
 	if _has_spin():
 		# Los tubos empiezan parados: la animación corre a la velocidad que marque _update_spin.
 		cannon.speed_scale = 0.0
 		cannon.play(&"spin")
 	if data.focus_beam:
 		# El haz continuo no dispara por cooldown: lo lleva su propio nodo.
-		attack_timer.stop()
 		add_child(FocusBeam.new())
 	if data.orbit:
 		_orbit = Orbit.new()
@@ -244,19 +238,102 @@ static func _opaque_image(texture: Texture2D) -> Image:
 	return _image_cache[texture]
 
 # Con el ratón encima (casilla de 16 px) se ve el alcance aunque la opción esté apagada.
-func _physics_process(_delta: float) -> void:
+func _process(_delta: float) -> void:
 	if selected:
 		# El cañón gira y cambia de frame: el contorno se recalcula.
-		_selection_border.queue_redraw()
-	var delta: Vector2 = (get_global_mouse_position() - global_position).abs()
-	var hovered: bool = maxf(delta.x, delta.y) <= HOVER_HALF_SIZE
+		var pose: Array = [cannon.rotation, cannon.animation, cannon.frame, sprite.frame]
+		if pose != _selection_pose:
+			_selection_pose = pose
+			_selection_border.queue_redraw()
+	var distance: Vector2 = (get_global_mouse_position() - global_position).abs()
+	var hovered: bool = maxf(distance.x, distance.y) <= HOVER_HALF_SIZE
 	if hovered != _hovered:
 		_hovered = hovered
 		queue_redraw()
 
-func _process(delta: float) -> void:
-	if disabled or _transforming:
+# Todo el combate va en pasos de física, que duran siempre lo mismo (ver GameSpeed): nada de lo que decide
+# cuándo o a quién dispara puede salir de _process, de un Timer, de un Tween normal ni de una animación.
+func _physics_process(delta: float) -> void:
+	if _transforming:
+		_transform_left -= delta
+		if _transform_left <= 0.0:
+			_end_transform()
+	if disabled:
+		_disable_left -= delta
+		if _disable_left > 0.0:
+			return
+		_enable()
+	if _transforming or data.is_amplifier():
 		return
+	if _strike_left >= 0.0:
+		_strike_left -= delta
+		if _strike_left < 0.0:
+			_strike()
+	if data.is_miner():
+		_update_miner(delta)
+		return
+	if _cooldown_left > 0.0:
+		_cooldown_left -= delta
+	if _is_static():
+		_update_static()
+	else:
+		_update_cannon(delta)
+	# Lo que el cooldown se pasa de 0 se descuenta del siguiente solo si ataca en este mismo paso; si se
+	# queda esperando, da igual cuánto espere.
+	_cooldown_left = maxf(_cooldown_left, 0.0)
+
+# Torretas de onda, rayo u órbita: en cuanto están listas y tienen a quién (o sitio en la órbita), atacan.
+func _update_static() -> void:
+	if _cooldown_left > 0.0:
+		return
+	if data.orbit:
+		if _orbit.is_full():
+			return
+	elif _get_target() == null:
+		# Sin naves visibles a tiro no dispara (la onda tampoco: las camufladas no la provocan).
+		_stop_shoot_sound()
+		return
+	_cooldown_left += data.attack_cooldown
+	if _charge_player:
+		_charge_player.play()
+	_start_strike(&"fire_0")
+
+# Empieza la animación de ataque del cañón; el ataque sale a los _strike_delay s (ver _strike).
+func _start_strike(animation: StringName) -> void:
+	cannon.play(animation)
+	cannon.set_frame_and_progress(0, 0.0)
+	_strike_left = _strike_delay
+
+# Sale la onda, el rayo, la carga de la órbita o el dinero del Minero.
+func _strike() -> void:
+	_strike_left = -1.0
+	if data.is_miner():
+		_level_state.add_money(data.money_amount)
+		FloatingText.spawn(get_parent(), global_position, "+" + UiFormat.money(data.money_amount))
+		return
+	if _charge_player:
+		_charge_player.stop()
+	if data.pulse:
+		_play_shoot()
+		Pulse.spawn(self)
+	elif data.chain:
+		var target: Enemy = _get_target()
+		if target:
+			_play_shoot()
+			Chain.spawn(self, target)
+	elif data.orbit:
+		_play_shoot()
+		_orbit.spawn_orb()
+
+# Segundos que tarda la animación en llegar al frame `frame` (-1 = hasta el final).
+static func _animation_time(frames: SpriteFrames, animation: StringName, frame: int = -1) -> float:
+	var time: float = 0.0
+	for i: int in (frames.get_frame_count(animation) if frame < 0 else frame):
+		time += frames.get_frame_duration(animation, i) / frames.get_animation_speed(animation)
+	return time
+
+# Torretas que apuntan: giran hacia el objetivo y disparan (balas o haz).
+func _update_cannon(delta: float) -> void:
 	if _salvo_left > 0:
 		_update_salvo(delta)
 	var target: Enemy = _get_target()
@@ -282,15 +359,14 @@ func _process(delta: float) -> void:
 	if data.beam:
 		_update_beam(delta, target)
 		return
-	if _pending_shot and _is_aimed(target) and _is_spun_up():
-		_pending_shot = false
-		attack_timer.start()
+	# Lista: dispara en cuanto el cañón quede alineado (y los tubos girando).
+	if not data.focus_beam and _cooldown_left <= 0.0 and _is_aimed(target) and _is_spun_up():
 		_shoot(target)
 
 # Carga mientras haya un enemigo a tiro, aunque el cañón aún esté girando; llena, espera a estar alineada
 # para disparar. Sin enemigos se descarga al mismo ritmo, y si aparece otro sigue desde donde iba.
 func _update_beam(delta: float, target: Enemy) -> void:
-	if not _beam_ready or (target == null and _beam_charge <= 0.0):
+	if _cooldown_left > 0.0 or (target == null and _beam_charge <= 0.0):
 		return
 	var charge_time: float = _beam_charge_time / amp_value(AmpEffect.Kind.CHARGE, 1.0)
 	if target == null:
@@ -327,44 +403,49 @@ func _is_beam_aimed(target: Enemy) -> bool:
 	var direction: Vector2 = Vector2.UP.rotated(cannon.rotation)
 	return offset.dot(direction) > 0.0 and absf(offset.cross(direction)) <= data.beam.half_width / 2.0
 
-# El haz sale al llegar a fire_frame (ver _on_cannon_frame_changed). La cadencia cuenta la carga.
+# El haz sale y el cañón sigue su animación desde fire_frame. La cadencia cuenta la carga.
 func _fire_beam(charge_time: float) -> void:
 	_beam_charge = 0.0
-	_beam_ready = false
-	attack_timer.start(maxf(data.attack_cooldown - charge_time, 0.05))
+	_cooldown_left = maxf(data.attack_cooldown - charge_time, 0.05)
 	cannon.play(&"fire_0")
 	cannon.set_frame_and_progress(data.beam.fire_frame, 0.0)
+	if _charge_player:
+		_charge_player.stop()
+	_play_shoot()
+	_beam = Beam.spawn(self)
+
+# La mira del haz solo se ve durante la carga.
+func _update_sight() -> void:
+	var charging: bool = cannon.animation == &"fire_0" and not disabled and cannon.frame < data.beam.fire_frame
+	_sight.visible = charging or cannon.animation == &"hold"
 
 func _has_spin() -> bool:
 	return data.spin_up_time > 0.0
 
-# Sin ataque: no apunta. El Timer solo corre con una oleada en curso y la torreta encendida; al cumplirse
-# espera a que el cañón acabe su vuelta de reposo, reproduce "generate" y da el dinero en MINE_PAYOUT_FRAME.
+# Sin ataque: no apunta. Su cooldown solo corre con una oleada en curso y la torreta encendida; al cumplirse
+# reproduce "generate" y da el dinero en MINE_PAYOUT_FRAME (ver _strike).
 func _setup_miner() -> void:
-	set_process(false)
 	_level_state = (get_parent() as BuildManager).state
-	_level_state.wave_in_progress_changed.connect(_update_mine_timer.unbind(1))
+	_cooldown_left = data.attack_cooldown
+	_strike_delay = _animation_time(data.cannon, &"generate", MINE_PAYOUT_FRAME)
 	cannon.play()
-	cannon.animation_looped.connect(_on_mine_idle_looped)
-	cannon.frame_changed.connect(_on_mine_frame_changed)
 	cannon.animation_finished.connect(cannon.play.bind(&"default"))
-	attack_timer.wait_time = data.attack_cooldown
-	attack_timer.timeout.connect(func() -> void: _mine_pending = true)
-	attack_timer.start()
-	_update_mine_timer()
 
-func _update_mine_timer() -> void:
-	attack_timer.paused = disabled or not _level_state.wave_in_progress
-
-func _on_mine_idle_looped() -> void:
-	if _mine_pending and not disabled and cannon.animation == &"default":
-		_mine_pending = false
-		cannon.play(&"generate")
-
-func _on_mine_frame_changed() -> void:
-	if cannon.animation == &"generate" and cannon.frame == MINE_PAYOUT_FRAME and not disabled:
-		_level_state.add_money(data.money_amount)
-		FloatingText.spawn(get_parent(), global_position, "+" + UiFormat.money(data.money_amount))
+func _update_miner(delta: float) -> void:
+	if not _level_state.wave_in_progress:
+		cannon.speed_scale = 1.0
+		return
+	_cooldown_left -= delta
+	if _cooldown_left <= 0.0:
+		_cooldown_left += data.attack_cooldown
+		cannon.speed_scale = 1.0
+		_start_strike(&"generate")
+	elif cannon.animation == &"default":
+		# El reposo va un pelín más rápido o más lento para acabar su vuelta justo al generar, sin salto.
+		var loop_time: float = _animation_time(data.cannon, &"default")
+		var done: float = (cannon.frame + cannon.frame_progress) / data.cannon.get_frame_count(&"default") * loop_time
+		var loops: float = maxf(roundf((done + _cooldown_left) / loop_time), 1.0)
+		cannon.speed_scale = clampf((loops * loop_time - done) / _cooldown_left, 0.5, 1.5)
 
 # Sin tubos rotativos siempre está lista; con ellos, cuando han terminado de arrancar.
 func _is_spun_up() -> bool:
@@ -393,10 +474,9 @@ func _update_overheat(delta: float, has_target: bool) -> bool:
 			return true
 		# Ya se ha enfriado: vuelve a la cadencia base.
 		_heat = 0.0
-		attack_timer.start(data.attack_cooldown)
+		_cooldown_left = data.attack_cooldown
 	elif not has_target and _heat > 0.0:
 		_heat = move_toward(_heat, 0.0, delta / data.overheat_cool_time)
-		attack_timer.wait_time = _heat_cooldown()
 	if _heat > 0.0 or _heat_tinted:
 		_set_heat_tint(Color.WHITE.lerp(HEAT_TINT, _heat))
 		_heat_tinted = _heat > 0.0
@@ -433,9 +513,6 @@ func _add_heat() -> void:
 	if _heat >= 0.999:
 		_heat = 1.0
 		_overheat_left = data.overheat_time
-		attack_timer.stop()
-	else:
-		attack_timer.start(_heat_cooldown())
 
 # El sprite del cañón mira hacia arriba: ángulo hacia el enemigo más 90°.
 func _target_angle(target: Enemy) -> float:
@@ -506,63 +583,9 @@ func _on_area_exited(area: Area2D) -> void:
 	if enemy is Enemy:
 		enemies_in_range.erase(enemy)
 
-func _on_attack_timeout() -> void:
-	if _transforming:
-		return
-	if data.beam:
-		# Lista: _update_beam carga en cuanto haya un enemigo.
-		attack_timer.stop()
-		_beam_ready = true
-		return
-	if data.orbit:
-		# No apunta: genera un proyectil en cada cooldown mientras quepa en la órbita.
-		if not _orbit.is_full():
-			_start_charge()
-			cannon.play(&"fire_0")
-		return
-	var target: Enemy = _get_target()
-	# Sin naves visibles a tiro no dispara (la onda tampoco: las camufladas no la provocan).
-	if target == null:
-		_stop_shoot_sound()
-		return
-	if _is_static():
-		_start_charge()
-		cannon.play(&"fire_0")
-		return
-	if _is_aimed(target) and _is_spun_up():
-		_shoot(target)
-	else:
-		# El cooldown no se gasta: dispara en cuanto el cañón quede alineado (y los tubos girando).
-		_pending_shot = true
-		attack_timer.stop()
-
 # Torretas de onda, de rayo o de órbita: el cañón no gira ni dispara balas.
 func _is_static() -> bool:
 	return data.pulse != null or data.chain != null or data.orbit != null
-
-# La onda, el rayo o el haz salen en su frame de la animación de disparo.
-func _on_cannon_frame_changed() -> void:
-	var firing: bool = cannon.animation == &"fire_0" and not disabled
-	if _sight:
-		_sight.visible = (firing and cannon.frame < data.beam.fire_frame) or cannon.animation == &"hold"
-	if not firing:
-		return
-	if _charge_player and cannon.frame == _fire_frame():
-		_charge_player.stop()
-	if data.pulse and cannon.frame == data.pulse.fire_frame:
-		_play_shoot()
-		Pulse.spawn(self)
-	elif data.chain and cannon.frame == data.chain.fire_frame:
-		var target: Enemy = _get_target()
-		if target:
-			_play_shoot()
-			Chain.spawn(self, target)
-	elif data.beam and cannon.frame == data.beam.fire_frame:
-		_play_shoot()
-		_beam = Beam.spawn(self)
-	elif data.orbit and cannon.frame == data.orbit.fire_frame:
-		_play_shoot()
-		_orbit.spawn_orb()
 
 # Frame de fire_0 en el que sale el ataque de la torreta estática o de haz.
 func _fire_frame() -> int:
@@ -575,10 +598,6 @@ func _fire_frame() -> int:
 	if data.orbit:
 		return data.orbit.fire_frame
 	return -1
-
-func _start_charge() -> void:
-	if _charge_player:
-		_charge_player.play()
 
 # Un disparo nuevo cancela el fundido en curso y devuelve el volumen normal.
 func _play_shoot() -> void:
@@ -609,6 +628,7 @@ func _shoot(target: Enemy) -> void:
 		cannon.play("fire_%d" % ((_shots - 1) % fire_anims))
 	if data.overheat_shots > 0:
 		_add_heat()
+	_cooldown_left += _heat_cooldown() if data.overheat_shots > 0 else data.attack_cooldown
 
 func _fire_bullet(target: Enemy, slows: bool) -> void:
 	_play_shoot()
@@ -658,7 +678,8 @@ func _best_enemy() -> Enemy:
 		if enemy.cloaked or _is_too_close(enemy):
 			continue
 		var remaining: float = enemy.get_remaining_distance()
-		if remaining < best_remaining:
+		# A igual distancia, la que salió antes: el orden en que la física las mete en la lista no es fijo.
+		if remaining < best_remaining or (remaining == best_remaining and Enemy.spawned_before(enemy, best)):
 			best_remaining = remaining
 			best = enemy
 	return best
@@ -671,15 +692,14 @@ func _is_too_close(enemy: Enemy) -> bool:
 ## Si ya estaba apagada se renueva la duración, no se acumula.
 func disable(seconds: float) -> void:
 	disabled = true
-	attack_timer.paused = true
+	_disable_left = seconds
 	sprite.modulate = DISABLED_TINT
 	cannon.modulate = DISABLED_TINT
 	# Corta la carga o el disparo que estuviera a medias. Los tubos rotativos se paran en seco y al
 	# volver tienen que arrancar otra vez.
 	_spin = 0.0
 	_beam_charge = 0.0
-	# El Minero pierde lo que fuera a sacar.
-	_mine_pending = false
+	_strike_left = -1.0
 	# La recarga a la vista de las salvas no se corta: se congela con el temporizador y sigue a la par.
 	if cannon.sprite_frames and cannon.animation != &"default" and not _has_spin() and data.salvo_count <= 1:
 		cannon.play(&"default")
@@ -691,19 +711,10 @@ func disable(seconds: float) -> void:
 	if _sparks == null:
 		_sparks = EmpSparks.new()
 		add_child(_sparks)
-	if _disable_tween:
-		_disable_tween.kill()
-	_disable_tween = create_tween()
-	_disable_tween.tween_interval(seconds)
-	_disable_tween.tween_callback(_enable)
 	power_changed.emit()
 
 func _enable() -> void:
 	disabled = false
-	attack_timer.paused = false
-	if data.is_miner():
-		# Entre oleadas sigue parado.
-		_update_mine_timer()
 	cannon.speed_scale = 1.0
 	var tween: Tween = create_tween().set_parallel()
 	tween.tween_property(sprite, "modulate", Color.WHITE, ENABLE_FLASH_TIME).from(ENABLE_FLASH)
@@ -711,6 +722,29 @@ func _enable() -> void:
 	_sparks.queue_free()
 	_sparks = null
 	power_changed.emit()
+
+## Al lanzar una oleada, antes de que salga la primera nave: si estaba apagada por un EMP vuelve ya, y la
+## órbita se llena y se coloca. Con get_ready(), hace que no importe cuánto se ha esperado para lanzarla.
+func start_wave() -> void:
+	if disabled:
+		_enable()
+	if _orbit:
+		_orbit.align(Spawner.WAVE_START_DELAY)
+
+## Cuando va a salir la primera nave de la oleada: queda lista, como si llevara mucho rato esperando.
+func get_ready() -> void:
+	if data.is_amplifier() or data.is_miner():
+		return
+	_cooldown_left = 0.0
+	_strike_left = -1.0
+	_heat = 0.0
+	_overheat_left = 0.0
+	_spin = 0.0
+	if _beam_charge > 0.0:
+		_beam_charge = 0.0
+		cannon.play(&"default")
+	if _orbit:
+		_orbit.settle()
 
 ## Valor del efecto `kind` de amplificación de esta torreta (ver AmpEffect), o `fallback` si no está
 ## amplificada o su efecto es otro.
@@ -805,43 +839,37 @@ func play_build() -> void:
 func play_upgrade() -> void:
 	if data.upgrade_frames == null:
 		play_build()
-		get_tree().create_timer(BUILD_TIME).timeout.connect(_resume_attack)
+		# Como muy tarde, lista al acabar el holograma.
+		_cooldown_left = minf(_cooldown_left, BUILD_TIME)
 		return
 	_transforming = true
 	sprite.visible = false
 	cannon.visible = false
-	var layers: Array[AnimatedSprite2D] = []
 	for animation: StringName in [&"base", &"cannon"]:
 		if data.upgrade_frames.has_animation(animation):
 			var layer: AnimatedSprite2D = _upgrade_layer(animation)
 			layer.rotation = cannon.rotation if animation == &"cannon" else 0.0
 			layer.material = cannon.material if animation == &"cannon" else null
-			layers.append(layer)
+			_transform_layers.append(layer)
 	# Animación de una sola capa (torretas cuyo cañón no gira).
-	if layers.is_empty():
-		layers.append(_upgrade_layer(&"default"))
-	layers[-1].animation_finished.connect(func() -> void:
-		for layer: AnimatedSprite2D in layers:
-			layer.queue_free()
-		# La mejora acaba en el primer frame del reposo: la base sigue desde ahí.
-		sprite.set_frame_and_progress(0, 0.0)
-		sprite.visible = true
-		cannon.visible = true
-		_transforming = false
-		_resume_attack())
-	for layer: AnimatedSprite2D in layers:
+	if _transform_layers.is_empty():
+		_transform_layers.append(_upgrade_layer(&"default"))
+	_transform_left = _animation_time(data.upgrade_frames, _transform_layers[-1].animation)
+	for layer: AnimatedSprite2D in _transform_layers:
 		layer.play()
 
-# Al acabar la animación de mejora la torreta queda lista. El temporizador de ataque llevaba corriendo
-# (y tragándose los disparos) desde que se puso, así que se reinicia y se atiende el disparo ya, en vez
-# de esperar a un tick suelto que podía caer hasta un cooldown entero más tarde.
-func _resume_attack() -> void:
-	if data.is_amplifier() or data.is_miner() or data.focus_beam or _shots > 0:
-		return
-	attack_timer.start()
-	if not disabled:
-		_on_attack_timeout()
-
+# Acaba la transformación: la torreta queda lista para atacar ya.
+func _end_transform() -> void:
+	for layer: AnimatedSprite2D in _transform_layers:
+		layer.queue_free()
+	_transform_layers.clear()
+	# La mejora acaba en el primer frame del reposo: la base sigue desde ahí.
+	sprite.set_frame_and_progress(0, 0.0)
+	sprite.visible = true
+	cannon.visible = true
+	_transforming = false
+	if not data.is_miner():
+		_cooldown_left = 0.0
 
 func _upgrade_layer(animation: StringName) -> AnimatedSprite2D:
 	var layer: AnimatedSprite2D = AnimatedSprite2D.new()

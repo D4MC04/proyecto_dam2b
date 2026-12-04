@@ -62,38 +62,45 @@ Al construir en una casilla libre, `BuildManager` emite `LevelState.turret_place
 - `AnimatedSprite2D`: base fija.
 - `Cannon` (`AnimatedSprite2D`): cañón, dibujado mirando hacia arriba.
 - `RangeDetector/CollisionShape2D` (`Area2D`): rango de ataque.
-- `Timer`: cooldown.
 
-En `_ready` copia de `data: TurretData` los sprites, la forma del rango y `attack_cooldown`, y arranca el temporizador.
+En `_ready` copia de `data: TurretData` los sprites, la forma del rango y `attack_cooldown`. El cooldown es `_cooldown_left`, no un `Timer`.
 
-Si la opción `show_turret_range` de `Settings` está activada, `_draw` pinta el rango de la torreta bajo sus sprites (la forma del detector, que crece con el efecto de alcance del Amplificador), con el mismo estilo que la vista previa: relleno cian casi transparente y borde cian `#40e0f0` de 1 px sin antialias, dibujado por `BuildManager.draw_range_circle` (`RANGE_FILL_COLOR`, `RANGE_BORDER_COLOR`). Con `TurretData.min_range` > 0 (Orbitador) el alcance es un anillo: el relleno va solo entre `min_range` y el radio del detector, y el borde se pinta en los dos radios; igual en la vista previa. Cada torreta escucha `Settings.changed` y se redibuja, así que el rango aparece o desaparece al cambiar la opción en plena partida. Además, con el ratón sobre la torreta (`_physics_process`, casilla de 16 px) también lo dibuja aunque la opción esté apagada, esté seleccionada o no. La selección en el mapa (`selected`, que pone `LevelState.sellable_turret`) no dibuja el alcance: pinta un contorno ámbar `#ecb23c` de 1 px pegado por fuera a la silueta opaca de la base y el cañón, sin antialias (nodo hijo `_selection_border`, `z_index` 1, por encima de los sprites; se recalcula cada frame desde las imágenes de las texturas, cacheadas, para seguir el giro y la animación del cañón), el mismo color que el `TurretButton` seleccionado.
+Si la opción `show_turret_range` de `Settings` está activada, `_draw` pinta el rango de la torreta bajo sus sprites (la forma del detector, que crece con el efecto de alcance del Amplificador), con el mismo estilo que la vista previa: relleno cian casi transparente y borde cian `#40e0f0` de 1 px sin antialias, dibujado por `BuildManager.draw_range_circle` (`RANGE_FILL_COLOR`, `RANGE_BORDER_COLOR`). Con `TurretData.min_range` > 0 (Orbitador) el alcance es un anillo: el relleno va solo entre `min_range` y el radio del detector, y el borde se pinta en los dos radios; igual en la vista previa. Cada torreta escucha `Settings.changed` y se redibuja, así que el rango aparece o desaparece al cambiar la opción en plena partida. Además, con el ratón sobre la torreta (`_process`, casilla de 16 px) también lo dibuja aunque la opción esté apagada, esté seleccionada o no. La selección en el mapa (`selected`, que pone `LevelState.sellable_turret`) no dibuja el alcance: pinta un contorno ámbar `#ecb23c` de 1 px pegado por fuera a la silueta opaca de la base y el cañón, sin antialias (nodo hijo `_selection_border`, `z_index` 1, por encima de los sprites; se recalcula al cambiar de giro o de frame desde las imágenes de las texturas, cacheadas, para seguir el giro y la animación del cañón), el mismo color que el `TurretButton` seleccionado.
+
+### Combate determinista
+
+El mismo setup da siempre el mismo resultado, sin importar los fps, la velocidad, la espera antes de lanzar la oleada ni el orden en que se construyó.
+
+- Todo lo que decide el combate (moverse, apuntar, disparar, chocar, frenar, apagar) va en `_physics_process`, en pasos de 1/60 s de juego a cualquier velocidad (`GameSpeed`, ver [niveles.md](niveles.md) › "Pasos fijos"). Nada de eso puede salir de `_process`, un `Timer`, un `Tween` normal (sí con `TWEEN_PROCESS_PHYSICS`) ni un frame de animación: las animaciones solo se ven.
+- Las torretas empiezan cada oleada en el mismo estado. `start_wave()` (al lanzarla) enciende las apagadas por un EMP y llena y coloca las órbitas (`Orbit.align()`); `get_ready()` (al salir la primera nave) las deja listas, frías y con los tubos parados. Los llama `Level`, que también quita las balas perdidas de la oleada anterior.
+- Los empates se deciden por orden de salida (`Enemy.spawned_before`) y las torretas cuelgan de `BuildManager` ordenadas por casilla (`_add_turret`).
+- Naves, balas, cañones y cargas en órbita se dibujan interpolados entre pasos (`physics_interpolation_mode`); el resto del juego no (`Settings` lo apaga en la raíz). Al colocar o teletransportar uno, `reset_physics_interpolation()`.
+- Lo comprueba `scenes/tests/DeterminismTest.tscn` (`godot --headless res://scenes/tests/DeterminismTest.tscn`): juega varios setups con distintos fps, velocidades, esperas y orden, y sale con 1 si algo cambia. Pasarla tras tocar el combate.
 
 ### Objetivo
 
 - `enemies_in_range` se mantiene con las señales `area_entered` y `area_exited` del detector.
-- `_get_target()` conserva el objetivo mientras siga vivo y dentro del rango. Si no, elige el enemigo al que menos le falta para llegar a la estación (`Enemy.get_remaining_distance()`), aunque esté en otro camino.
+- `_get_target()` conserva el objetivo mientras siga vivo y dentro del rango. Si no, elige el enemigo al que menos le falta para llegar a la estación (`Enemy.get_remaining_distance()`), aunque esté en otro camino; a igual distancia, el que salió antes.
 - Con `TurretData.min_range` > 0 el rango es un anillo: `_is_too_close()` descarta como objetivo a los enemigos a menos de `min_range` del centro.
 
 ### Apuntado
 
-Cada frame el cañón gira hacia el objetivo a `turn_speed` grados/s (0 = al instante). Sin objetivo se queda donde está. Se considera alineado dentro de 12° (`AIM_TOLERANCE`).
+En cada paso el cañón gira hacia el objetivo a `turn_speed` grados/s (0 = al instante). Sin objetivo se queda donde está. Se considera alineado dentro de 12° (`AIM_TOLERANCE`).
 
 Con `turn_speed > 0` no gira siempre por el camino más corto: elige el sentido (horario o antihorario) con el que alcanza antes al enemigo. Calcula la velocidad angular del enemigo alrededor de la torreta (`Enemy.get_move_velocity()`: tangente del camino por velocidad y ralentización) y, para cada sentido, tiempo = ángulo a recorrer / (velocidad de giro ∓ velocidad angular del enemigo). Un sentido en el que el enemigo escapa más rápido de lo que gira el cañón se descarta; si ninguno lo alcanza, gira hacia donde va el enemigo. El sentido elegido se mantiene mientras el objetivo sea el mismo, salvo que el contrario tarde menos del 70 % (`TURN_SWITCH_RATIO`). Ya alineado (dentro de `AIM_TOLERANCE`) sigue al enemigo por el camino corto.
 
 ### Disparo
 
-Al cumplirse el cooldown (el Rail va aparte, ver "Haz"):
+Al cumplirse el cooldown la torreta queda lista y espera así lo que haga falta (el Rail va aparte, ver "Haz"). Dispara en cuanto tiene objetivo, el cañón está alineado y los tubos, si los lleva, girando; entonces el cooldown vuelve a empezar. Lo que el cooldown se pasa de 0 dentro del paso se descuenta del siguiente, así que la cadencia media es exacta.
 
-- Sin objetivo: no hace nada.
-- Si el cañón está alineado: dispara.
-- Si no lo está: para el temporizador y dispara en cuanto se alinee (`_pending_shot`), y entonces lo reinicia.
+Las de onda, rayo y órbita (y el Minero) empiezan su animación (`_start_strike`) y el ataque sale a los `_strike_delay` s, lo que tarda en llegar a `fire_frame` (`_strike`).
 
 ### Sobrecalentamiento
 
 Opcional, solo torretas de bala (Minigun y Minigun pesada). Lo activa `TurretData.overheat_shots > 0`; sin configurar no cambia nada.
 
-- `Turret._heat` va de 0 a 1 y sube `1 / overheat_shots` en cada disparo. El siguiente cooldown es `lerp(attack_cooldown, overheat_min_cooldown, t²)` con `t = min(_heat / FULL_SPEED_HEAT, 1)`: empieza lento, acelera, y desde la mitad del calor (`FULL_SPEED_HEAT` 0,5) dispara a tope hasta sobrecalentarse (se reinicia el `Timer` con ese valor).
-- Al llegar a 1 se sobrecalienta: para el `Timer`, no apunta ni dispara durante `overheat_time` s y base y cañón parpadean entre rojo (`HEAT_TINT`) y rojo brillante (`OVERHEAT_FLASH`) cada 0,12 s. Luego `_heat` vuelve a 0 y dispara a la cadencia base.
+- `Turret._heat` va de 0 a 1 y sube `1 / overheat_shots` en cada disparo. El siguiente cooldown es `lerp(attack_cooldown, overheat_min_cooldown, t²)` con `t = min(_heat / FULL_SPEED_HEAT, 1)`: empieza lento, acelera, y desde la mitad del calor (`FULL_SPEED_HEAT` 0,5) dispara a tope hasta sobrecalentarse.
+- Al llegar a 1 se sobrecalienta: no apunta ni dispara durante `overheat_time` s y base y cañón parpadean entre rojo (`HEAT_TINT`) y rojo brillante (`OVERHEAT_FLASH`) cada 0,12 s. Luego `_heat` vuelve a 0 y dispara a la cadencia base.
 - Calor visible: `HeatGlow` (`scripts/entities/HeatGlow.gd`, hijo del cañón en `muzzle_offset`, se crea con el primer calor) pinta en píxeles un halo naranja `#ff7326` que crece de 4 a 14 px de radio y se hace más opaco con `_heat`, y chispas de 1 px (amarillo → naranja → rojo, 0,5 s de vida) que salen en todas direcciones a `heat² × 30` por segundo. Sobrecalentada, el halo palpita y salen 60 chispas más por segundo.
 - Sin objetivo se enfría poco a poco: pierde todo el calor en `overheat_cool_time` s.
 - Base y cañón se tiñen de blanco a rojo según el calor. Con el EMP todo esto se congela (no se enfría ni cuenta la parada).
@@ -104,7 +111,7 @@ Opcional, solo torretas de bala (Minigun y Minigun pesada). Lo activa `TurretDat
 Opcional, solo torretas de bala (Minigun y Minigun pesada). Lo activa `TurretData.spin_up_time > 0`; el cañón tiene, en vez de `fire_0`/`fire_1`, una animación `spin` en bucle (4 frames a 12 FPS) que se reproduce siempre y cuya velocidad (`speed_scale`) lleva `Turret._update_spin`.
 
 - `Turret._spin` va de 0 (parados) a 1 (listos). Con objetivo y sin sobrecalentar sube en `spin_up_time` s (Minigun 0,35, Minigun pesada 0,3); si no, baja en `SPIN_DOWN_TIME` (0,6 s).
-- Hasta que `_spin` llega a 1 no dispara: el cooldown cumplido queda pendiente (`_pending_shot`) y la bala sale en cuanto los tubos están a tope y el cañón alineado. Así los tubos empiezan a girar un momento antes del primer disparo.
+- Hasta que `_spin` llega a 1 no dispara: se queda lista y la bala sale en cuanto los tubos están a tope y el cañón alineado. Así los tubos empiezan a girar un momento antes del primer disparo.
 - La velocidad de la animación es `_spin × attack_cooldown / cooldown actual` (con sobrecalentamiento, el de `_heat_cooldown`), con tope `SPIN_MAX_SCALE` (5, unos 60 FPS): gira más deprisa cuanto más rápido dispara, y frena al enfriarse o quedarse sin objetivo.
 - Sobrecalentada frena hasta pararse y, al volver, tiene que arrancar otra vez. Un EMP los para en seco (`_spin = 0`).
 
@@ -112,20 +119,20 @@ Opcional, solo torretas de bala (Minigun y Minigun pesada). Lo activa `TurretDat
 
 `Turret.disable(seconds)` (lo llama la explosión EMP de la Payload al morir, ver [enemigos.md](enemigos.md)). Todas las torretas están en el grupo `turrets`.
 
-- `disabled = true`: `_process` no apunta, el `Timer` de cooldown se pausa (`paused`, así conserva lo que le quedaba) y el haz continuo (`FocusBeam`) se corta. Si el cañón estaba cargando o disparando vuelve a `default`, y el frame de disparo de onda, cadena o haz no se lanza.
+- `disabled = true`: no apunta, el cooldown se para (conserva lo que le quedaba) y el haz continuo (`FocusBeam`) se corta. Si el cañón estaba cargando o disparando vuelve a `default`, y el frame de disparo de onda, cadena o haz no se lanza.
 - Base y cañón se tiñen de azul muy oscuro (`DISABLED_TINT`) y el cañón se queda quieto (`speed_scale` 0).
 - Mientras dura, `EmpSparks` (`scripts/entities/EmpSparks.gd`) pinta en píxeles sin antialiasing 4 zigzags de chispas en `#2a6ae6`, `#78bcff` y `#e6f6ff` (de 4 a 7 px, bajando) que cambian de sitio cada frame, centrados en la torreta: cada zigzag empieza más arriba cuanto más largo. Sin icono encima (se quitó el rayo tachado).
-- A los `seconds` segundos (tween de la torreta, sigue la velocidad del juego) vuelve a funcionar con un destello blanco de 0,3 s en base y cañón. Otro pulso mientras está apagada renueva la duración, no se acumula.
+- A los `seconds` segundos (`_disable_left`), o antes si se lanza una oleada, vuelve a funcionar con un destello blanco de 0,3 s en base y cañón. Otro pulso mientras está apagada renueva la duración, no se acumula.
 
 ### Sonido
 
 `Turret` crea un `AudioStreamPlayer2D` (bus `SFX`, polifonía 2) con `TurretData.shoot_sound`. Suena en cada disparo: al lanzar la bala, y en el `fire_frame` de la onda, la cadena y el haz (así el sonido va con el efecto, no con la carga). En el haz continuo (`FocusBeam`) suena mientras el haz está activo: se repite si el audio acaba antes y se corta al soltar. `BulletData.hit_sound` (opcional, solo el Lanzacohetes y su fusión) suena al impactar, en un reproductor aparte porque la bala se libera.
 
-**Corte del disparo:** cuando la torreta se queda sin objetivo (en `_process` para las de bala, en `_on_attack_timeout` para todas) o la apaga un EMP, el disparo que siga sonando baja `volume_db` a -40 dB en 0,12 s (`Tween`) y se para. Un disparo nuevo cancela el fundido y devuelve `volume_db` a 0. El Rail (haz) no se corta en `_process`, para que su disparo no se apague justo al matar al objetivo; el haz continuo lo gestiona `FocusBeam`.
+**Corte del disparo:** cuando la torreta se queda sin objetivo (las de onda y rayo, cuando están listas) o la apaga un EMP, el disparo que siga sonando baja `volume_db` a -40 dB en 0,12 s (`Tween`) y se para. Un disparo nuevo cancela el fundido y devuelve `volume_db` a 0. El Rail (haz) no se corta, para que su disparo no se apague justo al matar al objetivo; el haz continuo lo gestiona `FocusBeam`.
 
-**Carga:** `TurretData.charge_sound` (opcional) crea un segundo reproductor (bus `SFX`). Suena al empezar `fire_0` (en `_shoot` del haz y en `_on_attack_timeout` de las estáticas) y se para en el `fire_frame`, cuando sale el disparo, o al apagarla un EMP. Lo llevan el Rail y la Tesla con sus fusiones (`RailgunCharging`, `CharginTurret`). La Cryo no, porque `IceCharging` dura 9,6 s. Los sonidos son más largos que la carga (Rail: 1,6 s de 4,1 s; Tesla: 0,19 s de 1,16 s), así que se oye solo su inicio.
+**Carga:** `TurretData.charge_sound` (opcional) crea un segundo reproductor (bus `SFX`). Suena al empezar `fire_0` (las estáticas) o al cargar (el haz) y se para en el `fire_frame`, cuando sale el disparo, o al apagarla un EMP. Lo llevan el Rail y la Tesla con sus fusiones (`RailgunCharging`, `CharginTurret`). La Cryo no, porque `IceCharging` dura 9,6 s. Los sonidos son más largos que la carga (Rail: 1,6 s de 4,1 s; Tesla: 0,19 s de 1,16 s), así que se oye solo su inicio.
 
-Las torretas de onda y de cadena no giran el cañón ni usan `_process`.
+Las torretas de onda y de cadena no giran el cañón.
 
 ## Datos
 
@@ -175,7 +182,7 @@ Balance de costes: de 100 € la torreta base (Cañón de plasma) a 500 € la m
 - **Lo que justifica la cara es la casilla.** Los huecos son limitados (17-30 por nivel, ver `resources/map_data/`): en niveles avanzados se prefiere la cara porque saca más de una casilla (DPS por casilla de 20 en el Cañón de plasma a 234-444 en el Aniquilador y el Rail Gauss) y suma alcance, área o perforación, no porque las baratas sean malas por euro.
 - **Cañón de plasma:** básico pero digno. Alcance de 60 px (el menor), 5 de daño y sin área; su mejora llega a 72 px. Rinde 20 DPS por 100 € (3 Cañones de plasma ≈ 1 Lanzacohetes a 300 € contra grupos, y mejor contra un único enemigo duro), pero ocupa tres casillas y necesita estar pegado al camino. Sirve para aprender; con pocas casillas ya no tiene argumentos.
 - **Minero:** da +10 € cada 5 s con oleada en curso. Cuesta 300 €, así que se paga en unos 150 s de oleada: el retorno no depende del precio del resto de torretas. No es una torreta de combate, pero ocupa casilla: el coste de ponerlo es lo que se deja de defender.
-- **Amplificador (400 €):** con 2-4 torretas en su aura de 100 px suma entre +25 % y +50 % a cada una (Tesla +2 objetivos, Lanzacohetes +50 % de área, Minigun llega antes a su cadencia máxima, Cryo +20 % de frenado): sale a cuenta con 3 torretas de 60-100 DPS dentro. Excepciones conocidas: en el Rail `CHARGE` solo adelanta el disparo, no sube su cadencia (el `Timer` va aparte), y el frenado de la Cryo ventisca ya está en el mínimo (`MIN_SLOW_FACTOR` 0,25).
+- **Amplificador (400 €):** con 2-4 torretas en su aura de 100 px suma entre +25 % y +50 % a cada una (Tesla +2 objetivos, Lanzacohetes +50 % de área, Minigun llega antes a su cadencia máxima, Cryo +20 % de frenado): sale a cuenta con 3 torretas de 60-100 DPS dentro. Excepciones conocidas: en el Rail `CHARGE` solo adelanta el disparo, no sube su cadencia (el cooldown va aparte), y el frenado de la Cryo ventisca ya está en el mínimo (`MIN_SLOW_FACTOR` 0,25).
 
 Los efectos del Amplificador (`amp_effect`) no cambian: multiplican lo que ya hace cada torreta, así que mantienen la proporción entre ellas.
 
@@ -206,7 +213,7 @@ En el Disintegrator y el Aniquilador, las tres cifras son el nivel 1 del haz (lo
 
 ## Amplificador
 
-Torreta de apoyo (`amplifier.tres`, desde el nivel 8). De momento solo tiene un nivel: el código acepta `amplifier_level` 2 (el "mayor") y 3, pero ninguna torreta los usa. Su `TurretData` no tiene ataque y lleva `amplifier_level` 1. `Turret._ready` la deja sin apuntar, con el `Timer` parado, sin sonido y con el emisor (`cannon`, animación `default` en bucle) siempre animado; el EMP la apaga igual que a las demás.
+Torreta de apoyo (`amplifier.tres`, desde el nivel 8). De momento solo tiene un nivel: el código acepta `amplifier_level` 2 (el "mayor") y 3, pero ninguna torreta los usa. Su `TurretData` no tiene ataque y lleva `amplifier_level` 1. `Turret._ready` la deja sin apuntar, sin sonido y con el emisor (`cannon`, animación `default` en bucle) siempre animado; el EMP la apaga igual que a las demás.
 
 - **Aura**: círculo de `attack_range` (100 px, `collision_shapes/amplifier.tres`, igual en el mayor) alrededor del Amplificador. Una torreta está amplificada si su centro cae dentro del aura de un Amplificador encendido. Varios no se suman: cuenta el de más nivel. Lo calcula `Grid._update_amplification()`, que llama a `Turret.set_amplification(nivel)` en todas las torretas; se pide (`_queue_amplification`, una vez por frame como mucho) al registrar una torreta, al salir una del árbol (vender, mejorar) y cuando un Amplificador emite `Turret.power_changed` (se apaga por un EMP o vuelve). Las casillas de torreta de los mapas están separadas al menos 3 casillas y a distancias variadas, así que el aura no se mide en casillas.
 - **Efecto**: cada torreta que ataca tiene en `TurretData.amp_effect` un `AmpEffect` (`scripts/resources/AmpEffect.gd`, recursos en `resources/amp_effects/`) con `kind`, `normal` (Amplificador) y `major` (Amplificador mayor); con el de nivel 3 vale `major` + (`major` − `normal`) / 2 (`AmpEffect.get_value`). Las fusionadas usan el de su base. `Turret.amp_value(kind, fallback)` da el valor si está amplificada y su efecto es de ese tipo; si no, `fallback`. **Toda torreta nueva que ataque necesita su efecto.**
@@ -220,7 +227,7 @@ Torreta de apoyo (`amplifier.tres`, desde el nivel 8). De momento solo tiene un 
 | Tesla | `TARGETS` | +2 / +3 objetivos | `Chain.spawn` |
 | Rail | `CHARGE` | ×2 / ×3 | `Turret._update_beam`: se carga (y se descarga) así de rápido |
 | Disintegrator | `LEVEL_TIME` | ×2 / ×3 | `FocusBeam`: `level_time` se divide |
-| Orbitador | `ORBIT_SPEED` | ×1,5 / ×2 | `Orbit._process`: las cargas giran más rápido |
+| Orbitador | `ORBIT_SPEED` | ×1,5 / ×2 | `Orbit`: las cargas giran más rápido |
 
 - **Visual**: `AmpAura` (`scripts/entities/AmpAura.gd`, hijo del Amplificador, detrás de sus sprites, como la onda de la Cryo) suelta una onda cada 2,5 s (la primera a los 0,4 s): un anillo de 1 px sin antialias que crece en 1,1 s desde el borde del emisor (10 px) hasta el radio del aura, frenando al final, con el frente en `#ffe082` y dos ecos 2 y 4 px por dentro en `#ecb23c` y `#96641e`, y se apaga al llegar. La del Amplificador mayor (`amplifier_level` 2) se nota más fuerte: el frente lleva por fuera otro anillo casi blanco `#fff8e6` (2 px en total), 16 marcas cortas en `#ffe082` 3 px por fuera que giran 45° mientras crece, y sale un segundo golpe igual 0,22 s después, más tenue (55 %), como el latido de un altavoz; solo la primera onda hace brillar las torretas. Al pasar por una torreta amplificada le lanza `Turret.flash_amp`, una versión ligera y en ámbar del escaneo de construir (`resources/shaders/amp_scan.gdshader`, 0,45 s): la torreta sigue sólida, una línea ámbar casi blanca sube por filas de píxeles con 3 filas de estela (la última punteada) y el contorno del sprite brilla en ámbar y se apaga en 3 pasos. No pisa la animación de construir, y construir o mejorar la corta. Con el Amplificador apagado por un EMP no salen ondas. El alcance fijo (relleno casi transparente y borde `#ecb23c`, `AmpAura.draw_circle_aura`) solo se pinta donde las demás torretas pintan el suyo: al pasar el ratón, con la torreta seleccionada, con la opción de mostrar alcances y en la vista previa de `BuildManager`.
 - **Ficha**: la de una torreta amplificada añade una fila con lo que gana (`AmpEffect.get_stat`, icono `amp.png`: ALCANCE, ÁREA, ACELERA, FRENADO, OBJETIVOS, CARGA o SUBE NIV. o GIRO). `Turret.amplification_changed` la rehace si cambia el aura con la ficha abierta (ver [ui.md](ui.md)).
@@ -229,9 +236,9 @@ Torreta de apoyo (`amplifier.tres`, desde el nivel 8). De momento solo tiene un 
 
 Torreta de apoyo que da dinero (`miner.tres`, desde el nivel 5). De momento solo tiene un nivel. Su `TurretData` no tiene ataque ni alcance y lleva `money_amount` 10 y `attack_cooldown` 5 s. Sirve para invertir pronto: se paga sola en unos 150 s de oleada.
 
-- **Cuándo genera**: solo con una oleada en curso. `LevelState.wave_in_progress` se pone a true con `Spawner.wave_started` y a false con `Spawner.wave_cleared` (lo hace `Level`), y emite `wave_in_progress_changed`. `Turret._setup_miner` deja la torreta sin apuntar y con el `Timer` de `attack_cooldown` pausado mientras no hay oleada o está apagada (`_update_mine_timer`); entre oleadas conserva lo que le quedaba.
-- **Animación**: el cañón (`miner_cannon.tres`) anima `default` en bucle (4 frames a 6 fps: la broca gira dentro del pozo y saltan esquirlas de roca). Al cumplirse el `Timer`, espera a que acabe la vuelta de `default` (`animation_looped`) y reproduce `generate` (7 frames a 10 fps, sin bucle): la punta se pone dorada y suelta chispas, sale una pepita del pozo que se parte en dos y cada mitad cae en una tolva, que brilla y queda un poco más llena. En el frame 4 (`MINE_PAYOUT_FRAME`, cuando caen las pepitas) da el dinero con `LevelState.add_money` y saca el `+X€` con `FloatingText` sobre la torreta.
-- **EMP**: la explosión de la Payload la apaga como a las demás: corta `generate` antes del cobro, pierde la generación pendiente y el `Timer` se queda en pausa hasta que vuelve.
+- **Cuándo genera**: solo con una oleada en curso. `LevelState.wave_in_progress` se pone a true con `Spawner.wave_started` y a false con `Spawner.wave_cleared` (lo hace `Level`). El cooldown solo corre con oleada y encendida (`Turret._update_miner`); entre oleadas conserva lo que le quedaba.
+- **Animación**: el cañón (`miner_cannon.tres`) anima `default` en bucle (4 frames a 6 fps: la broca gira dentro del pozo y saltan esquirlas de roca). La vuelta de `default` va un poco más rápida o más lenta para acabar justo al cumplirse el cooldown, y entonces reproduce `generate` (7 frames a 10 fps, sin bucle): la punta se pone dorada y suelta chispas, sale una pepita del pozo que se parte en dos y cada mitad cae en una tolva, que brilla y queda un poco más llena. En el frame 4 (`MINE_PAYOUT_FRAME`, cuando caen las pepitas) da el dinero con `LevelState.add_money` y saca el `+X€` con `FloatingText` sobre la torreta.
+- **EMP**: la explosión de la Payload la apaga como a las demás: corta `generate` antes del cobro, pierde esa generación y el cooldown se queda en pausa hasta que vuelve.
 - No se amplifica (no tiene `amp_effect`) y no pinta alcance.
 
 ## Tipos de ataque
@@ -241,11 +248,11 @@ Torreta de apoyo que da dinero (`miner.tres`, desde el nivel 5). De momento solo
 `scenes/entities/Bullet.tscn` + `scripts/entities/Bullet.gd` + `BulletData`.
 
 - Sale de `muzzle_offset` girado con el cañón. Si `muzzle_offset.x` no es 0 (Cañón doble), los disparos alternan de lado. Con `muzzle_offsets` (lista de bocas, Lanza dorada) sale por cada una en orden, en bucle; el Cañón de plasma tiene una sola boca centrada.
-- Persigue al objetivo: corrige la dirección cada frame mientras el objetivo exista; si desaparece sigue recta.
-- Daña al primer `Enemy` cuya área toque, sea o no el objetivo, deja la animación `impact_frames` y se libera.
+- Persigue al objetivo: corrige la dirección en cada paso mientras el objetivo exista; si desaparece sigue recta.
+- Daña al primer `Enemy` cuya área toque, sea o no el objetivo (si toca a varios a la vez, al que salió antes), deja la animación `impact_frames` y se libera.
 - Se libera sola a los 5 s.
 - Opcionales de `BulletData`: `trail_frames` (estela pegada a la cola, hija del sprite), `smoke_frames` (deja una bocanada `Effect` cada 6 px, 14 px por detrás, que se queda en el camino) y `slow_factor`/`slow_duration` (frena con `Enemy.slow()` a cada enemigo que daña, antes del daño; como cualquier `slow()`, sustituye a la ralentización que tuviera).
-- Salva (`TurretData.salvo_count` > 1; ahora no la usa ninguna torreta): cada disparo saca la primera bala y, cada `salvo_delay` s, las demás por el otro lado (`_update_salvo` en `_process`), sin frenar (`Bullet.slows` = false). Si el objetivo se pierde a media salva, las que faltan no salen, pero cuentan para que la siguiente salva empiece por el mismo cañón. Con un EMP la salva y la animación de recarga se congelan con el temporizador en vez de volver a `default`.
+- Salva (`TurretData.salvo_count` > 1; ahora no la usa ninguna torreta): cada disparo saca la primera bala y, cada `salvo_delay` s, las demás por el otro lado (`_update_salvo`), sin frenar (`Bullet.slows` = false). Si el objetivo se pierde a media salva, las que faltan no salen, pero cuentan para que la siguiente salva empiece por el mismo cañón. Con un EMP la salva y la animación de recarga se congelan con el cooldown en vez de volver a `default`.
 - Explosión generada (`BulletData.explosion`, un `ExplosionStyle`, con `splash_radius` > 0; la usan los tres niveles del Lanzacohetes): en vez de `impact_frames`, deja una explosión circular como la del meteorito con la onda justo en el radio del área (`splash_radius` × el aumento del Amplificador), en píxeles enteros y sin escalar. La genera `ExplosionCache` (`scripts/ExplosionCache.gd`): destello, bola de fuego con `lobes` lóbulos que se enfría hacia el humo morado, onda que acaba en el radio, `sparks` chispas y, con `inner_wave`, una segunda onda blanca por dentro; `frames` frames en 0,32 s (corta a propósito: la bola de fuego se forma en 0,1 s y se apaga enseguida, para que no se vean naves cruzando el fuego sin recibir daño). Cada estilo y radio se genera una vez y se guarda; `Level.setup()` llama a `ExplosionCache.warm_up()` con las torretas del nivel (y sus mejoras, con y sin Amplificador) para que no haya tirones en partida (en paralelo, en otros hilos, unos 0,45 s; desde la oficina se adelantan durante el salto al hiperespacio, ver [menu.md](menu.md)). Así el área se balancea solo en el `.tres`.
 - El cañón reproduce `fire_0`, `fire_1`... alternando en cada disparo (solo cuenta las animaciones `fire_N`; los tubos rotativos no tienen y siguen con su `spin`).
 
@@ -254,7 +261,7 @@ Torreta de apoyo que da dinero (`miner.tres`, desde el nivel 5). De momento solo
 `scripts/entities/Pulse.gd` + `PulseData`. Torreta: Cryo.
 
 - Al cumplirse el cooldown el cañón reproduce `fire_0`; la onda nace en el frame `fire_frame`.
-- La onda es una animación centrada en la torreta. En cada frame su radio es `start_radius + growth * frame`.
+- La onda es una animación centrada en la torreta. En cada frame su radio es `start_radius + growth * frame`; el daño sigue los mismos tiempos, pero en pasos de física.
 - Cada enemigo del rango que queda entre el radio anterior y el actual recibe el daño y, si sobrevive, la ralentización.
 
 ### Cadena
@@ -280,8 +287,8 @@ Torreta de apoyo que da dinero (`miner.tres`, desde el nivel 5). De momento solo
 
 `scripts/entities/FocusBeam.gd` + `FocusBeamData`. Torreta: Disintegrator.
 
-- Es un nodo hijo de la torreta; el temporizador de cooldown se detiene.
-- Mientras el cañón está alineado con el objetivo, le hace daño cada frame.
+- Es un nodo hijo de la torreta; no usa el cooldown.
+- Mientras el cañón está alineado con el objetivo, le hace daño en cada paso.
 - El nivel del haz es `tiempo sobre el mismo enemigo / level_time`, hasta el último nivel. Cambia el daño por segundo, las texturas del haz, el brillo de la boca, el impacto y cuánto se tiñe el enemigo.
 - Al cambiar de objetivo el tiempo vuelve a 0. Si solo se pierde la alineación, el haz se corta pero el tiempo acumulado se conserva.
 - Si el haz mata al enemigo deja la animación `death_frames`.
@@ -290,14 +297,14 @@ Torreta de apoyo que da dinero (`miner.tres`, desde el nivel 5). De momento solo
 
 `scripts/entities/Orbit.gd` + `OrbitData`. Torreta: Orbitador (y sus mejoras, el Cinturón y el Cinturón III).
 
-- No apunta ni elige objetivo. El emisor no gira (`_is_static`) y `default` está en bucle. En cada cooldown (`attack_cooldown`, la velocidad a la que salen las cargas), si queda sitio en algún anillo (`OrbitData.max_orbs()` = `ring_count` × `orbs_per_ring`), reproduce `fire_0` y en `fire_frame` (3) genera una; con todos llenos no hace nada. Genera también sin enemigos, así que entre oleadas se llena.
+- No apunta ni elige objetivo. El emisor no gira (`_is_static`) y `default` está en bucle. En cada cooldown (`attack_cooldown`, la velocidad a la que salen las cargas), si queda sitio en algún anillo (`OrbitData.max_orbs()` = `ring_count` × `orbs_per_ring`), reproduce `fire_0` y en `fire_frame` (3) genera una; con todos llenos se queda lista y genera en cuanto choca una. Genera también sin enemigos; al lanzar una oleada saca de golpe las que falten y, antes de que salga la primera nave, las coloca repartidas por igual (`align()` y `settle()`).
 - **Anillos.** Las cargas giran por `ring_count` anillos, elipses con el eje corto = `ring_ratio` × el largo, el primero inclinado `ring_tilt` grados y los demás repartidos a 180° ÷ `ring_count` (`OrbitData.ring_point()`). Orbitador: 1 anillo redondo. Cinturón: 2 elipses (0,45) cruzadas en X (45° y 135°), como sus giroscopios. Cinturón III: 3 elipses (0,4) tipo átomo (90°, 150° y 210°), como sus anillos. El alcance (radio de `attack_range`) es el del círculo que rodea todos los anillos: el eje largo de cada elipse mide eso, así que al subirlo (en los datos o con el Amplificador) se estiran todos. Orbitador 88 px, Cinturón 96 y Cinturón III 104 (cada uno con su `collision_shapes/`). Ya no usan `min_range`.
 - **Reparto.** Cada carga nueva va al anillo con menos cargas y, con empate, al primero: con los anillos vacíos se reparten por turnos (una al primero, una al segundo, una al tercero, otra al primero...) y, cuando una choca, la siguiente rellena ese anillo. Dentro de su anillo se coloca en medio del hueco más grande entre las que ya giran.
 - `Orbit` es un nodo hijo de la torreta (por encima de torretas y enemigos) y sus hijos son las cargas (`AnimatedSprite2D` con `orb_frames`). Todas avanzan a la vez `orbit_speed` °/s en el ángulo de su elipse. Cada carga nueva sale desde el borde del emisor (6 px) hasta su punto del anillo en `deploy_time` s, frenando al final.
 - Ya en su anillo, choca con el primer enemigo vivo cuyo centro quede a menos de `hit_radius` (10 px), aunque esté camuflado (no apunta, choca). Mientras sale no choca.
 - **Un solo objetivo.** Al chocar hace `damage` solo a ese enemigo, deja `impact_frames` sobre él (a escala 1, un chispazo de 16x16 como los impactos de bala) y la carga desaparece.
 - **Rango visible.** Con el ratón encima, en la vista previa de colocar y con la opción de ver alcances, las torretas de órbita no pintan un círculo: pintan cada anillo como la franja en la que chocan sus cargas (`hit_radius` a cada lado), con el relleno y el borde cian de siempre (`OrbitData.draw_rings()`).
-- **Panel de balanceo**: en la pestaña Torretas se editan el alcance, el cooldown, el daño, «Anillos» (`ring_count`), «Por anillo» (`orbs_per_ring`) y «Vel. giro» (`orbit_speed`).
+- **Panel de balanceo**: en la pestaña Torretas se editan el alcance, el cooldown, el daño, «Anillos» (`ring_count`), «Por anillo» (`orbs_per_ring`), «Vel. giro» (`orbit_speed`) y «Choque» (`hit_radius`).
 - Con un EMP las cargas se quedan quietas y no chocan; al venderla o mejorarla, las cargas desaparecen con ella.
 
 ### Effect

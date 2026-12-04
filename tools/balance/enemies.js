@@ -61,6 +61,7 @@ const EnemiesTab = (() => {
 			enemyColumn("heal_rate", "Curación", "heal_rate (Mender)"),
 			enemyColumn("reveal_time", "Camuflaje", "reveal_time (s); 0 = no se camufla"),
 			enemyColumn("emp_radius", "EMP radio", "emp_radius (px); 0 = no explota al morir"),
+			enemyColumn("emp_disable_time", "EMP tiempo", "emp_disable_time (s) que apaga las torretas"),
 			enemyColumn("death_damage", "Daño muerte", "death_damage: daño de la explosión al morir"),
 			{
 				id: "split_into",

@@ -31,12 +31,13 @@ static func spawn(enemy: Enemy) -> void:
 	enemy.get_parent().add_child(wave)
 	# Centro en mitad de un píxel para que el anillo caiga en la rejilla.
 	wave.global_position = enemy.global_position.floor() + Vector2(0.5, 0.5)
-	var tween: Tween = wave.create_tween()
+	# En pasos de física: del radio depende a quién pilla y cuándo.
+	var tween: Tween = wave.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(wave, "_radius", enemy.data.emp_radius, GROW_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(wave, "modulate:a", 0.0, FADE_TIME)
 	tween.tween_callback(wave.queue_free)
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
 	for turret: Turret in get_tree().get_nodes_in_group(&"turrets"):
