@@ -2,9 +2,10 @@ class_name Navedex
 extends Control
 ## Archivo del menú, dentro de la tablet de la oficina (MainMenu se acerca a ella y esto aparece encima):
 ## el terminal de frente con sus botones físicos NAVES / TORRETAS / Volver. En la pantalla, lo elegido
-## manda: arriba la vitrina con su escena en vivo (NavedexShowcase), debajo nombre, descripción y stats
-## con barra, y abajo un carrusel para elegir. Las naves no vistas se ven en silueta, y las torretas sin
-## desbloquear y las mejoras nunca construidas, con el candado de la tienda; todas con "???".
+## manda: arriba la vitrina con su escena en vivo (NavedexShowcase), debajo nombre, una pestaña por
+## versión (torretas), descripción y stats con barra en una columna, y abajo un carrusel para elegir. Las
+## naves no vistas se ven en silueta, y las torretas sin desbloquear y las mejoras nunca construidas, con
+## el candado de la tienda; todas con "???".
 
 signal back_pressed
 
@@ -45,19 +46,22 @@ const SCREEN_RECT: Rect2i = Rect2i(15, 17, 117, 132)
 # Pilotos encima de los botones físicos (centro en x) y fila de la tira de luz bajo la pantalla.
 const BUTTON_LEDS: Array[int] = [32, 74, 115]
 const LIGHT_STRIP_Y: int = 153
-const BAR_HEIGHT: int = 3
+# Márgenes de cada fila de stat (horizontal, vertical).
+const STAT_MARGIN: Vector2i = Vector2i(3, 0)
+# Pestañas de versión de torreta: alto, lado del mini icono y su margen izquierdo.
+const VERSION_TAB_HEIGHT: int = 34
+const VERSION_ICON_SIZE: int = 32
+const VERSION_ICON_MARGIN: int = 4
+const VERSION_TEXT_COLOR: Color = Color(0.7450981, 0.98039216, 1.0)
 
 @onready var tablet: Control = %Tablet
 @onready var showcase: NavedexShowcase = %Showcase
-@onready var spacer: Control = %Spacer
 @onready var ships_button: Button = %ShipsButton
 @onready var turrets_button: Button = %TurretsButton
-@onready var fusion_label: Label = %FusionLabel
+@onready var version_tabs: HBoxContainer = %VersionTabs
 @onready var name_label: Label = %NameLabel
 @onready var description_label: Label = %DescriptionLabel
-@onready var stat_rows: GridContainer = %StatRows
-@onready var prev_button: Button = %PrevButton
-@onready var next_button: Button = %NextButton
+@onready var stat_rows: VBoxContainer = %StatRows
 @onready var carousel: HBoxContainer = %Carousel
 @onready var carousel_prev: Button = %CarouselPrev
 @onready var carousel_next: Button = %CarouselNext
@@ -84,10 +88,8 @@ func _ready() -> void:
 	tablet.resized.connect(queue_redraw)
 	for button: Button in [ships_button, turrets_button, %VolverButton]:
 		_style_physical(button)
-	for button: Button in [prev_button, next_button, carousel_prev, carousel_next]:
+	for button: Button in [carousel_prev, carousel_next]:
 		_style_arrow(button)
-	prev_button.pressed.connect(_change_version.bind(-1))
-	next_button.pressed.connect(_change_version.bind(1))
 	carousel_prev.pressed.connect(_step.bind(-1))
 	carousel_next.pressed.connect(_step.bind(1))
 	# Las celdas del carrusel se crean una vez; al moverse solo cambia lo que enseñan.
@@ -184,10 +186,12 @@ func _open_tab(tab: int) -> void:
 	_entries.clear()
 	_stat_max.clear()
 	var enemies: bool = tab == TAB_ENEMIES
-	# Naves: la vitrina crece con el hueco. Torretas: alto fijo y el hueco va entre los stats y el carrusel.
+	# Naves: la vitrina crece con el hueco. Torretas: alto fijo y los stats se reparten el hueco.
 	showcase.custom_minimum_size.y = SHIP_SHOWCASE_MIN_HEIGHT if enemies else TURRET_SHOWCASE_HEIGHT
 	showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL if enemies else Control.SIZE_FILL
-	spacer.size_flags_vertical = Control.SIZE_FILL if enemies else Control.SIZE_EXPAND_FILL
+	stat_rows.size_flags_vertical = Control.SIZE_FILL if enemies else Control.SIZE_EXPAND_FILL
+	# Las naves no tienen versiones: su hueco va a la vitrina.
+	version_tabs.visible = not enemies
 	if enemies:
 		for file: String in ENEMY_FILES:
 			_entries.append(load(ENEMY_DIR + file + ".tres") as InspectableData)
@@ -235,6 +239,7 @@ func _select(index: int) -> void:
 	while turret != null:
 		_versions.append(turret)
 		turret = turret.fusion
+	_build_version_tabs()
 	_show_entry(_entries[index])
 
 # Naves: si ya han salido en una partida. Torretas: ver GameState.knows_turret().
@@ -243,23 +248,64 @@ func _is_known(data: InspectableData) -> bool:
 		return GameState.knows_turret(data as TurretData)
 	return GameState.has_seen_enemy(data as EnemyData)
 
-# Pasa a la versión anterior (-1) o siguiente (+1) de la torreta.
-func _change_version(step: int) -> void:
-	_version_index = clampi(_version_index + step, 0, _versions.size() - 1)
-	_show_entry(_versions[_version_index])
+# Enseña la versión `index` de la torreta (0 es la base).
+func _show_version(index: int) -> void:
+	_version_index = index
+	_show_entry(_versions[index])
+
+# Una pestaña por versión de la torreta, a partes iguales: su mini icono en reposo (o el candado si
+# aún no se conoce) y "NV n". La de la versión que se ve, en cian.
+func _build_version_tabs() -> void:
+	for tab: Node in version_tabs.get_children():
+		version_tabs.remove_child(tab)
+		tab.queue_free()
+	for i: int in _versions.size():
+		var version: TurretData = _versions[i]
+		var known: bool = _is_known(version)
+		var tab: Button = Button.new()
+		tab.custom_minimum_size.y = VERSION_TAB_HEIGHT
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.focus_mode = Control.FOCUS_NONE
+		tab.toggle_mode = true
+		tab.add_theme_font_size_override("font_size", 16)
+		tab.text = tr("NAVEDEX_LEVEL") % (i + 1) + ("" if known else " " + UNKNOWN_TEXT)
+		var normal: ClippedBoxStyle = ClippedBoxStyle.create(TurretButton.BG_COLOR, TurretButton.BORDER_COLOR.darkened(0.5))
+		var hover: ClippedBoxStyle = ClippedBoxStyle.create(TurretButton.HOVER_BG_COLOR, TurretButton.HOVER_BORDER_COLOR)
+		var selected: ClippedBoxStyle = ClippedBoxStyle.create(TurretButton.HOVER_BG_COLOR, OfficePaint.CYAN)
+		# El texto se centra en el hueco que deja el icono.
+		for style: ClippedBoxStyle in [normal, hover, selected]:
+			style.content_margin_left = VERSION_ICON_MARGIN * 2 + VERSION_ICON_SIZE
+			style.content_margin_right = VERSION_ICON_MARGIN
+		tab.add_theme_stylebox_override("normal", normal)
+		tab.add_theme_stylebox_override("hover", hover)
+		tab.add_theme_stylebox_override("pressed", selected)
+		tab.add_theme_stylebox_override("hover_pressed", selected)
+		tab.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		var text_color: Color = VERSION_TEXT_COLOR.darkened(0.35) if known else OfficePaint.SCREEN_LINE.lightened(0.3)
+		tab.add_theme_color_override("font_color", text_color)
+		tab.add_theme_color_override("font_hover_color", VERSION_TEXT_COLOR)
+		tab.add_theme_color_override("font_pressed_color", OfficePaint.CYAN)
+		tab.add_theme_color_override("font_hover_pressed_color", OfficePaint.CYAN)
+		# A ×1, como en el mapa: el sitio se fija antes de enseñar los frames para que queden centrados.
+		var icon: Control = IdlePreview.new() if known else TextureRect.new()
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		@warning_ignore("integer_division")
+		icon.position = Vector2(VERSION_ICON_MARGIN, (VERSION_TAB_HEIGHT - VERSION_ICON_SIZE) / 2)
+		icon.size = Vector2(VERSION_ICON_SIZE, VERSION_ICON_SIZE)
+		if known:
+			(icon as IdlePreview).show_frames(version.get_inspect_frames(), version.get_inspect_icon())
+		else:
+			(icon as TextureRect).texture = TurretButton.get_locked_texture(Vector2i(VERSION_ICON_SIZE, VERSION_ICON_SIZE))
+		tab.add_child(icon)
+		tab.pressed.connect(_show_version.bind(i))
+		version_tabs.add_child(tab)
 
 func _show_entry(data: InspectableData) -> void:
 	var seen: bool = _is_known(data)
 	var turret: TurretData = data as TurretData
-	prev_button.disabled = turret == null or _version_index <= 0
-	next_button.disabled = turret == null or _version_index >= _versions.size() - 1
-	# Invisibles (no ocultas) en las naves para que el nombre no se mueva.
-	prev_button.modulate.a = 1.0 if turret != null else 0.0
-	next_button.modulate.a = 1.0 if turret != null else 0.0
-	fusion_label.visible = seen and turret != null and turret.fusion != null
-	if fusion_label.visible:
-		var upgrade_name: String = turret.fusion.get_inspect_name().to_upper() if _is_known(turret.fusion) else UNKNOWN_TEXT
-		fusion_label.text = tr("NAVEDEX_UPGRADE") % upgrade_name
+	if turret != null:
+		for i: int in version_tabs.get_child_count():
+			(version_tabs.get_child(i) as Button).set_pressed_no_signal(i == _version_index)
 	showcase.show_data(data, seen)
 	name_label.text = data.get_inspect_name().to_upper() if seen else UNKNOWN_TEXT
 	description_label.text = data.get_inspect_description() if seen else ""
@@ -271,25 +317,34 @@ func _show_entry(data: InspectableData) -> void:
 		for i: int in stats.size():
 			stat_rows.add_child(_make_stat_row(stats[i], i))
 
-# Fila del stat con una barra debajo: su valor frente al más alto de la pestaña (si no es un número, vacía).
+# Fila del stat con su barra dentro, de fondo: su valor frente al más alto de la pestaña, en un tono más
+# claro con una línea cian abajo (si no es un número, sin barra).
 func _make_stat_row(entry: StatEntry, index: int) -> Control:
-	var box: VBoxContainer = VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 1)
-	# Dos columnas: el fondo alterno va por filas, no por stat.
-	@warning_ignore("integer_division")
-	box.add_child(StatRow.create(entry, index / 2))
-	var bar: ColorRect = ColorRect.new()
-	bar.color = OfficePaint.SCREEN_LINE
-	bar.custom_minimum_size.y = BAR_HEIGHT
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(bar)
+	var row: PanelContainer = StatRow.create(entry, index, STAT_MARGIN.x, STAT_MARGIN.y)
+	# Cada fila se queda en el centro de su parte del hueco, así que se reparten por igual.
+	row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	var top: float = _stat_max.get(entry.label, 0.0)
 	if top > 0.0:
+		var ratio: float = clampf(entry.value.to_float() / top, 0.0, 1.0)
+		# El contenedor ocupa el hueco del texto; la barra se sale por los márgenes hasta el borde de la fila.
+		var holder: Control = Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(holder)
+		row.move_child(holder, 0)
 		var fill: ColorRect = ColorRect.new()
-		fill.color = OfficePaint.CYAN
-		fill.set_anchors_preset(Control.PRESET_FULL_RECT)
-		fill.anchor_right = clampf(entry.value.to_float() / top, 0.0, 1.0)
+		fill.color = OfficePaint.SCREEN_LINE
 		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.add_child(fill)
-	return box
+		fill.set_anchors_preset(Control.PRESET_FULL_RECT)
+		fill.anchor_right = ratio
+		fill.offset_left = -STAT_MARGIN.x
+		fill.offset_top = -STAT_MARGIN.y
+		fill.offset_bottom = STAT_MARGIN.y
+		fill.offset_right = roundf(2 * STAT_MARGIN.x * ratio - STAT_MARGIN.x)
+		holder.add_child(fill)
+		var line: ColorRect = ColorRect.new()
+		line.color = OfficePaint.CYAN
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		line.offset_top = -1
+		fill.add_child(line)
+	return row
