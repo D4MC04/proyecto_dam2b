@@ -8,7 +8,7 @@ extends Control
 ##   (SCENES), elegidas para que se vea su mecánica; la torreta les dispara con sus propias balas, ondas,
 ##   rayos, haces, orbes y escarcha.
 ## - Nave: el Enemy de verdad cruza de lado a lado un trozo de mapa (navedex_ships.txt) con su animación y
-##   su habilidad (camuflaje, pulso EMP...), y vuelve a entrar por la izquierda. La Mender cura con su rayo a una nave secundaria, tenue y dañada, y se rellena al quedarse casi vacía; la Divisora se parte cada
+##   su habilidad (camuflaje, pulso EMP...), y vuelve a entrar por la izquierda. La Mender cura con su rayo a un Cruiser dañado que va delante, y se rellena al quedarse casi vacía; la Divisora se parte cada
 ##   pocos segundos como en Spawner. Las no vistas van en silueta negra y sin habilidad.
 
 # Aumento del mini nivel: las naves, a la distancia de un nivel; las torretas a ×1, con la cámara lejos
@@ -71,7 +71,7 @@ const SCENES: Dictionary[String, Dictionary] = {
 # Separación de las naves de un grupo, como en una oleada (px).
 const SHIP_GAP: float = 26.0
 # Nave secundaria de la Mender (a quien cura).
-const COMPANION_DATA: EnemyData = preload("res://resources/enemy_data/dart_rojo.tres")
+const COMPANION_DATA: EnemyData = preload("res://resources/enemy_data/cruiser.tres")
 # Margen del camino al borde de la vitrina (píxeles del juego; deja sitio a la barra de vida).
 const PATH_MARGIN: float = 14.0
 # Torreta: dónde va en la vitrina (fracción del ancho y del alto) y su casilla en los mapas navedex_*.txt.
@@ -91,9 +91,8 @@ const SHIP_GROUP_GAP: float = 44.0
 # que se rellenan para que no caigan antes de llegar a él. La explosión de la Payload las apaga.
 const SHIP_TURRET: TurretData = preload("res://resources/turret_data/turret.tres")
 const SHIP_TURRET_OFFSETS: Array[Vector2] = [Vector2(-40.0, 40.0), Vector2(40.0, -40.0)]
-# Nave secundaria de la Mender: distancia por delante en el camino, opacidad y vida que le falta.
-const COMPANION_GAP: float = 34.0
-const COMPANION_ALPHA: float = 0.45
+# Nave secundaria de la Mender: distancia por delante en el camino y vida que le falta.
+const COMPANION_GAP: float = 48.0
 const COMPANION_DAMAGE: float = 0.6
 # La Mender se rellena con menos de esta fracción de su vida.
 const MENDER_REFILL_BELOW: float = 0.3
@@ -335,7 +334,6 @@ func _build_ship(data: EnemyData) -> void:
 	if data.heal_rate > 0.0:
 		_companion = _spawn(COMPANION_DATA, _start + COMPANION_GAP, 1.0)
 		_companion.speed = _ship.speed
-		_companion.modulate.a = COMPANION_ALPHA
 		_hurt_companion()
 	_last_progress = _start
 	# La Divisora y la Payload entran por la izquierda y hacen lo suyo al llegar al centro.
@@ -352,8 +350,9 @@ func _process(delta: float) -> void:
 			(ship as Enemy).queue_free()
 	# La secundaria de la Mender vuelve a dañarse cuando la ha curado del todo, y la Mender se rellena
 	# antes de vaciarse del todo (en la vitrina no muere).
-	if is_instance_valid(_companion) and _companion.hp >= _companion.max_hp:
-		_hurt_companion()
+	if is_instance_valid(_companion):
+		if _companion.hp >= _companion.max_hp:
+			_hurt_companion()
 		if is_instance_valid(_ship) and _ship.hp < _ship.max_hp * MENDER_REFILL_BELOW:
 			_ship.set_health(_ship.max_hp)
 			_ship.spawn_in()
