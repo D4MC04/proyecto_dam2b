@@ -3,87 +3,49 @@
 [ext_resource type="Script" uid="uid://dclc5suu1kxn3" path="res://scripts/resources/SpawnGroup.gd" id="1_gp56t"]
 [ext_resource type="Resource" uid="uid://d2xfg8qmcw3va" path="res://resources/enemy_data/nave_normal.tres" id="2_5ae7q"]
 [ext_resource type="Resource" uid="uid://bfiipacu4434d" path="res://resources/enemy_data/wasp.tres" id="3_7s1dt"]
-[ext_resource type="Resource" path="res://resources/enemy_data/streak.tres" id="3_pak33"]
 [ext_resource type="Resource" uid="uid://bakq6nmr73sl0" path="res://resources/enemy_data/dart_rojo.tres" id="6_ebvia"]
 [ext_resource type="Script" uid="uid://bov3v8pbstdra" path="res://scripts/resources/WaveData.gd" id="7_u57xd"]
+[ext_resource type="Resource" uid="uid://dgfq6h7o6qtu8" path="res://resources/enemy_data/ariete.tres" id="enemy_ariete"]
 
-[sub_resource type="Resource" id="Resource_pak33"]
-script = ExtResource("1_gp56t")
-enemy_data = ExtResource("2_5ae7q")
-count = 4
-pause_after = -2.3
-
-[sub_resource type="Resource" id="Resource_gp56t"]
-script = ExtResource("1_gp56t")
-enemy_data = ExtResource("2_5ae7q")
-count = 4
-pause_after = 1.5
-path_index = 1
-
-[sub_resource type="Resource" id="Resource_5ae7q"]
-script = ExtResource("1_gp56t")
-enemy_data = ExtResource("3_pak33")
-count = 2
-pause_after = -2.0
-
-[sub_resource type="Resource" id="Resource_tyua7"]
-script = ExtResource("1_gp56t")
-enemy_data = ExtResource("6_ebvia")
-count = 3
-pause_after = 0.4
-path_index = 1
-
-[sub_resource type="Resource" id="Resource_bsttj"]
-script = ExtResource("1_gp56t")
-enemy_data = ExtResource("2_5ae7q")
-pause_after = 0.4
-path_index = 1
-
-[sub_resource type="Resource" id="Resource_ygl52"]
-script = ExtResource("1_gp56t")
-enemy_data = ExtResource("6_ebvia")
-count = 3
-pause_after = 1.5
-path_index = 1
-
-[sub_resource type="Resource" id="Resource_ebvia"]
-script = ExtResource("1_gp56t")
-enemy_data = ExtResource("2_5ae7q")
-count = 3
-pause_after = -1.0
-
-[sub_resource type="Resource" id="Resource_u57xd"]
+[sub_resource type="Resource" id="Resource_g01"]
 script = ExtResource("1_gp56t")
 enemy_data = ExtResource("3_7s1dt")
-count = 4
-pause_after = 1.5
+count = 5
+pause_after = 2.5
 path_index = 1
 
-[sub_resource type="Resource" id="Resource_g86kc"]
+[sub_resource type="Resource" id="Resource_g02"]
+script = ExtResource("1_gp56t")
+enemy_data = ExtResource("3_7s1dt")
+count = 10
+pause_after = 2.5
+
+[sub_resource type="Resource" id="Resource_g03"]
 script = ExtResource("1_gp56t")
 enemy_data = ExtResource("6_ebvia")
-count = 3
-pause_after = 0.4
+count = 10
+pause_after = 2.5
+path_index = 1
 
-[sub_resource type="Resource" id="Resource_gctny"]
+[sub_resource type="Resource" id="Resource_g04"]
 script = ExtResource("1_gp56t")
 enemy_data = ExtResource("2_5ae7q")
-pause_after = 0.4
+count = 5
+pause_after = 2.5
 
-[sub_resource type="Resource" id="Resource_u6uxo"]
+[sub_resource type="Resource" id="Resource_g05"]
 script = ExtResource("1_gp56t")
-enemy_data = ExtResource("6_ebvia")
+enemy_data = ExtResource("3_7s1dt")
+count = 5
+pause_after = 4.0
+path_index = 1
+
+[sub_resource type="Resource" id="Resource_g06"]
+script = ExtResource("1_gp56t")
+enemy_data = ExtResource("enemy_ariete")
 count = 3
-pause_after = -1.0
-
-[sub_resource type="Resource" id="Resource_ce7em"]
-script = ExtResource("1_gp56t")
-enemy_data = ExtResource("2_5ae7q")
-count = 2
 pause_after = 0.0
-path_index = 1
 
 [resource]
 script = ExtResource("7_u57xd")
-health_multiplier = 1.3
-groups = Array[ExtResource("1_gp56t")]([SubResource("Resource_pak33"), SubResource("Resource_gp56t"), SubResource("Resource_5ae7q"), SubResource("Resource_tyua7"), SubResource("Resource_bsttj"), SubResource("Resource_ygl52"), SubResource("Resource_ebvia"), SubResource("Resource_u57xd"), SubResource("Resource_g86kc"), SubResource("Resource_gctny"), SubResource("Resource_u6uxo"), SubResource("Resource_ce7em")])
+groups = Array[ExtResource("1_gp56t")]([SubResource("Resource_g01"), SubResource("Resource_g02"), SubResource("Resource_g03"), SubResource("Resource_g04"), SubResource("Resource_g05"), SubResource("Resource_g06")])

@@ -44,11 +44,11 @@ Los mapas ya están hechos y no se tocan: se diseñan las oleadas sobre el mapa 
 - Después de presentar viene la **prueba**: en la oleada siguiente, o como mucho saltándose una. Si en la prueba el jugador no neutraliza la nave, es culpa suya.
 - Aparte están la **prueba de umbral** (comprueba que dominas todo lo presentado hasta ahí; en el nivel 1, la 5: "con Corsair, Wasp y Dart esto es lo mejor que puedo montar, ¿puedes con ello?") y la **prueba final** (la última oleada).
 - Las primeras oleadas de un nivel pueden ser presentaciones seguidas (en el nivel 1: la 1 presenta el Dart, la 2 el Wasp y la 3 el Corsair).
-- Como mucho 2 naves nuevas por nivel desde el nivel 2. El nivel 1 presenta varias.
+- Como mucho 2 naves nuevas por nivel desde el nivel 3. El nivel 1 presenta varias y el 2, tres (Ram, Juggernaut y Cruiser).
 
 ## Qué trae cada nivel (plan general, sin cerrar)
-- Nivel 1: las naves que dependen solo de sus números (Dart, Wasp, Corsair, Frigate, Streak; quizá la Ram).
-- Nivel 2: la Ram si no salió en el 1, y los tanques (Cruiser, Juggernaut). La Minigun es clave: el nivel enseña a usarla para destrozar tanques.
+- Nivel 1: las naves que dependen solo de sus números (Dart, Wasp, Corsair, Frigate y Streak).
+- Nivel 2: los tanques (Ram, Juggernaut y Cruiser). Gira en torno al Rail, pensado para lidiar con ellos, y es el primero con un camino que se bifurca.
 - Del nivel 3 en adelante, las naves con mecánica. Primero las más sencillas (las que tapan mucho daño o reducen todo el daño un tanto), luego las más puñeteras pero generales, y al final las concretas (Payload, Specter).
 - Si se puede, la torreta que responde bien a una nave difícil sale en el mismo nivel que esa nave (Specter y Orbitador), sin que sea un counter exclusivo. Hay naves difíciles sin torreta que las conteste: la respuesta es espabilar (la Payload).
 - Orden actual de torretas: `GameData.turret_order` (ver `docs/design/niveles.md`).

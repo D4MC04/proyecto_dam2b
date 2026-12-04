@@ -256,8 +256,9 @@ const TurretsTab = (() => {
 			attackColumn("orbit", "orbit_speed", "Vel. giro", "Órbita", "orbit_speed (°/s): velocidad de las cargas"),
 			turretColumn("overheat_shots", "Disparos", "Sobrecalentamiento", "overheat_shots: disparos hasta pararse (0 = no se calienta)"),
 			turretColumn("overheat_min_cooldown", "Cad. mín.", "Sobrecalentamiento", "overheat_min_cooldown (s): cooldown a tope"),
-			turretColumn("overheat_time", "Rampa", "Sobrecalentamiento", "overheat_time (s)"),
-			turretColumn("overheat_cool_time", "Parada", "Sobrecalentamiento", "overheat_cool_time (s)"),
+			turretColumn("overheat_time", "Parada", "Sobrecalentamiento", "overheat_time (s): lo que se para al sobrecalentarse"),
+			turretColumn("overheat_cool_time", "Enfriar", "Sobrecalentamiento", "overheat_cool_time (s): lo que tarda en enfriarse del todo sin objetivo"),
+			turretColumn("spin_up_time", "Arranque", "Sobrecalentamiento", "spin_up_time (s): lo que giran los tubos antes de disparar (0 = sin tubos)"),
 			turretColumn("money_amount", "Dinero", "Apoyo", "money_amount (€ cada attack_cooldown s): Minero"),
 			turretColumn("amplifier_level", "Nv. amp.", "Apoyo", "amplifier_level: Amplificador"),
 			{
