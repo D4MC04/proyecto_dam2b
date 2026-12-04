@@ -52,6 +52,8 @@ const STAT_MARGIN: Vector2i = Vector2i(3, 0)
 const BAR_TIME: float = 0.25
 # Grosor de la línea cian de abajo de cada barra, en píxeles del juego.
 const BAR_LINE: float = 2.0
+# Hueco que gana cada fila por abajo para que esa línea no pise las letras. Con más no caben las 8 filas.
+const BAR_ROOM: int = 1
 # Grupo de los rellenos de las barras, para repintar sus líneas.
 const BAR_GROUP: StringName = &"navedex_bars"
 # Pestañas de versión de torreta: alto, lado del mini icono y su margen izquierdo.
@@ -337,6 +339,7 @@ func _make_stat_row(entry: StatEntry, index: int, from: float) -> Control:
 	var row: PanelContainer = StatRow.create(entry, index, STAT_MARGIN.x, STAT_MARGIN.y)
 	# Cada fila se queda en el centro de su parte del hueco, así que se reparten por igual.
 	row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	(row.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_bottom = STAT_MARGIN.y + BAR_ROOM
 	var top: float = _stat_max.get(entry.label, 0.0)
 	if top > 0.0:
 		var ratio: float = clampf(entry.value.to_float() / top, 0.0, 1.0)
@@ -351,7 +354,7 @@ func _make_stat_row(entry: StatEntry, index: int, from: float) -> Control:
 		fill.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 		fill.offset_left = -STAT_MARGIN.x
 		fill.offset_top = -STAT_MARGIN.y
-		fill.offset_bottom = STAT_MARGIN.y
+		fill.offset_bottom = STAT_MARGIN.y + BAR_ROOM
 		holder.add_child(fill)
 		var label: String = entry.label
 		_set_bar_ratio(from, fill, label)

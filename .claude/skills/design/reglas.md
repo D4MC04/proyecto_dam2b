@@ -43,6 +43,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 ### Composición y márgenes
 - Márgenes uniformes: el mismo hueco a los cuatro lados de un contenido salvo motivo claro, y el mismo hueco entre elementos iguales de una fila o columna. Ejemplo: filas de la ficha con 3 px a cada lado, rejillas de 2 columnas con 4 px de separación.
+- Al engrosar una línea, borde o marca, se le hace sitio sin pisar el texto ni desbordar el panel (comprobando el caso con más filas). Ejemplo: las líneas de las barras de la Navedex pasaron a 2 px y cada fila ganó 1 px por abajo.
 - Los huecos se miden a la vista, de letra o dibujo a borde, no de caja a caja: Monogram deja aire dentro de la etiqueta (a 40 px, 8 px sobre las mayúsculas y 5 bajo la línea base), y hay que compensarlo para que los huecos se vean iguales. Ejemplo: la página de desbloqueos de la victoria (ui.md).
 - Alineado a una misma rejilla: lo que va en columna comparte borde o centro; lo que va en una barra usa todo su ancho útil o se alinea a la de al lado (la rejilla de oleadas está alineada con la de torretas).
 - Centrado óptico: un icono o sprite asimétrico se centra por su peso, no por su caja; si hace falta, se recorta a lo que pinta antes de centrarlo.
