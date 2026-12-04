@@ -191,7 +191,7 @@ const TurretsTab = (() => {
 				format: (v) => v,
 				cellTitle: (row) => row.path,
 			},
-			{ id: "level", label: "Nv", title: "Nivel: 1 base, 2 fusión, 3 nivel 3", get: (row) => row.level },
+			{ id: "level", label: "Nv", title: "Nivel de la torreta: 1 es la de la tienda; cada una tiene de 1 a 3", get: (row) => row.level },
 			{
 				id: "attack",
 				label: "Ataque",

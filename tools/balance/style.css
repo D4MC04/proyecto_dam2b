@@ -551,7 +551,7 @@ button.small {
 	color: var(--accent);
 }
 
-/* Torretas: nombre + una columna por fase. Las columnas miden lo mismo en todas las filas. */
+/* Torretas: nombre + una columna por nivel (las pone sprites.js). Las columnas miden lo mismo en todas las filas. */
 .sprite-grid {
 	display: grid;
 	gap: 8px;
@@ -559,7 +559,6 @@ button.small {
 }
 
 .sprite-grid-turrets {
-	grid-template-columns: 150px repeat(3, max-content);
 	width: max-content;
 }
 

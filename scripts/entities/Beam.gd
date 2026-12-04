@@ -3,26 +3,35 @@ class_name Beam
 # Haz de un solo uso: sale de la boca del cañón en la dirección a la que apunta,
 # daña a todos los enemigos de la línea y se desvanece.
 
+# Píxeles que el arranque del haz entra en el canal del cañón (make_rail.py).
+const MOUTH_INSIDE: float = 4.0
+# Sus texturas llevan más resolución, para que la curva se vea lisa al girar.
+const MOUTH_SCALE: float = 4.0
+
 var _data: BeamData
+var _mouth: Line2D = Line2D.new()
 var _age: float = 0.0
 
-static func spawn(turret: Turret) -> void:
+static func spawn(turret: Turret) -> Beam:
 	var data: BeamData = turret.data.beam
 	# El sprite del cañón mira hacia arriba.
 	var direction: Vector2 = Vector2.UP.rotated(turret.cannon.rotation)
 	var from: Vector2 = turret.global_position + turret.data.muzzle_offset.rotated(turret.cannon.rotation)
 	var beam: Beam = Beam.new()
 	beam._data = data
-	beam.points = [from, from + direction * data.length]
+	var mouth_start: Vector2 = from - direction * MOUTH_INSIDE
+	var mouth_end: Vector2 = mouth_start + direction * data.mouth_textures[0].get_width() / MOUTH_SCALE
+	beam.points = [mouth_end, from + direction * data.length]
 	_set_texture(beam, data.beam_textures[0])
+	beam._mouth.points = [mouth_start, mouth_end]
+	beam._mouth.texture = data.mouth_textures[0]
+	beam._mouth.width = data.mouth_textures[0].get_height() / MOUTH_SCALE
+	beam._mouth.texture_mode = Line2D.LINE_TEXTURE_STRETCH
+	beam.add_child(beam._mouth)
 	# Por encima de torretas y enemigos.
 	beam.z_index = 1
 	var world: Node = turret.get_parent()
 	world.add_child(beam)
-	if turret.data.muzzle_flash:
-		# El fogonazo nace en la boca: su centro queda medio sprite por delante.
-		var flash_height: int = turret.data.muzzle_flash.get_frame_texture(&"default", 0).get_height()
-		Effect.spawn(turret.cannon, turret.data.muzzle_flash, from + direction * flash_height / 2.0)
 	for enemy: Enemy in turret.get_tree().get_nodes_in_group(&"enemies"):
 		if enemy.is_queued_for_deletion():
 			continue
@@ -35,6 +44,7 @@ static func spawn(turret: Turret) -> void:
 			enemy.flash()
 		if data.impact_frames:
 			Effect.spawn(world, data.impact_frames, enemy.global_position, enemy.effect_scale())
+	return beam
 
 # Mira pegada al cañón (gira con él); la torreta la enseña durante la carga.
 static func make_sight(turret: Turret) -> Line2D:
@@ -59,3 +69,4 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	texture = _data.beam_textures[index]
+	_mouth.texture = _data.mouth_textures[index]

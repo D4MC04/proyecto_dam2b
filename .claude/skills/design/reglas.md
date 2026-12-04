@@ -27,7 +27,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Nada de píxeles de luz o de sombra sueltos que no sigan una forma (una luz de 1 px en una pieza pequeña, un brillo suelto): una luz es una pieza con su forma (franja, faro, bombilla) o no va. Ejemplos: se quitó la luz de 1 px de las abrazaderas del Cinturón III; y ver "Preferencias vistas" (caras).
 - Lo de dentro no toca el marco: deja al menos 1 px de aire entre una punta o pieza y la línea interior del marco. Ejemplo: la punta del cristal de la Tesla de nivel 1.
 - La placa también se diseña: la octogonal lisa de siempre se ve genérica. Cada torreta le pone algo propio y grande (juntas, remaches, luces empotradas, un engaste o un chasis), sin recargar los laterales.
-- Cada nivel de una torreta cambia el diseño (otra idea o pieza principal), no solo el tamaño: un nivel que es el anterior más gordo no se distingue. Ejemplo: Lanzacohetes, nivel 2 con el cohete en una ventana y depósitos; nivel 3 con el cohete a la vista sobre raíles, depósitos esféricos y rebufo al disparar.
+- Cada nivel de una torreta cambia el diseño (otra idea o pieza principal), no solo el tamaño: un nivel que es el anterior más gordo no se distingue. Ejemplo: Lanzacohetes, nivel 2 con el cohete en una ventana y depósitos; nivel 3 con el cohete a la vista sobre raíles, depósitos esféricos y rebufo al disparar. De un nivel al siguiente se añade algo grande a los lados y la base gana un poco de detalle, sin salirse de la misma línea, y cada nivel tiene su color (luces, carga y haz). Ejemplo: el Rail, de depósitos (cian) a depósitos con compuertas (carmesí); se rechazaron niveles 1 que eran el 2 encogido y otros con una idea distinta.
 - Los detalles de una pieza simétrica (luces, aros discontinuos y rejillas de la placa, franjas de una carcasa) son simétricos como ella: en la placa, el mismo dibujo en los cuatro cuartos; en un cuerpo, a izquierda y derecha. Solo la luz y la sombra rompen la simetría. Ejemplo: el aro verde de la placa del Cañón doble destacaba más abajo y a la derecha, y ahora sale del cuarto de arriba a la izquierda reflejado.
 
 ### Legibilidad
@@ -43,6 +43,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 ### Composición y márgenes
 - Márgenes uniformes: el mismo hueco a los cuatro lados de un contenido salvo motivo claro, y el mismo hueco entre elementos iguales de una fila o columna. Ejemplo: filas de la ficha con 3 px a cada lado, rejillas de 2 columnas con 4 px de separación.
+- Al engrosar una línea, borde o marca, se le hace sitio sin pisar el texto ni desbordar el panel (comprobando el caso con más filas). Ejemplo: las líneas de las barras de la Navedex pasaron a 2 px y cada fila ganó 1 px por abajo.
 - Los huecos se miden a la vista, de letra o dibujo a borde, no de caja a caja: Monogram deja aire dentro de la etiqueta (a 40 px, 8 px sobre las mayúsculas y 5 bajo la línea base), y hay que compensarlo para que los huecos se vean iguales. Ejemplo: la página de desbloqueos de la victoria (ui.md).
 - Alineado a una misma rejilla: lo que va en columna comparte borde o centro; lo que va en una barra usa todo su ancho útil o se alinea a la de al lado (la rejilla de oleadas está alineada con la de torretas).
 - Centrado óptico: un icono o sprite asimétrico se centra por su peso, no por su caja; si hace falta, se recorta a lo que pinta antes de centrarlo.
@@ -58,8 +59,11 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Al estirar o mover una pieza, sus detalles (franjas, rejillas, bisel) se recalculan con ella en cada frame: al acabar solo puede cambiar el color, nunca dar un salto de forma o de sombra. Ejemplo: las cápsulas del Cañón doble al ensancharse en la mejora.
 - Los efectos que marcan un daño en área (explosiones) duran poco y llegan enseguida a su tamaño: si la bola de fuego sigue en pantalla después del daño, se ven naves cruzándola sin recibir nada. Ejemplo: la explosión del Lanzacohetes dura 0,32 s y se forma en 0,1 s.
 - Golpes pequeños (1 px de retroceso, un destello) antes que sacudidas o explosiones grandes, salvo que sea el momento fuerte (morir, el meteorito).
+- Los cambios de energía (cargar, descargarse, enfriarse) son progresivos: muchos frames con los colores mezclados, y el mismo movimiento (ondas de plasma) en todas las fases. Ejemplo: la carga del Rail con 4 colores a saltos y el brillo solo al final se vio mal.
+- Un disparo que sale de un cañón es, sin contar el halo, al menos tan ancho como la parte del cañón que se ve con energía. Ejemplo: el haz del Rail.
 
 ### Construcción
+- Si se piden retoques de algo que ya existe, se parte de sus píxeles y solo se toca lo pedido: no se redibuja ni se "mejora" el resto de paso. Ejemplo: en el Rail de nivel 1 se pidió quitar cuatro puntos y doblar el agarre, y rehacerlo entero se rechazó.
 - Los sprites salen de un generador en `scripts/tools/` (plantilla de texto de un carácter por píxel, a veces de la mitad izquierda reflejada, o figuras calculadas), no se pintan a mano ni se editan sueltos: así se pueden rehacer y retocar. Los `.gd` se lanzan con `godot --headless --path . -s scripts/tools/<x>.gd`.
 - Cajas, marcos y paneles de UI se pintan en código con los estilos que ya hay (`ClippedBoxStyle`, `OverlayFrame`, `TabletFrameStyle`), no como PNG nuevos.
 
@@ -72,6 +76,7 @@ Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos 
 - Lo que gira (el cañón) se centra en la placa y en su eje subiendo o bajando la pieza que gira, no recortando la placa para que encaje solo en reposo. Ejemplo: la familia del cañón subió 1 px.
 - Rechaza los detalles que forman una cara (una lente con una fila de puntos debajo, dos ranuras a los lados).
 - En movimiento prima la suavidad sobre el píxel perfecto: para girar cañones y naves eligió el muestreo suave (borde mezclado de 1 px de pantalla) frente a RotSprite en la rejilla del juego y a 16 direcciones fijas.
+- Un haz o chorro nace de dentro de la boca con su mismo ancho y se abre en curva; nunca empieza cortado en recto más ancho que ella. Se mira girado, no solo hacia arriba: una curva en píxeles girada parece un serrucho, así que ese trozo va a más resolución. Y mientras sale, el cañón no gira. Ejemplo: el haz del Rail se rechazó porque en la boca se veía el cuadrado de la textura.
 - Pocos detalles en los laterales: los lados recargados cansan aunque cada detalle tenga sentido. Ejemplo: en el nivel 3 del Lanzacohetes se quitaron las franjas de aviso de la base que asomaban junto a los depósitos y los raíles pasaron de 8 luces a 3.
 - Diseños que continúan la familia de su torreta antes que ideas sueltas: en la Tesla de nivel 1 eligió las bobinas gemelas (2 bobinas → 4 de la Tormenta → la Lámpara) y pidió mezclarlas con el cristal en vez de cambiar de idea.
 - Al subir de nivel con "más de lo mismo" (más anillos), quiere un añadido grande que cambie la silueta, no solo más piezas: para el nivel 3 del Orbitador (3 o 4 anillos tipo átomo) eligió la Armilla (los anillos dentro de un marco redondo cerrado y grueso, la más limpia a ×1) frente a los anillos envolviendo la esfera con electrones y a cuatro anillos-cuchilla contrarrotantes.
@@ -79,3 +84,4 @@ Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos 
 - En las naves, una silueta abierta y con aire (una nave fina entre dos medias conchas) antes que un cuerpo macizo que llena el sprite: en la Shell eligió las valvas frente a la tortuga y al armadillo.
 - Los cambios de estado de un botón (confirmar, activo) son suaves: el mismo icono en otra pose y el borde más vivo o parpadeando, no rellenar el botón ni cambiar el color del icono. Ejemplo: al primer clic en Vender, rellenarlo de rojo y poner la papelera blanca se vio demasiado brusco.
 - Botones de acción con solo icono y color: fondo oscuro con el color en el borde, el icono y el texto, antes que botones rellenos de color. Ejemplo: Mejorar y Vender.
+- Para elegir entre versiones, pestañas con el mini icono de cada una antes que texto: en la Navedex eligió una pestaña por versión con icono y "NV n" y vio feísimas la ruta de nombres ("ORBITADOR › CINTURÓN › ???") y el botón "VER MEJORA".
