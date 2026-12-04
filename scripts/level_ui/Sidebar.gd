@@ -35,7 +35,7 @@ const STATION_BG_COLOR: Color = Color("#111e22")
 const STATION_DANGER_BG_COLOR: Color = Color("#2a1218")
 const STATION_DANGER_DIM_COLOR: Color = Color("#7a1e2e")
 # Por debajo de esta fracción de vida la barra de la estación pasa al color de peligro.
-const STATION_DANGER_FRACTION: float = 0.3
+const STATION_DANGER_FRACTION: float = 0.25
 # Duración del parpadeo de la barra al perder vida.
 const STATION_HIT_TIME: float = 0.3
 
@@ -161,12 +161,16 @@ func set_money(amount: int) -> void:
 	for b: TurretButton in _buttons:
 		b.set_money(amount)
 
-## Enseña la vida de la estación; con menos del 30 % todo el recuadro pasa al color de peligro.
+## Única comprobación de vida baja: la usan el rojo de la barra y el marco rojo de la pantalla (25 % incluido).
+static func is_station_in_danger(current: int, maximum: int) -> bool:
+	return maximum > 0 and float(current) / maximum <= STATION_DANGER_FRACTION
+
+## Enseña la vida de la estación; con el 25 % o menos todo el recuadro pasa al color de peligro.
 func set_station_health(current: int, maximum: int) -> void:
 	station_bar.max_value = maximum
 	station_bar.value = current
 	station_value_label.text = str(current)
-	var danger: bool = current < maximum * STATION_DANGER_FRACTION
+	var danger: bool = is_station_in_danger(current, maximum)
 	if _station_hit_tween:
 		_station_hit_tween.kill()
 	_station_danger_base = 1.0 if danger else 0.0
