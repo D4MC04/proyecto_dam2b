@@ -22,7 +22,6 @@ var map: Map
 var turrets: Array[TurretData]
 var base: Base
 var _shake_tween: Tween
-var _map_origin: Vector2
 # Un nivel acaba una sola vez: tras emitir lost o won no se emite ninguna de las dos.
 var _finished: bool = false
 # Enemigos que han llegado a la estación en la oleada actual (para el bonus de oleada perfecta).
@@ -43,6 +42,8 @@ func _ready() -> void:
 	spawner.wave_started.connect(func(_index: int, _total: int) -> void:
 		_leaks_this_wave = 0
 		game_state.wave_in_progress = true)
+	spawner.wave_started.connect(_on_wave_started.unbind(2))
+	spawner.wave_entering.connect(_on_wave_entering.unbind(1))
 	spawner.wave_cleared.connect(func(_index: int) -> void: game_state.wave_in_progress = false)
 	spawner.enemy_reached_end.connect(func(_damage: int) -> void: _leaks_this_wave += 1)
 	spawner.wave_cleared.connect(_on_wave_cleared)
@@ -70,7 +71,6 @@ func setup(data: LevelData) -> void:
 	spawner.enemy_reached_end.connect(base.take_damage)
 	spawner.enemy_reached_end.connect(shake_map)
 	spawner.boss_died.connect(shake_map.bind(BOSS_SHAKE_DAMAGE))
-	_map_origin = map.position
 	base.destroyed.connect(_lose)
 
 ## Resumen de la derrota: oleada alcanzada, total de oleadas y el enemigo que acabó con la estación.
@@ -84,7 +84,22 @@ func _center_map() -> void:
 	map.position += (GAME_AREA_CENTER - used_center).round()
 	map.place_background(GAME_AREA_RECT)
 
-# Sacude el mapa (no la UI) con un temblor que decae, en píxeles enteros.
+# Las torretas empiezan cada oleada en el mismo estado, se haya esperado lo que se haya esperado para
+# lanzarla: se preparan durante la espera y quedan listas cuando va a salir la primera nave.
+func _on_wave_started() -> void:
+	for turret: Turret in grid.turrets.values():
+		turret.start_wave()
+
+func _on_wave_entering() -> void:
+	for child: Node in build_manager.get_children():
+		if child is Turret:
+			(child as Turret).get_ready()
+		elif child is Bullet:
+			# Perdida de la oleada anterior.
+			child.queue_free()
+
+# Sacude el mapa (no la UI) con un temblor que decae, en píxeles enteros. Solo su dibujo: si se moviera el
+# nodo, las naves se acercarían y se alejarían de las torretas y cambiaría a quién alcanzan.
 # Los tweens siguen Engine.time_scale, así que respeta la velocidad del juego.
 func shake_map(damage: int) -> void:
 	if _finished or not Settings.get_value(&"screen_shake"):
@@ -95,8 +110,11 @@ func shake_map(damage: int) -> void:
 	_shake_tween = create_tween()
 	_shake_tween.tween_method(func(t: float) -> void:
 		var wave: float = sin(t * TAU * 3.0) * (1.0 - t) * amplitude
-		map.position = _map_origin + Vector2(wave, wave * 0.5).round(), 0.0, 1.0, SHAKE_TIME)
-	_shake_tween.finished.connect(func() -> void: map.position = _map_origin)
+		_draw_map_at(Vector2(wave, wave * 0.5).round()), 0.0, 1.0, SHAKE_TIME)
+	_shake_tween.finished.connect(_draw_map_at.bind(Vector2.ZERO))
+
+func _draw_map_at(offset: Vector2) -> void:
+	RenderingServer.canvas_item_set_transform(map.get_canvas_item(), map.transform.translated(offset))
 
 # Al limpiar una oleada (menos la última) sin que entre nadie, da el bonus de oleada perfecta.
 func _on_wave_cleared(_index: int) -> void:

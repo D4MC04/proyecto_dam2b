@@ -11,6 +11,9 @@ var speed: float
 var hp: float
 var max_hp: float
 var _last_position: Vector2
+# Orden de salida, para desempatar siempre igual (ver spawned_before).
+var _spawn_order: int = 0
+static var _spawned: int = 0
 
 # Los efectos que se pintan encima del enemigo son de 32 px; se escalan a su tamaño.
 const EFFECT_SIZE: float = 32.0
@@ -55,8 +58,9 @@ var _armor_spark: ArmorSpark
 # Medio tramo (px) del camino con el que se calcula su tangente.
 const TANGENT_STEP: float = 2.0
 
-# Multiplicador de velocidad mientras está ralentizado.
+# Multiplicador de velocidad mientras está ralentizado y segundos que le quedan.
 var _slow: float = 1.0
+var _slow_left: float = 0.0
 var _slow_tween: Tween
 var _frost: AnimatedSprite2D
 var _health_bar: HealthBar
@@ -71,6 +75,16 @@ var _cloak_material: ShaderMaterial
 var _cloak_tween: Tween
 
 signal reached_end(damage: int)
+
+func _ready() -> void:
+	_spawned += 1
+	_spawn_order = _spawned
+	# Solo se interpola la nave entera: lo que se le cuelga encima no se mueve respecto a ella.
+	child_entered_tree.connect(func(child: Node) -> void: child.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF)
+
+## True si `a` salió antes que `b`.
+static func spawned_before(a: Enemy, b: Enemy) -> bool:
+	return a._spawn_order < b._spawn_order
 
 func setup(enemy_data: EnemyData, health_multiplier: float = 1.0) -> void:
 	data = enemy_data
@@ -92,6 +106,12 @@ func setup(enemy_data: EnemyData, health_multiplier: float = 1.0) -> void:
 		add_child(_heal_beam)
 	if data.emp_radius > 0.0:
 		EmpCharge.start(self)
+	# Recién colocada: que no se vea venir desde el principio del camino.
+	reset_physics_interpolation()
+
+## Quita la barra de vida de la vista (Navedex).
+func hide_health_bar() -> void:
+	_health_bar.self_modulate = Color.TRANSPARENT
 
 ## Aparece en el sitio (Navedex): crece de escala 0 a 1 con un destello.
 func spawn_in() -> void:
@@ -101,15 +121,23 @@ func spawn_in() -> void:
 	tween.tween_property(self, "scale", Vector2.ONE, SPAWN_IN_TIME)
 	tween.tween_property(sprite, "modulate", Color.WHITE, SPAWN_IN_TIME)
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if _slow_left > 0.0:
+		_slow_left -= delta
+		if _slow_left <= 0.0:
+			_end_slow()
+	var last_progress: float = progress
 	progress += get_move_speed() * delta
+	if progress < last_progress:
+		# Con loop (Navedex) ha vuelto al principio del camino.
+		reset_physics_interpolation()
 	_update_animation()
 	if data.heal_rate > 0.0:
 		_update_heal_beam(delta)
 		if hp <= 0.0:
 			return
 	if progress_ratio >= 1.0:
-		set_process(false)
+		set_physics_process(false)
 		reached_end.emit(data.base_damage)
 		queue_free()
 
@@ -162,7 +190,7 @@ func take_damage(amount: float, source: Variant = null, ignore_armor: bool = fal
 	_health_bar.update(hp, max_hp)
 	_update_drain_frames()
 	if data.reveal_time > 0.0 and amount > 0.0 and hp > 0:
-		_reveal()
+		reveal()
 	if Settings.get_value(&"show_damage_numbers"):
 		_queue_damage_text(dealt)
 	if hp <= 0:
@@ -262,7 +290,7 @@ func _update_heal_beam(delta: float) -> void:
 	set_health(hp - healed)
 	if hp <= 0.0:
 		_set_heal_target(null)
-		set_process(false)
+		set_physics_process(false)
 		die()
 
 func _can_heal(enemy: Enemy) -> bool:
@@ -281,7 +309,8 @@ func _find_heal_target() -> Enemy:
 	var best: Enemy = null
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy: Enemy = node as Enemy
-		if _can_heal(enemy) and (best == null or enemy.hp / enemy.max_hp < best.hp / best.max_hp):
+		# La vida primero: casi todas la tienen llena y mirar lo demás en cada paso sale caro.
+		if enemy.hp < enemy.max_hp and _can_heal(enemy) and (best == null or enemy.hp / enemy.max_hp < best.hp / best.max_hp):
 			best = enemy
 	return best
 
@@ -318,6 +347,7 @@ func _update_drain_frames() -> void:
 # Si ya estaba ralentizado se renueva la duración, no se acumula.
 func slow(factor: float, duration: float, frost_frames: SpriteFrames = null) -> void:
 	_slow = factor
+	_slow_left = SLOW_FLASH_TIME + duration
 	if _frost == null and frost_frames:
 		_frost = AnimatedSprite2D.new()
 		_frost.sprite_frames = frost_frames
@@ -328,8 +358,6 @@ func slow(factor: float, duration: float, frost_frames: SpriteFrames = null) -> 
 		_slow_tween.kill()
 	_slow_tween = create_tween()
 	_slow_tween.tween_property(sprite, "modulate", SLOW_TINT, SLOW_FLASH_TIME).from(SLOW_FLASH)
-	_slow_tween.tween_interval(duration)
-	_slow_tween.tween_callback(_end_slow)
 
 func _end_slow() -> void:
 	_slow = 1.0
@@ -366,12 +394,14 @@ func _start_cloaked() -> void:
 	_health_bar.modulate.a = CLOAK_ALPHA
 	_set_cloaked(true)
 
-# Al recibir daño se destapa `reveal_time` s (cada golpe reinicia la cuenta) y luego se vuelve a camuflar.
-func _reveal() -> void:
+## Destapa la nave camuflada `reveal_time` s (cada llamada reinicia la cuenta) y luego se vuelve a camuflar.
+## En partida la llama cada golpe; la Navedex, sin dañarla.
+func reveal() -> void:
 	if _cloak_tween:
 		_cloak_tween.kill()
 	_set_cloaked(false)
-	_cloak_tween = create_tween()
+	# En pasos de física: de él depende cuándo la pueden apuntar.
+	_cloak_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tween_dissolve(_cloak_tween, _cloak_material, 0.0, 1.0)
 	_cloak_tween.tween_interval(data.reveal_time)
 	_cloak_tween.tween_callback(_set_cloaked.bind(true))

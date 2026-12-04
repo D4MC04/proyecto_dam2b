@@ -66,6 +66,29 @@ func get_inspect_accent() -> Color:
 func get_inspect_description() -> String:
 	return tr(description)
 
+## Habilidad propia de la nave para destacarla en la Navedex: [clave del nombre, frase ya traducida].
+## Vacío si no tiene ninguna.
+func get_ability() -> PackedStringArray:
+	var key: String = ""
+	var amount: float = 0.0
+	if heal_rate > 0.0:
+		key = "ABILITY_HEAL"
+	elif reveal_time > 0.0:
+		key = "ABILITY_CLOAK"
+	elif not split_into.is_empty():
+		key = "ABILITY_SPLIT"
+	elif emp_radius > 0.0:
+		key = "ABILITY_EMP"
+	elif armor > 0.0:
+		key = "ABILITY_ARMOR"
+		amount = armor
+	elif max_hit > 0.0:
+		key = "ABILITY_CAP"
+		amount = max_hit
+	if key.is_empty():
+		return PackedStringArray()
+	return PackedStringArray([key, tr(key + "_TEXT").format({"n": UiFormat.number(amount)})])
+
 ## Daño que queda de un golpe de `amount` tras restar el blindaje: mínimo 1, sin pasar del propio golpe.
 func after_armor(amount: float) -> float:
 	return maxf(amount - armor, minf(amount, 1.0))

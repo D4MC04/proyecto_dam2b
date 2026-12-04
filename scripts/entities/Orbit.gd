@@ -38,9 +38,66 @@ func spawn_orb() -> void:
 	orb.set_meta(&"ring", ring)
 	orb.set_meta(&"offset", _free_offset(ring))
 	orb.set_meta(&"deploy", 0.0)
+	# Giros por segundo de más, para colocarse antes de la oleada (ver align).
+	orb.set_meta(&"glide", 0.0)
+	orb.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	add_child(orb)
 	orb.play()
 	_place(orb)
+	orb.reset_physics_interpolation()
+
+## Al lanzar una oleada: saca las cargas que falten y, en `time` segundos, las va colocando repartidas por
+## igual en cada anillo. Sin esto, dónde estén cuando llega la primera nave depende de lo que se esperó.
+func align(time: float) -> void:
+	while not is_full():
+		spawn_orb()
+	var end_phase: float = _phase + _speed() * time
+	var count: int = _data.orbs_per_ring
+	for ring: int in _data.ring_count:
+		var orbs: Array[AnimatedSprite2D] = _live_orbs().filter(func(orb: AnimatedSprite2D) -> bool: return orb.get_meta(&"ring") == ring)
+		orbs.sort_custom(func(a: AnimatedSprite2D, b: AnimatedSprite2D) -> bool:
+			return fposmod(a.get_meta(&"offset"), TAU) < fposmod(b.get_meta(&"offset"), TAU))
+		# De las formas de repartirlas sin que se adelanten, la que menos las mueve.
+		var best_shift: int = 0
+		var best_total: float = INF
+		for shift: int in count:
+			var total: float = 0.0
+			for i: int in count:
+				total += absf(_slot_distance(orbs[i], i + shift, end_phase))
+			if total < best_total:
+				best_total = total
+				best_shift = shift
+		for i: int in count:
+			var slot: int = (i + best_shift) % count
+			orbs[i].set_meta(&"slot", slot)
+			orbs[i].set_meta(&"glide", _slot_distance(orbs[i], slot, end_phase) / time)
+
+# Ángulo que le falta a la carga para estar en el sitio `slot` de su anillo cuando la fase sea `phase`.
+func _slot_distance(orb: AnimatedSprite2D, slot: int, phase: float) -> float:
+	return angle_difference(phase + orb.get_meta(&"offset"), TAU * slot / _data.orbs_per_ring)
+
+## Al salir la primera nave: cada carga queda exactamente en el sitio que le dio align().
+func settle() -> void:
+	var orbs: Array[AnimatedSprite2D] = _live_orbs()
+	if not orbs.all(func(orb: AnimatedSprite2D) -> bool: return orb.has_meta(&"slot")):
+		# Construida con la oleada ya lanzada: va a su aire.
+		return
+	_phase = 0.0
+	for orb: AnimatedSprite2D in orbs:
+		orb.set_meta(&"offset", TAU * orb.get_meta(&"slot") / _data.orbs_per_ring)
+		orb.set_meta(&"glide", 0.0)
+		orb.set_meta(&"deploy", 1.0)
+		_place(orb)
+	# Si dos cargas tocan a la vez a la misma nave pega la primera: también en orden fijo.
+	orbs.sort_custom(func(a: AnimatedSprite2D, b: AnimatedSprite2D) -> bool:
+		return a.get_meta(&"ring") * 100 + a.get_meta(&"slot") < b.get_meta(&"ring") * 100 + b.get_meta(&"slot"))
+	for i: int in orbs.size():
+		move_child(orbs[i], i)
+		orbs[i].remove_meta(&"slot")
+
+# Radianes por segundo; amplificada gira más rápido.
+func _speed() -> float:
+	return deg_to_rad(_data.orbit_speed * _turret.amp_value(AmpEffect.Kind.ORBIT_SPEED, 1.0))
 
 func _live_orbs() -> Array[AnimatedSprite2D]:
 	var orbs: Array[AnimatedSprite2D] = []
@@ -81,27 +138,25 @@ func _free_offset(ring: int) -> float:
 			best_start = offsets[i - 1]
 	return best_start + best_gap / 2.0
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	# Apagada por un EMP, las cargas se quedan quietas.
 	if _turret.disabled:
 		return
-	# Amplificada gira más rápido.
-	var speed: float = _data.orbit_speed * _turret.amp_value(AmpEffect.Kind.ORBIT_SPEED, 1.0)
-	_phase = fmod(_phase + deg_to_rad(speed) * delta, TAU)
+	_phase = fmod(_phase + _speed() * delta, TAU)
+	# Solo las naves que puede tocar alguna carga, buscadas una vez para todas.
+	var reach: float = range_radius() + _data.hit_radius
+	var enemies: Array[Enemy] = []
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy: Enemy = node as Enemy
+		if enemy != null and enemy.global_position.distance_to(global_position) <= reach:
+			enemies.append(enemy)
 	for orb: AnimatedSprite2D in _live_orbs():
 		var deploy: float = minf(orb.get_meta(&"deploy") + delta / _data.deploy_time, 1.0)
 		orb.set_meta(&"deploy", deploy)
+		orb.set_meta(&"offset", orb.get_meta(&"offset") + orb.get_meta(&"glide") * delta)
 		_place(orb)
-
-# Los choques van en la física, como los de las balas: si una nave muere en _process, sus restos
-# (Debris) se pintan antes de avanzar y se ve su destello blanco del primer frame, que las balas nunca
-# enseñan.
-func _physics_process(_delta: float) -> void:
-	if _turret.disabled:
-		return
-	for orb: AnimatedSprite2D in _live_orbs():
-		if orb.get_meta(&"deploy") >= 1.0:
-			_check_hit(orb)
+		if deploy >= 1.0:
+			_check_hit(orb, enemies)
 
 # Sale frenando: del borde del emisor a su punto del anillo mientras gira con las demás.
 func _place(orb: AnimatedSprite2D) -> void:
@@ -110,10 +165,9 @@ func _place(orb: AnimatedSprite2D) -> void:
 	orb.position = start.lerp(target, ease(orb.get_meta(&"deploy"), 0.4))
 
 # Choca con el primer enemigo que toca (aunque esté camuflado: no apunta, choca) y le pega solo a él.
-func _check_hit(orb: AnimatedSprite2D) -> void:
-	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
-		var enemy: Enemy = node as Enemy
-		if enemy != null and enemy.hp > 0 and enemy.global_position.distance_to(orb.global_position) <= _data.hit_radius:
+func _check_hit(orb: AnimatedSprite2D, enemies: Array[Enemy]) -> void:
+	for enemy: Enemy in enemies:
+		if enemy.hp > 0 and enemy.global_position.distance_to(orb.global_position) <= _data.hit_radius:
 			enemy.take_damage(_data.damage, _turret)
 			if _data.impact_frames:
 				Effect.spawn(_turret.get_parent(), _data.impact_frames, enemy.global_position, _data.impact_scale)

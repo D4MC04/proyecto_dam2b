@@ -7,6 +7,8 @@ signal enemy_reached_end(damage: int)
 signal boss_died
 ## Se emite al empezar cada oleada, con su índice (desde 0) y el total de oleadas.
 signal wave_started(index: int, total: int)
+## Se emite en el tiempo 0 de la oleada `index`, justo antes de que pueda salir su primer enemigo.
+signal wave_entering(index: int)
 ## Se emite cuando la oleada `index` ha sacado su último enemigo; puede haber enemigos vivos.
 signal wave_spawn_finished(index: int)
 ## Se emite cuando, tras la oleada `index`, no quedan entradas pendientes ni enemigos vivos.
@@ -114,14 +116,17 @@ func is_clear() -> bool:
 func get_alive_count() -> int:
 	return _alive.size()
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _auto_countdown >= 0.0:
 		_auto_countdown -= delta
 		if _auto_countdown < 0.0:
 			start_next_wave()
 	if not _spawning:
 		return
+	var waiting: bool = _elapsed < 0.0
 	_elapsed += delta
+	if waiting and _elapsed >= 0.0:
+		wave_entering.emit(_wave_index)
 	while _next_index < _entries.size() and _entries[_next_index].time <= _elapsed:
 		_spawn(_entries[_next_index], _elapsed - _entries[_next_index].time)
 		_next_index += 1
@@ -130,7 +135,7 @@ func _process(delta: float) -> void:
 		wave_spawn_finished.emit(_wave_index)
 		_check_cleared()
 
-## lag: segundos que el frame llega tarde respecto al tiempo de la entrada (tirón o velocidad x4).
+## lag: segundos que el paso de física llega tarde respecto al tiempo de la entrada.
 func _spawn(entry: SpawnEntry, lag: float) -> void:
 	var index: int = entry.path_index % paths.size()
 	# Los caminos empiezan 2 casillas fuera del mapa: las naves entran volando desde fuera de la pantalla.
@@ -172,7 +177,8 @@ func _crack(enemy: Enemy) -> void:
 	crack.position = enemy.position
 	crack.rotation = enemy.sprite.rotation
 	path.add_child(crack)
-	var tween: Tween = crack.create_tween()
+	# En pasos de física: de él depende cuándo salen los trozos.
+	var tween: Tween = crack.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(crack, "modulate", Color.WHITE, CRACK_TIME).from(Enemy.SLOW_FLASH)
 	tween.tween_callback(_split.bind(enemy.data, path, enemy.progress, crack.rotation))
 	tween.tween_callback(crack.queue_free)
@@ -189,7 +195,7 @@ func _split(data: EnemyData, path: Path2D, progress: float, sprite_rotation: flo
 		var offset: Vector2 = side * (i - (count - 1) / 2.0)
 		piece.sprite.rotation = sprite_rotation
 		piece.flash()
-		var tween: Tween = piece.create_tween()
+		var tween: Tween = piece.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 		tween.tween_property(piece.sprite, "position", offset * (SPLIT_GAP + SPLIT_PUSH), SPLIT_PUSH_TIME).from(offset * SPLIT_GAP)
 		tween.tween_property(piece.sprite, "position", Vector2.ZERO, SPLIT_RETURN_TIME).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 

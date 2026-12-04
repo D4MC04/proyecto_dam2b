@@ -103,6 +103,8 @@ var _cooldown_left: Dictionary[Power, float] = {Power.METEOR: 0.0, Power.FREEZE:
 var _aimed_power: int = -1
 var _orbital_row: float = 0.0
 var _orbital_elapsed: float = ORBITAL_END_TIME
+# El mismo reloj para el daño, que va en pasos de física como el resto del combate.
+var _orbital_hit_time: float = ORBITAL_SWEEP_END
 var _orbital_shake_left: float = 0.0
 # Enemigos ya golpeados en este ataque.
 var _orbital_hit: Array[Enemy] = []
@@ -128,21 +130,29 @@ func _process(delta: float) -> void:
 		if _orbital_shake_left <= 0.0:
 			_orbital_shake_left = ORBITAL_SHAKE_INTERVAL
 			(get_parent() as Level).shake_map(ORBITAL_SHAKE_DAMAGE)
-		var beam: Vector2 = _beam_position()
+		var beam: Vector2 = _beam_position(_orbital_elapsed)
 		if was_sweeping and _orbital_elapsed >= ORBITAL_FALL_TIME:
-			for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
-				var offset: Vector2 = (enemy.global_position - beam).abs()
-				# Cuenta el cuerpo de la nave: basta con que toque el rayo.
-				var reach: float = enemy.effect_scale() * Enemy.EFFECT_SIZE / 2.0
-				if enemy.hp > 0 and enemy not in _orbital_hit and offset.x <= ORBITAL_HALF_WIDTH + reach and offset.y <= ORBITAL_HALF_HEIGHT + reach:
-					_orbital_hit.append(enemy)
-					enemy.take_damage(_wave_damage(ORBITAL_DAMAGE))
 			_burn_row(beam, delta)
 			if _orbital_elapsed >= ORBITAL_SWEEP_END:
 				Effect.spawn(self, ORBITAL_FLASH_FRAMES, beam)
 		queue_redraw()
 	if _orbital_elapsed >= ORBITAL_END_TIME and _cooldown_left.values().all(func(left: float) -> bool: return left <= 0.0):
 		set_process(false)
+
+func _physics_process(delta: float) -> void:
+	if _orbital_hit_time >= ORBITAL_SWEEP_END:
+		return
+	_orbital_hit_time += delta
+	if _orbital_hit_time < ORBITAL_FALL_TIME:
+		return
+	var beam: Vector2 = _beam_position(_orbital_hit_time)
+	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		var offset: Vector2 = (enemy.global_position - beam).abs()
+		# Cuenta el cuerpo de la nave: basta con que toque el rayo.
+		var reach: float = enemy.effect_scale() * Enemy.EFFECT_SIZE / 2.0
+		if enemy.hp > 0 and enemy not in _orbital_hit and offset.x <= ORBITAL_HALF_WIDTH + reach and offset.y <= ORBITAL_HALF_HEIGHT + reach:
+			_orbital_hit.append(enemy)
+			enemy.take_damage(_wave_damage(ORBITAL_DAMAGE))
 
 func get_cooldown_left(power: Power) -> float:
 	return _cooldown_left[power]
@@ -259,6 +269,8 @@ func _explode(target: Vector2) -> void:
 	add_child(player)
 	player.global_position = target
 	player.play()
+	# El daño, en un paso de física como el resto del combate.
+	await get_tree().physics_frame
 	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		# hp > 0: los que ya han muerto este frame siguen en el grupo hasta liberarse.
 		if enemy.hp > 0 and enemy.global_position.distance_to(target) <= METEOR_RADIUS:
@@ -366,6 +378,7 @@ func _fire_orbital(row_y: float) -> void:
 	set_process(true)
 	_orbital_row = row_y
 	_orbital_elapsed = 0.0
+	_orbital_hit_time = 0.0
 	_orbital_hit.clear()
 	_orbital_spark_left = 0.0
 	_orbital_scorch_x = Level.GAME_AREA_RECT.position.x
@@ -373,9 +386,9 @@ func _fire_orbital(row_y: float) -> void:
 
 # Posición global del rayo: quieto en el borde izquierdo mientras cae, recorre el ancho del área de juego en
 # ORBITAL_TIME y se queda en el borde derecho mientras se va.
-func _beam_position() -> Vector2:
+func _beam_position(elapsed: float) -> Vector2:
 	var rect: Rect2 = Level.GAME_AREA_RECT
-	var sweep: float = clampf((_orbital_elapsed - ORBITAL_FALL_TIME) / ORBITAL_TIME, 0.0, 1.0)
+	var sweep: float = clampf((elapsed - ORBITAL_FALL_TIME) / ORBITAL_TIME, 0.0, 1.0)
 	return Vector2(rect.position.x + rect.size.x * sweep, _orbital_row)
 
 # Lo que deja el rayo al barrer la fila: tramos de estela quemada hasta donde ha llegado y chispas en el impacto.
@@ -401,7 +414,7 @@ func _burn_row(beam: Vector2, delta: float) -> void:
 # que vibra) con pulsos que bajan, ramas que saltan a los lados, el emisor arriba y el impacto en el suelo.
 # Todo en píxeles enteros y re-sorteado cada frame para que parpadee.
 func _draw_beam() -> void:
-	var beam: Vector2 = to_local(_beam_position()).round()
+	var beam: Vector2 = to_local(_beam_position(_orbital_elapsed)).round()
 	var top: float = roundf(to_local(Vector2(0.0, Level.GAME_AREA_RECT.position.y + ORBITAL_EMITTER_Y)).y)
 	var lens: Vector2 = Vector2(beam.x, top)
 	var charge_time: float = ORBITAL_FALL_TIME * ORBITAL_CHARGE_PART
