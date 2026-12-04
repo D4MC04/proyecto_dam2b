@@ -56,6 +56,9 @@ const BAR_LINE: float = 2.0
 const BAR_ROOM: int = 1
 # Grupo de los rellenos de las barras, para repintar sus líneas.
 const BAR_GROUP: StringName = &"navedex_bars"
+# Ficha de la habilidad de una nave: color de su borde y su título, y relleno.
+const ABILITY_COLOR: Color = Color("#ecb23c")
+const ABILITY_BG_COLOR: Color = Color("#241a08")
 # Pestañas de versión de torreta: alto, lado del mini icono y su margen izquierdo.
 const VERSION_TAB_HEIGHT: int = 34
 const VERSION_ICON_SIZE: int = 32
@@ -87,6 +90,10 @@ var _version_index: int = 0
 var _stat_max: Dictionary[String, float] = {}
 # Largo (0-1) que tiene ahora la barra de cada stat a la vista: de ahí sale la animación al cambiar.
 var _bar_ratios: Dictionary[String, float] = {}
+# Ficha de la habilidad: sale en lugar de la descripción en las naves vistas que tienen una.
+var _ability_card: PanelContainer
+var _ability_name: Label
+var _ability_text: Label
 
 func _ready() -> void:
 	%VolverButton.pressed.connect(back_pressed.emit)
@@ -120,6 +127,7 @@ func _ready() -> void:
 		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cell.add_child(lock)
 		_locks.append(lock)
+	_build_ability_card()
 	_open_tab(TAB_ENEMIES)
 	visibility_changed.connect(_on_visibility_changed)
 
@@ -323,6 +331,13 @@ func _show_entry(data: InspectableData) -> void:
 	showcase.show_data(data, seen)
 	name_label.text = data.get_inspect_name().to_upper() if seen else UNKNOWN_TEXT
 	description_label.text = data.get_inspect_description() if seen else ""
+	var enemy: EnemyData = data as EnemyData
+	var ability: PackedStringArray = enemy.get_ability() if seen and enemy != null else PackedStringArray()
+	_ability_card.visible = not ability.is_empty()
+	description_label.visible = ability.is_empty()
+	if not ability.is_empty():
+		_ability_name.text = ability[0] + "_NAME"
+		_ability_text.text = ability[1]
 	for row: Node in stat_rows.get_children():
 		stat_rows.remove_child(row)
 		row.queue_free()
@@ -332,6 +347,30 @@ func _show_entry(data: InspectableData) -> void:
 		var stats: Array[StatEntry] = data.get_stats()
 		for i: int in stats.size():
 			stat_rows.add_child(_make_stat_row(stats[i], i, previous.get(stats[i].label, 0.0)))
+
+# La ficha de la habilidad, justo donde la descripción: nombre en ámbar y una frase debajo.
+func _build_ability_card() -> void:
+	_ability_card = PanelContainer.new()
+	_ability_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style: ClippedBoxStyle = ClippedBoxStyle.create(ABILITY_BG_COLOR, ABILITY_COLOR)
+	# Monogram deja más aire sobre las mayúsculas que bajo la línea base: se compensa por abajo.
+	style.content_margin_bottom += 3.0
+	_ability_card.add_theme_stylebox_override("panel", style)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	_ability_card.add_child(box)
+	_ability_name = _make_ability_label(box, ABILITY_COLOR)
+	_ability_text = _make_ability_label(box, StatRow.VALUE_COLOR)
+	description_label.add_sibling(_ability_card)
+
+func _make_ability_label(parent: Control, color: Color) -> Label:
+	var label: Label = Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+	return label
 
 # Fila del stat con su barra dentro, de fondo: su valor frente al más alto de la pestaña, en un tono más
 # claro con una línea cian abajo (si no es un número, sin barra). La barra se anima desde el largo `from`.

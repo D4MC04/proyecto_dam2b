@@ -225,6 +225,7 @@ Estilo propio (torretas, enemigos nuevos, estación, tileset de espacio). Cada s
 
 `assets/pending/` guarda diseños que han gustado pero aún no se usan, para aprovecharlos o tomarlos de referencia: ordenados por carpetas de categoría (`ui/`, `naves/`, `torretas/`, `oficina/`, `fondos/`...) y, dentro, una carpeta por diseño, con sus PNG y su generador. Los diseños descartados y los assets que dejan de usarse van aquí siempre, sin que haga falta pedirlo (skill `design`). Lleva `.gdignore`, así que Godot no los importa ni van en el juego exportado; al usar uno, se pasa a su sitio y se borra de aquí.
 
+- `ui/navedex_hueco/`: bocetos descartados de la Navedex, para el hueco de lo bloqueado (filas en "???", "SIN DATOS", esquema de sectores, NOVA, grabaciones, taller y radar, descarga, texto tapado, sin archivo) y para destacar la habilidad de una nave (etiqueta que la sigue, aro y rótulo).
 - `naves/armadillo/`: nave de 32x32 (3 frames) de bandas de metal solapadas con las puntas granates y la cabeza morada. Boceto descartado de la Shell.
 
 ## Fuente
