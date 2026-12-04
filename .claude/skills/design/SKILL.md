@@ -31,7 +31,7 @@ Lo demás no se pregunta: se asume lo de este archivo.
 
 ## 3. Referencias (siempre, también en ajustes)
 - Antes de dibujar, junta 2 a 4 referencias **del propio juego**: lo más parecido que ya existe (misma categoría y tamaño) y lo que va a estar al lado en pantalla. Mira sus PNG (con Read) y, si vas a usar sus colores, cuéntalos con Python y Pillow en vez de adivinarlos.
-- Mira si en `assets/pending/` (diseños guardados que aún no se usan) hay algo que encaje: se puede ofrecer como uno de los bocetos.
+- Mira si en `assets/pending/` (diseños guardados que aún no se usan, ordenados por carpetas de categoría: `ui/`, `naves/`, `torretas/`, `oficina/`, `fondos/`...) hay algo que encaje: se puede ofrecer como uno de los bocetos.
 - Si existe un generador (`scripts/tools/make_*.gd` o `.py`) para algo parecido, parte de él: misma forma de construir (plantillas de texto, figuras calculadas, perfiles), mismas rampas, misma luz.
 - En la UI, parte de los estilos que ya hay (`ClippedBoxStyle`, `OverlayFrame`, `TabletFrameStyle`, `StatRow`, `menu_theme.tres`) y de las medidas de `docs/design/ui.md`, no de un estilo nuevo.
 
@@ -43,12 +43,13 @@ Lo demás no se pregunta: se asume lo de este archivo.
 - **Mini-escena**: en `scenes/dev_preview/` y `scripts/dev_preview/` (ignoradas por git, se borran antes de `/merge`). Una escena con el contexto real (la estación, la barra, el nivel) donde las teclas 1 a N cambian de boceto y en pantalla pone cuál es. Se abre con el script de `/test` y `-Scene res://scenes/dev_preview/<x>.tscn`; di que está abierta solo si imprime `JUEGO OK`.
 - **Antes de enseñarlos**, mira cada imagen y fotogramas sueltos de cada GIF con Read y repasa la lista de `reglas.md`. Si algo falla, corrígelo antes.
 - Enséñalos dentro del chat, enviando las imágenes y los GIF (SendUserFile con `display: "render"`, uno por boceto y la comparativa). No le pases rutas al usuario ni se los abras en el editor: los quiere ver en el chat. En texto, una línea por boceto: nombre, qué lo distingue y, si cambia algo del juego, los números.
-- El usuario elige. No hagas rondas nuevas ni mezclas por tu cuenta: cambia solo lo que pida. Si pide retoques, se rehace solo ese boceto con la misma vista.
+- El usuario elige. Los bocetos no elegidos se guardan en `assets/pending/` (apartado 5). No hagas rondas nuevas ni mezclas por tu cuenta: cambia solo lo que pida. Si pide retoques, se rehace solo ese boceto con la misma vista.
 
 ## 5. Implementar
 - Dentro de `/work` o `/fix`: implementa el elegido. Si no hay ticket y no es un ajuste, pásalo a ticket con `/add`, poniendo en él la ruta absoluta de la lámina o el GIF elegido, los números exactos y los pasos de la animación.
 - Los sprites nuevos o rediseñados salen de un generador en `scripts/tools/` (ver `reglas.md`), no se pintan a mano ni se escriben píxel a píxel en el PNG final.
 - Al acabar, compara lo implementado con el boceto elegido (mira el PNG o un fotograma generado con Read). Si se ve distinto, arréglalo antes de `/test`.
+- **Guardar lo descartado, siempre y sin preguntar**: al acabar la tarea de diseño (también en las mejoras de torretas de `/mejora`), todas las opciones no elegidas y los assets que dejan de usarse (el sprite sustituido, si ya no lo usa nada) van a `assets/pending/<categoría>/<diseño>/`, con sus PNG o GIF y su generador si lo hay. Categorías: `ui/`, `naves/`, `torretas/`, `oficina/`, `fondos/`; si ninguna encaja, crea otra con nombre claro en plural. Una carpeta por diseño, con nombre corto en snake_case (en torretas, `<torreta>_<idea>`). Se guardan en la misma rama del trabajo, sin esperar la orden del usuario, y se apuntan en "Assets pendientes" de `docs/design/art.md`.
 - Documenta el asset en `docs/design/art.md` (y en el `docs/design/` de su sistema si cambia cómo funciona), como ya hacen las entradas de allí: tamaños, colores, frames y qué script lo genera.
 
 ## 6. Afinar las reglas (siempre)
