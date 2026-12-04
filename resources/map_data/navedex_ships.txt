@@ -5,3 +5,4 @@ size = 28 16
 seed = 731
 rocks = grey ice
 path = -3,8 31,8
+landmark = ship 1,1

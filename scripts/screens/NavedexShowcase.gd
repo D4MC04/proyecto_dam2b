@@ -11,9 +11,9 @@ extends Control
 ##   su habilidad (camuflaje, pulso EMP...), y vuelve a entrar por la izquierda. La Mender cura con su rayo a una nave secundaria, tenue y dañada, y se rellena al quedarse casi vacía; la Divisora se parte cada
 ##   pocos segundos como en Spawner. Las no vistas van en silueta negra y sin habilidad.
 
-# Aumento del mini nivel: las naves de cerca; las torretas a ×1, con la cámara lejos para ver más mapa
-# (o el "zoom" de su escena).
-const SHIP_ZOOM: float = 3.0
+# Aumento del mini nivel: las naves, a la distancia de un nivel; las torretas a ×1, con la cámara lejos
+# para ver más mapa (o el "zoom" de su escena).
+const SHIP_ZOOM: float = 1.0
 const TURRET_ZOOM: float = 1.0
 const TURRET_SCENE: PackedScene = preload("res://scenes/entities/Turret.tscn")
 # Caja del candado de una torreta no conocida: la silueta de 30x30 y su contorno.
@@ -84,8 +84,9 @@ const SHIP_MAP: String = "navedex_ships"
 const SHIP_LANE: Vector2 = Vector2(224.0, 136.0)
 const SHIP_OFFSCREEN: float = 28.0
 const SHIP_START: float = 0.35
-# Velocidad máxima de una nave en la vitrina (px/s): a la suya, las rápidas cruzan sin que dé tiempo a verlas.
-const SHIP_MAX_SPEED: float = 70.0
+# Las naves sin habilidad (ni jefes) pasan en grupo, una detrás de otra a SHIP_GROUP_GAP px.
+const SHIP_GROUP: int = 3
+const SHIP_GROUP_GAP: float = 44.0
 # Shell y Damper: golpe de prueba (más fuerte que el tope de la Damper), cada cuánto lo reciben, la altura
 # sobre la nave de la cuenta de lo que queda y la vida bajo la que se rellenan.
 const ARMOR_TEST_HIT: float = 12.0
@@ -96,7 +97,7 @@ const HIT_TEXT_COLOR: Color = Color("#ecb23c")
 const HIT_REFILL_BELOW: float = 0.4
 # Payload: las torretas que apaga al explotar, respecto al centro de la vitrina (sin oleada: no disparan).
 const EMP_TURRET: TurretData = preload("res://resources/turret_data/turret.tres")
-const EMP_TURRET_OFFSETS: Array[Vector2] = [Vector2(-28.0, 24.0), Vector2(28.0, -24.0)]
+const EMP_TURRET_OFFSETS: Array[Vector2] = [Vector2(-40.0, 40.0), Vector2(40.0, -40.0)]
 # Nave secundaria de la Mender: distancia por delante en el camino, opacidad y vida que le falta.
 const COMPANION_GAP: float = 34.0
 const COMPANION_ALPHA: float = 0.45
@@ -328,8 +329,14 @@ func _build_ship(data: EnemyData) -> void:
 		data = data.duplicate() as EnemyData
 		data.reveal_time = SHOWCASE_REVEAL_TIME
 	_ship = _spawn(data, _start, 1.0)
+	var group: Array[Enemy] = [_ship]
+	var original: EnemyData = _data as EnemyData
+	if original.get_ability().is_empty() and not original.is_boss:
+		for i: int in range(1, SHIP_GROUP):
+			group.append(_spawn(data, _start - i * SHIP_GROUP_GAP, 1.0))
 	if not _known:
-		_ship.sprite.modulate = Color.BLACK
+		for ship: Enemy in group:
+			ship.sprite.modulate = Color.BLACK
 		return
 	if data.heal_rate > 0.0:
 		_companion = _spawn(COMPANION_DATA, _start + COMPANION_GAP, 1.0)
@@ -455,8 +462,6 @@ func _spawn(data: EnemyData, progress: float, health: float, path: Path2D = null
 	# El avance antes de setup(), para que su primer giro salga del camino y no de un salto (como en Spawner).
 	enemy.progress = progress
 	enemy.setup(data, health)
-	if path == null:
-		enemy.speed = minf(enemy.speed, SHIP_MAX_SPEED)
 	return enemy
 
 # --- Dibujo -------------------------------------------------------------------------------
