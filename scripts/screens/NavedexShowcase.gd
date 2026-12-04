@@ -87,24 +87,18 @@ const SHIP_START: float = 0.35
 # Las naves sin habilidad (ni jefes) pasan en grupo, una detrás de otra a SHIP_GROUP_GAP px.
 const SHIP_GROUP: int = 3
 const SHIP_GROUP_GAP: float = 44.0
-# Shell y Damper: golpe de prueba (más fuerte que el tope de la Damper), cada cuánto lo reciben, la altura
-# sobre la nave de la cuenta de lo que queda y la vida bajo la que se rellenan.
-const ARMOR_TEST_HIT: float = 12.0
-const CAP_TEST_HIT: float = 60.0
-const HIT_INTERVAL: float = 0.8
-const HIT_TEXT_OFFSET: Vector2 = Vector2(0.0, -16.0)
-const HIT_TEXT_COLOR: Color = Color("#ecb23c")
-const HIT_REFILL_BELOW: float = 0.4
-# Payload: las torretas que apaga al explotar, respecto al centro de la vitrina (sin oleada: no disparan).
-const EMP_TURRET: TurretData = preload("res://resources/turret_data/turret.tres")
-const EMP_TURRET_OFFSETS: Array[Vector2] = [Vector2(-40.0, 40.0), Vector2(40.0, -40.0)]
+# Payload y Divisora: las torretas que les disparan, respecto al centro de la vitrina, y la vida bajo la
+# que se rellenan para que no caigan antes de llegar a él. La explosión de la Payload las apaga.
+const SHIP_TURRET: TurretData = preload("res://resources/turret_data/turret.tres")
+const SHIP_TURRET_OFFSETS: Array[Vector2] = [Vector2(-40.0, 40.0), Vector2(40.0, -40.0)]
 # Nave secundaria de la Mender: distancia por delante en el camino, opacidad y vida que le falta.
 const COMPANION_GAP: float = 34.0
 const COMPANION_ALPHA: float = 0.45
 const COMPANION_DAMAGE: float = 0.6
 # La Mender se rellena con menos de esta fracción de su vida.
 const MENDER_REFILL_BELOW: float = 0.3
-# Specter: segundos que se queda destapada, menos que en partida para que se la vea volver a camuflarse.
+# Specter: segundos que se queda a la vista al llegar al centro, menos que en partida para que se la vea volver a camuflarse.
+const REFILL_BELOW: float = 0.5
 const SHOWCASE_REVEAL_TIME: float = 1.2
 # Divisora: separación a lo largo del camino entre sus trozos, para que no se tapen unos a otros.
 const SPLIT_STAGGER: float = 20.0
@@ -137,7 +131,6 @@ var _return_timer: float = 0.0
 # Avance en el camino que cae en el centro de la vitrina, y el de la nave en el frame anterior.
 var _middle: float = 0.0
 var _last_progress: float = 0.0
-var _hit_timer: float = 0.0
 
 func _ready() -> void:
 	clip_contents = true
@@ -310,10 +303,11 @@ func _build_lane(world: Vector2) -> void:
 	_level.add_child(_path)
 	_start = roundf((world.x + 2.0 * SHIP_OFFSCREEN) * SHIP_START)
 	_middle = SHIP_OFFSCREEN + middle.x
-	if _known and (_data as EnemyData).emp_radius > 0.0:
-		_add_turret_parent(false)
-		for offset: Vector2 in EMP_TURRET_OFFSETS:
-			_add_turret(EMP_TURRET, middle + offset)
+	var data: EnemyData = _data as EnemyData
+	if _known and (data.emp_radius > 0.0 or not data.split_into.is_empty()):
+		_add_turret_parent(true)
+		for offset: Vector2 in SHIP_TURRET_OFFSETS:
+			_add_turret(SHIP_TURRET, middle + offset)
 
 func _build_ship(data: EnemyData) -> void:
 	if not _known:
@@ -344,7 +338,6 @@ func _build_ship(data: EnemyData) -> void:
 		_companion.modulate.a = COMPANION_ALPHA
 		_hurt_companion()
 	_last_progress = _start
-	_hit_timer = HIT_INTERVAL
 	# La Divisora y la Payload entran por la izquierda y hacen lo suyo al llegar al centro.
 	if data.emp_radius > 0.0 or not data.split_into.is_empty():
 		_ship.progress = 0.0
@@ -368,15 +361,11 @@ func _process(delta: float) -> void:
 		return
 	var data: EnemyData = _data as EnemyData
 	if data.emp_radius > 0.0 or not data.split_into.is_empty():
+		_refill_targets()
 		_cycle_burst(data, delta)
-	elif is_instance_valid(_ship):
-		if data.reveal_time > 0.0:
-			# Camuflada al entrar; el golpe del centro la destapa.
-			if _reached_middle():
-				_ship.take_damage(1.0)
-				_ship.flash()
-		elif data.armor > 0.0 or data.max_hit > 0.0:
-			_test_hits(data, delta)
+	elif data.reveal_time > 0.0 and is_instance_valid(_ship) and _reached_middle():
+		# Camuflada al entrar; en el centro se deja ver sin que nada la dañe.
+		_ship.reveal()
 
 # true en el frame en que la nave cruza el centro de la vitrina.
 func _reached_middle() -> bool:
@@ -384,20 +373,11 @@ func _reached_middle() -> bool:
 	_last_progress = _ship.progress
 	return reached
 
-# Shell y Damper: un golpe cada poco mientras está a la vista, con la cuenta de lo que de verdad le quita.
-func _test_hits(data: EnemyData, delta: float) -> void:
-	_hit_timer -= delta
-	if _hit_timer > 0.0 or absf(_ship.progress - _middle) > _middle - SHIP_OFFSCREEN:
-		return
-	_hit_timer = HIT_INTERVAL
-	var hit: float = CAP_TEST_HIT if data.max_hit > 0.0 else ARMOR_TEST_HIT
-	if _ship.hp < _ship.max_hp * HIT_REFILL_BELOW:
-		_ship.set_health(_ship.max_hp)
-	var before: float = _ship.hp
-	_ship.take_damage(hit)
-	_ship.flash()
-	var text: String = "%s > %s" % [UiFormat.number(hit), UiFormat.number(before - _ship.hp)]
-	FloatingText.spawn(_path, _ship.global_position + HIT_TEXT_OFFSET, text, FloatingText.DURATION, HIT_TEXT_COLOR)
+# La nave a la que disparan las torretas (o sus trozos) no llega a caer.
+func _refill_targets() -> void:
+	for target: Variant in [_ship] + _parts:
+		if is_instance_valid(target) and (target as Enemy).hp < (target as Enemy).max_hp * REFILL_BELOW:
+			(target as Enemy).set_health((target as Enemy).max_hp)
 
 # Divisora y Payload: al llegar al centro se parte o explota como al morir (sin botín ni texto), y pasado
 # un rato vuelve a entrar por la izquierda.
@@ -462,6 +442,9 @@ func _spawn(data: EnemyData, progress: float, health: float, path: Path2D = null
 	# El avance antes de setup(), para que su primer giro salga del camino y no de un salto (como en Spawner).
 	enemy.progress = progress
 	enemy.setup(data, health)
+	# En la vitrina de las naves no se enseña la vida.
+	if path == null:
+		enemy.hide_health_bar()
 	return enemy
 
 # --- Dibujo -------------------------------------------------------------------------------

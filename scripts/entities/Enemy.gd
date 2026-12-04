@@ -93,6 +93,10 @@ func setup(enemy_data: EnemyData, health_multiplier: float = 1.0) -> void:
 	if data.emp_radius > 0.0:
 		EmpCharge.start(self)
 
+## Quita la barra de vida de la vista (Navedex).
+func hide_health_bar() -> void:
+	_health_bar.self_modulate = Color.TRANSPARENT
+
 ## Aparece en el sitio (Navedex): crece de escala 0 a 1 con un destello.
 func spawn_in() -> void:
 	scale = Vector2.ZERO
@@ -162,7 +166,7 @@ func take_damage(amount: float, source: Variant = null, ignore_armor: bool = fal
 	_health_bar.update(hp, max_hp)
 	_update_drain_frames()
 	if data.reveal_time > 0.0 and amount > 0.0 and hp > 0:
-		_reveal()
+		reveal()
 	if Settings.get_value(&"show_damage_numbers"):
 		_queue_damage_text(dealt)
 	if hp <= 0:
@@ -366,8 +370,9 @@ func _start_cloaked() -> void:
 	_health_bar.modulate.a = CLOAK_ALPHA
 	_set_cloaked(true)
 
-# Al recibir daño se destapa `reveal_time` s (cada golpe reinicia la cuenta) y luego se vuelve a camuflar.
-func _reveal() -> void:
+## Destapa la nave camuflada `reveal_time` s (cada llamada reinicia la cuenta) y luego se vuelve a camuflar.
+## En partida la llama cada golpe; la Navedex, sin dañarla.
+func reveal() -> void:
 	if _cloak_tween:
 		_cloak_tween.kill()
 	_set_cloaked(false)
