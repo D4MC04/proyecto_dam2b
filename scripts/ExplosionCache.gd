@@ -2,7 +2,8 @@ extends RefCounted
 class_name ExplosionCache
 ## Genera las explosiones circulares (como la del meteorito) al radio exacto del área, en píxeles
 ## enteros y sin escalar, y las guarda: cada estilo y radio se calcula una sola vez.
-## Level las genera todas al cargar (warm_up) para que no haya tirones en plena partida.
+## Level las genera todas al cargar (warm_up) para que no haya tirones en plena partida. Se calculan en
+## paralelo; el menú las adelanta durante el salto al hiperespacio (start_warm_up / finish_warm_up).
 ## La onda acaba justo en el radio: se ve hasta dónde llega el daño.
 
 # Corta: que no se vean naves cruzando el fuego sin recibir daño.
@@ -13,18 +14,30 @@ const SMOKE: Color = Color("#462c62")
 const CORE_RATIO: float = 0.75
 
 static var _cache: Dictionary = {}
+# Generación en curso: [clave, estilo, radio] de cada explosión que falta y sus imágenes.
+static var _jobs: Array[Array] = []
+static var _images: Array[Array] = []
+static var _group: int = -1
 
 ## Animación de la explosión de `style` con onda de `radius` px (se redondea a píxeles enteros).
 static func get_frames(style: ExplosionStyle, radius: float) -> SpriteFrames:
-	var area: int = maxi(4, roundi(radius))
-	var key: String = "%d_%d_%d_%d_%s" % [area, style.lobes, style.sparks, style.frames, style.inner_wave]
+	var area: int = _area(radius)
+	var key: String = _key(style, area)
 	if not _cache.has(key):
-		_cache[key] = _build(style, area)
+		_cache[key] = _to_frames(style, _build(style, area))
 	return _cache[key]
 
 ## Genera todas las explosiones que pueden salir con estas torretas (y sus mejoras), con y sin
-## Amplificador.
+## Amplificador. Bloquea hasta acabar.
 static func warm_up(turrets: Array[TurretData]) -> void:
+	start_warm_up(turrets)
+	finish_warm_up()
+
+## Empieza a generar en otros hilos las explosiones que faltan, sin bloquear. Hay que cerrar con
+## finish_warm_up antes de pedir ninguna.
+static func start_warm_up(turrets: Array[TurretData]) -> void:
+	finish_warm_up()
+	var queued: Dictionary = {}
 	for turret: TurretData in turrets:
 		var current: TurretData = turret
 		while current != null:
@@ -35,13 +48,49 @@ static func warm_up(turrets: Array[TurretData]) -> void:
 					for amp_level: int in range(1, 4):
 						scales.append(1.0 + current.amp_effect.get_value(amp_level))
 				for scale: float in scales:
-					get_frames(bullet.explosion, bullet.splash_radius * scale)
+					var area: int = _area(bullet.splash_radius * scale)
+					var key: String = _key(bullet.explosion, area)
+					if not _cache.has(key) and not queued.has(key):
+						queued[key] = true
+						_jobs.append([key, bullet.explosion, area])
 			current = current.fusion
+	if _jobs.is_empty():
+		return
+	_images.resize(_jobs.size())
+	# Cada hilo escribe solo en su hueco, ya reservado.
+	_group = WorkerThreadPool.add_group_task(func(i: int) -> void: _images[i] = _build(_jobs[i][1], _jobs[i][2]),
+			_jobs.size())
 
-static func _build(style: ExplosionStyle, area: int) -> SpriteFrames:
+## La generación empezada con start_warm_up ya no está calculando (finish_warm_up no esperará).
+static func is_warm_up_done() -> bool:
+	return _group == -1 or WorkerThreadPool.is_group_task_completed(_group)
+
+## Espera a que acabe la generación y la guarda; las texturas se crean aquí, en el hilo principal.
+static func finish_warm_up() -> void:
+	if _group == -1:
+		return
+	WorkerThreadPool.wait_for_group_task_completion(_group)
+	for i: int in _jobs.size():
+		_cache[_jobs[i][0]] = _to_frames(_jobs[i][1], _images[i])
+	_jobs.clear()
+	_images.clear()
+	_group = -1
+
+static func _area(radius: float) -> int:
+	return maxi(4, roundi(radius))
+
+static func _key(style: ExplosionStyle, area: int) -> String:
+	return "%d_%d_%d_%d_%s" % [area, style.lobes, style.sparks, style.frames, style.inner_wave]
+
+static func _to_frames(style: ExplosionStyle, images: Array[Image]) -> SpriteFrames:
 	var frames: SpriteFrames = SpriteFrames.new()
 	frames.set_animation_loop(&"default", false)
 	frames.set_animation_speed(&"default", style.frames / DURATION)
+	for image: Image in images:
+		frames.add_frame(&"default", ImageTexture.create_from_image(image))
+	return frames
+
+static func _build(style: ExplosionStyle, area: int) -> Array[Image]:
 	# Cabe la onda y las chispas, que llegan hasta 1,2 veces el radio.
 	var size: int = int(area * 2.5) + 4
 	size += size % 2
@@ -60,10 +109,10 @@ static func _build(style: ExplosionStyle, area: int) -> SpriteFrames:
 			dist[i] = p.length()
 			angle[i] = p.angle()
 			noise[i] = fposmod(sin(x * 12.9898 + y * 78.233) * 43758.5453, 1.0)
+	var images: Array[Image] = []
 	for i: int in style.frames:
-		var image: Image = _frame(style, float(i) / (style.frames - 1), area, size, dist, angle, noise)
-		frames.add_frame(&"default", ImageTexture.create_from_image(image))
-	return frames
+		images.append(_frame(style, float(i) / (style.frames - 1), area, size, dist, angle, noise))
+	return images
 
 static func _put_color(data: PackedByteArray, i: int, color: Color) -> void:
 	data[i * 4] = color.r8
