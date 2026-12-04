@@ -21,8 +21,7 @@ const NORMAL_SPEED: float = 1.0
 const FAST_SPEED: float = 2.0
 const FASTEST_SPEED: float = 4.0
 const SPEEDS: Array[float] = [NORMAL_SPEED, FAST_SPEED, FASTEST_SPEED]
-# Viñeta roja de vida baja: se enciende por debajo de esta fracción y late entre estas intensidades.
-const LOW_HEALTH_FRACTION: float = 0.25
+# Viñeta roja de vida baja: se enciende con Sidebar.is_station_in_danger() y late entre estas intensidades.
 const VIGNETTE_MIN_INTENSITY: float = 0.25
 const VIGNETTE_MAX_INTENSITY: float = 0.8
 const VIGNETTE_PULSE_TIME: float = 0.5
@@ -183,7 +182,7 @@ func setup_powers(powers: Powers) -> void:
 
 # Enciende la viñeta si la vida está por debajo del umbral y la apaga si no (solo jugando).
 func _update_low_health_vignette(current: int, maximum: int) -> void:
-	_set_vignette(_ui_state == UiState.PLAYING and current > 0 and float(current) / maximum < LOW_HEALTH_FRACTION)
+	_set_vignette(_ui_state == UiState.PLAYING and current > 0 and Sidebar.is_station_in_danger(current, maximum))
 
 func _set_vignette(active: bool) -> void:
 	low_health_vignette.visible = active
