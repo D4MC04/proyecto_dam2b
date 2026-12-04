@@ -78,6 +78,10 @@ var _heat_tinted: bool = false
 var _heat_glow: HeatGlow
 # Tubos rotativos: 0 parados, 1 girando lo bastante para disparar.
 var _spin: float = 0.0
+# Haz de carga (Rail): cooldown cumplido (puede cargar), carga de 0 a 1 y segundos que tarda en llenarse.
+var _beam_ready: bool = false
+var _beam_charge: float = 0.0
+var _beam_charge_time: float = 0.0
 # Mira de las torretas de haz; solo se ve durante la carga.
 var _sight: Line2D
 # Sonido de disparo; con poca polifonía, 10 torretas juntas no saturan.
@@ -133,6 +137,8 @@ func _ready() -> void:
 	set_process(data.cannon != null and not _is_static())
 	if data.beam:
 		_sight = Beam.make_sight(self)
+		for frame: int in data.beam.fire_frame:
+			_beam_charge_time += data.cannon.get_frame_duration(&"fire_0", frame) / data.cannon.get_animation_speed(&"fire_0")
 		cannon.animation_changed.connect(_on_cannon_frame_changed)
 	if _is_static() or data.beam:
 		cannon.play()
@@ -165,6 +171,9 @@ func _ready() -> void:
 	attack_range_area.area_entered.connect(_on_area_entered)
 	attack_range_area.area_exited.connect(_on_area_exited)
 	attack_timer.start()
+	if data.beam:
+		# Nada más construirse ya puede cargar.
+		attack_timer.start(BUILD_TIME)
 	if _has_spin():
 		# Los tubos empiezan parados: la animación corre a la velocidad que marque _update_spin.
 		cannon.speed_scale = 0.0
@@ -258,16 +267,69 @@ func _process(delta: float) -> void:
 		# El haz (continuo o de carga) lleva su propio corte y no debe apagar el disparo que acaba de salir.
 		if not data.focus_beam and not data.beam:
 			_stop_shoot_sound()
+		if data.beam:
+			_update_beam(delta, null)
 		return
 	# Gira poco a poco hacia el lado con el que alcanza antes al enemigo; sin enemigo se queda donde está.
 	if data.turn_speed > 0:
 		_turn_toward(target, delta)
 	else:
 		cannon.rotation = _target_angle(target)
+	if data.beam:
+		_update_beam(delta, target)
+		return
 	if _pending_shot and _is_aimed(target) and _is_spun_up():
 		_pending_shot = false
 		attack_timer.start()
 		_shoot(target)
+
+# Carga mientras haya un enemigo a tiro, aunque el cañón aún esté girando; llena, espera a estar alineada
+# para disparar. Sin enemigos se descarga al mismo ritmo, y si aparece otro sigue desde donde iba.
+func _update_beam(delta: float, target: Enemy) -> void:
+	if not _beam_ready or (target == null and _beam_charge <= 0.0):
+		return
+	var charge_time: float = _beam_charge_time / amp_value(AmpEffect.Kind.CHARGE, 1.0)
+	if target == null:
+		_beam_charge = maxf(_beam_charge - delta / charge_time, 0.0)
+		if _charge_player:
+			_charge_player.stop()
+		if _beam_charge <= 0.0:
+			cannon.play(&"default")
+			return
+	else:
+		if _charge_player and not _charge_player.playing and _beam_charge < 1.0:
+			_charge_player.play(_beam_charge * charge_time)
+		_beam_charge = minf(_beam_charge + delta / charge_time, 1.0)
+		if _beam_charge >= 1.0 and _is_beam_aimed(target):
+			_fire_beam(charge_time)
+			return
+	if _beam_charge >= 1.0:
+		# Llena y girando: el plasma brilla en bucle.
+		cannon.play(&"hold")
+		return
+	var frame: int = mini(int(_beam_charge * data.beam.fire_frame), data.beam.fire_frame - 1)
+	if cannon.animation == &"hold" and posmod(frame - cannon.frame, data.cannon.get_frame_count(&"hold")) > 1:
+		# Al descargarse sigue en el bucle hasta que el plasma va por el mismo paso, para que no salte.
+		return
+	if cannon.animation != &"fire_0" or cannon.is_playing():
+		cannon.play(&"fire_0")
+		cannon.pause()
+	cannon.frame = frame
+
+# AIM_TOLERANCE es demasiado abierta para un haz: de lejos pasaría al lado de la nave. Tiene que pillarla
+# dentro de la mitad central de su ancho.
+func _is_beam_aimed(target: Enemy) -> bool:
+	var offset: Vector2 = target.global_position - global_position
+	var direction: Vector2 = Vector2.UP.rotated(cannon.rotation)
+	return offset.dot(direction) > 0.0 and absf(offset.cross(direction)) <= data.beam.half_width / 2.0
+
+# El haz sale al llegar a fire_frame (ver _on_cannon_frame_changed). La cadencia cuenta la carga.
+func _fire_beam(charge_time: float) -> void:
+	_beam_charge = 0.0
+	_beam_ready = false
+	attack_timer.start(maxf(data.attack_cooldown - charge_time, 0.05))
+	cannon.play(&"fire_0")
+	cannon.set_frame_and_progress(data.beam.fire_frame, 0.0)
 
 func _has_spin() -> bool:
 	return data.spin_up_time > 0.0
@@ -443,6 +505,11 @@ func _on_area_exited(area: Area2D) -> void:
 func _on_attack_timeout() -> void:
 	if _transforming:
 		return
+	if data.beam:
+		# Lista: _update_beam carga en cuanto haya un enemigo.
+		attack_timer.stop()
+		_beam_ready = true
+		return
 	if data.orbit:
 		# No apunta: genera un proyectil en cada cooldown mientras quepa en la órbita.
 		if not _orbit.is_full():
@@ -473,7 +540,7 @@ func _is_static() -> bool:
 func _on_cannon_frame_changed() -> void:
 	var firing: bool = cannon.animation == &"fire_0" and not disabled
 	if _sight:
-		_sight.visible = firing and cannon.frame < data.beam.fire_frame
+		_sight.visible = (firing and cannon.frame < data.beam.fire_frame) or cannon.animation == &"hold"
 	if not firing:
 		return
 	if _charge_player and cannon.frame == _fire_frame():
@@ -487,8 +554,6 @@ func _on_cannon_frame_changed() -> void:
 			_play_shoot()
 			Chain.spawn(self, target)
 	elif data.beam and cannon.frame == data.beam.fire_frame:
-		# La carga amplificada va más rápida; el disparo y la recuperación, a su velocidad.
-		cannon.speed_scale = 1.0
 		_play_shoot()
 		Beam.spawn(self)
 	elif data.orbit and cannon.frame == data.orbit.fire_frame:
@@ -527,12 +592,6 @@ func _stop_shoot_sound() -> void:
 	_shoot_fade.tween_callback(_shoot_player.stop)
 
 func _shoot(target: Enemy) -> void:
-	if data.beam:
-		# Empieza la carga; el haz sale después, hacia donde apunte el cañón en ese momento.
-		_start_charge()
-		cannon.play(&"fire_0")
-		cannon.speed_scale = amp_value(AmpEffect.Kind.CHARGE, 1.0)
-		return
 	_fire_bullet(target, true)
 	_salvo_left = data.salvo_count - 1
 	_salvo_wait = data.salvo_delay
@@ -614,6 +673,7 @@ func disable(seconds: float) -> void:
 	# Corta la carga o el disparo que estuviera a medias. Los tubos rotativos se paran en seco y al
 	# volver tienen que arrancar otra vez.
 	_spin = 0.0
+	_beam_charge = 0.0
 	# El Minero pierde lo que fuera a sacar.
 	_mine_pending = false
 	# La recarga a la vista de las salvas no se corta: se congela con el temporizador y sigue a la par.

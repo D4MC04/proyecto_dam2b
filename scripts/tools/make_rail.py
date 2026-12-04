@@ -11,7 +11,7 @@ depósito se queda abajo, más corto, y encima lleva una compuerta que se abre a
 radiadores. Las piezas se pintan con plantillas de texto de la mitad izquierda (un carácter por píxel),
 que se reflejan con la luz cambiada.
 
-fire_0 dispara en el frame 8 (1,6 s de carga, BeamData.fire_frame); si cambia, cambiar aquí CHARGE_FRAMES.
+fire_0 dispara en el frame 48 (1,6 s de carga, BeamData.fire_frame); si cambia, cambiar aquí CHARGE_FRAMES.
 """
 import math
 import os
@@ -20,8 +20,15 @@ from PIL import Image
 T = 'assets/sprites/turrets/'
 SF = 'resources/sprite_frames/'
 SIZE = 32
-CHARGE_FRAMES = 8
 IDLE_SPEED = 6.7
+# Carga, disparo, enfriado y espera (hold) a 30 fps. El plasma sube medio píxel por frame y la onda mide 8 px,
+# así que se repite cada 16 frames: el último de la carga enlaza con el primero de hold.
+FPS = 30
+CHARGE_FRAMES = 48
+FIRE_FRAMES = 9
+COOL_FRAMES = 42
+HOLD_FRAMES = 16
+WAVE = 8
 # Animación de mejora: 56 frames a 25 fps (2,24 s), en lienzo de 64 para que quepan chispas y vapor
 TF_FRAMES = 56
 TF_FPS = 25
@@ -42,8 +49,6 @@ CYAN = [rgb('1c7496'), rgb('40e0f0'), rgb('bef6ff')]
 RED = [rgb('961432'), rgb('ff3c5a'), rgb('ffaabe')]
 # Planchas de las compuertas: izquierda y derecha
 PAINT = [rgb('6e1230'), rgb('500e26')]
-# Canal al enfriarse en el nivel 1
-HOT, WARM = rgb('ff8c3c'), rgb('964628')
 # Chispas de la mejora
 SPARK = [rgb('ffe082'), rgb('ecb23c'), rgb('96641e')]
 # El lado derecho es el reflejo del izquierdo con un tono menos de luz
@@ -170,52 +175,70 @@ def render(rows: list, color, recoil: int = 0) -> Image.Image:
 	return im
 
 
-def level1(power: int = 0, cells: int = 0, heat: tuple = None, light: int = -1, recoil: int = 0) -> Image.Image:
-	"""power: brillo del canal (0 apagado, 1-4 carga, 5 disparo); cells: celdas llenas (0-4);
-	heat: color del canal al enfriarse; light: celda que destella en reposo."""
-	glow = [METAL['1'], *CYAN, rgb('e6fdff'), WHITE]
+def ease(t: float) -> float:
+	return t * t * (3 - 2 * t)
 
-	def color(key: str, _x: int, _y: int) -> tuple:
-		if key == 'g':
-			return heat or glow[power]
-		if key == 'h':
-			return heat or (glow[min(power + 1, 5)] if power else CYAN[1])
+
+def clamp(v: float) -> float:
+	return max(0.0, min(1.0, v))
+
+
+def blend(a: tuple, b: tuple, t: float) -> tuple:
+	t = clamp(t)
+	return tuple(round(i + (j - i) * t) for i, j in zip(a, b))
+
+
+def glow_color(accent: list, energy: float) -> tuple:
+	"""De apagado a blanco pasando por los tonos del nivel, sin saltos."""
+	stops = [(0.0, METAL['1']), (0.3, accent[0]), (0.6, accent[1]), (0.85, accent[2]), (1.0, WHITE)]
+	for (e0, c0), (e1, c1) in zip(stops, stops[1:]):
+		if energy <= e1:
+			return blend(c0, c1, (energy - e0) / (e1 - e0))
+	return WHITE
+
+
+def plasma(accent: list, charge: float, flow: int, x: int, y: int, fade: float = 1.0, tip: bool = False) -> tuple:
+	"""Canal con energía: se llena desde la recámara (charge de 0 a 1) y ondas de luz suben por él, adelantadas
+	en el centro. fade: lo que le queda de brillo al enfriarse; tip: la punta, que nunca se apaga."""
+	height = (18 - y) / 16
+	energy = clamp(charge / 0.85 * 1.9 - 0.9 * height) * fade
+	crest = 0.5 + 0.5 * math.cos(2 * math.pi * (y + flow / 2 + (0 if x in (14, 17) else 2)) / WAVE)
+	return glow_color(accent, max(energy * (0.55 + 0.45 * crest), 0.6 if tip else 0.0))
+
+
+def level1(charge: float = 0.0, flow: int = 0, light: int = -1, recoil: int = 0, shot: bool = False,
+		fade: float = 1.0, cells: float = -1.0) -> Image.Image:
+	"""charge: carga de 0 a 1; flow: paso del plasma; light: celda que destella en reposo; shot: canal en blanco;
+	fade: brillo que queda al enfriarse; cells: llenado de los depósitos (si no se da, el de la carga)."""
+	fill = charge if cells < 0 else cells
+
+	def color(key: str, x: int, y: int) -> tuple:
+		if key in 'gh':
+			return WHITE if shot else plasma(CYAN, charge, flow, x, y, fade, key == 'h')
 		if key == 'c':
 			return CYAN[0]
 		cell = 'pqrs'.index(key)
-		if cells > cell:
-			return CYAN[1]
-		return CYAN[2] if light == cell else CYAN[0]
+		return CYAN[2] if light == cell else blend(CYAN[0], CYAN[1], fill * 4 - cell)
 	return render(RAIL, color, recoil)
 
 
-def level2(charge: int = 0, heat: tuple = None, light: int = -1, recoil: int = 0, opened: int = 0,
-		glow: tuple = (RED[1], RED[2])) -> Image.Image:
-	"""charge: 0 reposo, 1-8 carga, 9 disparo; opened: píxeles que se apartan las compuertas (0-3);
-	glow: los dos colores de los radiadores."""
-	fire = charge == 9
-	full = charge >= 8
+def level2(charge: float = 0.0, flow: int = 0, light: int = -1, recoil: int = 0, shot: bool = False,
+		fade: float = 1.0, cells: float = -1.0, opened: int = 0, glow: tuple = (RED[1], RED[2])) -> Image.Image:
+	"""Como level1(), y además: opened, píxeles que se apartan las compuertas (0-3); glow, los dos colores de
+	los radiadores."""
+	fill = charge if cells < 0 else cells
 
 	def color(key: str, x: int, y: int) -> tuple:
-		if key == 'g':      # el canal se llena desde la recámara
-			if heat or full:
-				return heat or WHITE
-			front = 18 - 17 * charge / 7
-			if charge and y > front:
-				return RED[2] if y > front + 2 else RED[1]
-			return METAL['1']
-		if key == 'h':
-			return heat or (WHITE if full else RED[1])
-		if key == 'm':
-			if heat:
-				return heat
-			return (WHITE if full else RED[2]) if charge and min(charge, 8) * 5 / 8 > int(abs(x - 15.5)) else RED[0]
+		if key in 'gh':
+			return WHITE if shot else plasma(RED, charge, flow, x, y, fade, key == 'h')
+		if key == 'm':      # la barra de carga se llena desde el centro
+			return blend(RED[0], WHITE, fill * 6 - int(abs(x - 15.5)))
 		if key in 'KHI':
 			return RED['IHK'.index(key)]
-		if key == 'c' or fire:
+		if key == 'c':
 			return RED[0]
 		cell = 'stu'.index(key)
-		return RED[2] if charge > cell * 2.5 or light == cell else RED[0]
+		return RED[2] if light == cell else blend(RED[0], RED[2], fill * 3 - cell)
 
 	im = blank()
 	px = im.load()
@@ -231,20 +254,38 @@ def level2(charge: int = 0, heat: tuple = None, light: int = -1, recoil: int = 0
 			for xx, side in ((x, 0), (SIZE - 1 - x, 1)):
 				if key == 'P':
 					px[xx, y] = PAINT[side]
-				elif key == 'L':
-					lit = min(charge, 8) * 1.5 > 12 - j
-					px[xx, y] = (WHITE if full else RED[2]) if lit or (charge == 0 and light == j % 4) else RED[1]
+				elif key == 'L':      # las luces se encienden de abajo arriba
+					px[xx, y] = RED[2] if light == j % 4 else blend(RED[1], WHITE, fill * 3 - (11 - j) / 3)
 				else:
 					px[xx, y] = METAL[MIRROR.get(key, key) if side else key]
 	im.alpha_composite(render(GAUSS, color, recoil))
 	return im
 
 
+def beam_tile(accent: list, spark: tuple, core: int, halo: float, height: int) -> Image.Image:
+	"""Trozo de 32 px del haz (se repite a lo largo). core: ancho del centro blanco, al menos los 4 px del canal
+	hasta que se apaga; halo: fuerza del borde (0-1). El alto es par: así el haz queda centrado en el canal."""
+	im = Image.new('RGBA', (32, height), (0, 0, 0, 0))
+	px = im.load()
+	edge = [accent[2], accent[1], accent[1], accent[0][:3] + (200,)]
+	for y in range(height):
+		d = math.floor(abs(y - (height - 1) / 2) - core / 2)      # píxeles fuera del centro (negativo, dentro)
+		for x in range(32):
+			if d < 0:
+				px[x, y] = WHITE
+			elif d < len(edge) and halo > 0:
+				px[x, y] = edge[d][:3] + (round(edge[d][3] * halo),)
+	if halo > 0.5:      # chispas sobre el borde
+		top = (height - core) // 2 - len(edge) - 1
+		for i, x in enumerate((3, 4, 5, 8, 19, 20, 21, 24)):
+			y = top if i % 4 < 3 else top + 1
+			if y >= 0:
+				px[x, y] = spark
+				px[(x + 8) % 32, height - 1 - y] = spark
+	return im
+
+
 # ---------------------------------------------------------------- Mejora del nivel 1 al 2
-
-def ease(t: float) -> float:
-	return t * t * (3 - 2 * t)
-
 
 def phase(f: int, start: int, end: int) -> float:
 	return max(0.0, min(1.0, (f - start) / (end - start)))
@@ -400,8 +441,7 @@ def write_frames(path: str, sheets: list, size: int, anims: list) -> None:
 	if os.path.exists(path):
 		with open(path, encoding='utf-8') as f:
 			old = [ln for ln in f.read().split('\n') if ln.startswith(('[gd_resource', '[ext_resource'))]
-		if len(old) == len(header):
-			header = old
+		header[:len(old)] = old      # las hojas nuevas van detrás de las que ya había
 	out = [header[0], '', *header[1:], '']
 	n = 0
 	for sheet, (_, count) in enumerate(sheets):
@@ -420,21 +460,23 @@ def write_frames(path: str, sheets: list, size: int, anims: list) -> None:
 
 
 def write_level(folder: str, tres: str, accent: list, groups: dict, ticks: float) -> None:
-	"""groups: hoja -> [(imagen, duración en ticks)]. La de "idle" es `default` y las demás, seguidas, `fire_0`."""
+	"""groups: hoja -> [(imagen, duración en ticks)]. "idle" es `default`, "hold" es `hold` y las demás,
+	seguidas, `fire_0`."""
 	d = T + folder + '/'
 	make_base(accent).save(d + 'rail_base.png')
 	icon = make_base(accent)
 	icon.alpha_composite(groups['idle'][0][0])
 	icon.save(d + 'rail_full_up.png')
-	sheets, default, fire, n = [], [], [], 0
+	sheets, default, hold, fire, n = [], [], [], [], 0
 	for name, frames in groups.items():
 		path = d + 'rail_cannon_%s_sheet.png' % name
 		strip([im for im, _ in frames]).save(path)
 		sheets.append(('res://' + path, len(frames)))
 		for _, duration in frames:
-			(default if name == 'idle' else fire).append((n, duration))
+			{'idle': default, 'hold': hold}.get(name, fire).append((n, duration))
 			n += 1
-	write_frames(SF + tres, sheets, SIZE, [('default', default, IDLE_SPEED, True), ('fire_0', fire, ticks, False)])
+	write_frames(SF + tres, sheets, SIZE, [('default', default, IDLE_SPEED, True), ('fire_0', fire, ticks, False),
+			('hold', hold, float(FPS), True)])
 
 
 def recolor(path: str, colors: dict) -> None:
@@ -449,24 +491,47 @@ def recolor(path: str, colors: dict) -> None:
 	im.save(path)
 
 
+def cooling(k: int) -> dict:
+	"""El canal se apaga poco a poco tras el disparo, con el plasma aún subiendo; los depósitos ya están vacíos."""
+	return {'charge': 1.0, 'flow': CHARGE_FRAMES + FIRE_FRAMES + k, 'fade': (1 - (k + 1) / (COOL_FRAMES + 1)) ** 1.3, 'cells': 0.0}
+
+
+def gates(k: int) -> dict:
+	"""Compuertas en el frame k desde el disparo: se abren de golpe, sus radiadores se enfrían y se cierran."""
+	total = FIRE_FRAMES + COOL_FRAMES
+	heat = clamp(1 - (k - FIRE_FRAMES) / (COOL_FRAMES - 12))
+	return {'opened': min(3, k // 2 + 1, max(0, (total - 1 - k) // 3)),
+			'glow': (blend(PAINT[0], RED[1], heat), blend(RED[0], RED[2], heat))}
+
+
+def groups(draw, gated: bool) -> dict:
+	extra = gates if gated else lambda _k: {}
+	return {
+		'idle': [(draw(light=i), 1) for i in range(4)],
+		'charge': [(draw(k / CHARGE_FRAMES, k), 1) for k in range(CHARGE_FRAMES)],
+		'fire': [(draw(1.0, shot=True, recoil=1 if k < 6 else 0, cells=clamp(1 - (k + 1) / FIRE_FRAMES), **extra(k)), 1)
+				for k in range(FIRE_FRAMES)],
+		'recover': [(draw(**cooling(k), **extra(FIRE_FRAMES + k)), 1) for k in range(COOL_FRAMES)],
+		'hold': [(draw(1.0, k), 1) for k in range(HOLD_FRAMES)],
+	}
+
+
+# Haz de cada nivel: (centro blanco, fuerza del borde) en cada paso, y alto
+BEAMS = {
+	'rail': (CYAN, rgb('aa78ff'), [(6, 1), (6, 1), (6, 0.9), (4, 0.8), (4, 0.6), (2, 0.4)], 18),
+	'rail_fusion': (RED, RED[2], [(10, 1), (10, 1), (8, 0.9), (6, 0.8), (4, 0.6), (2, 0.4)], 22),
+}
+
+
 def main() -> None:
-	write_level('rail', 'rail_cannon.tres', CYAN, {
-		'idle': [(level1(light=i), 1) for i in range(4)],
-		'charge': [(level1((k + 1) // 2, k // 2 + 1), 2) for k in range(CHARGE_FRAMES)],
-		'fire': [(level1(5, recoil=1), 3)],
-		'recover': [(level1(heat=HOT), 5), (level1(heat=WARM), 5)],
-	}, 10.0)
-	cold = (RED[0], RED[0])
-	write_level('rail_fusion', 'rail_fusion_cannon.tres', RED, {
-		'idle': [(level2(light=i), 1) for i in range(4)],
-		'charge': [(level2(k + 1), 4) for k in range(CHARGE_FRAMES)],
-		'fire': [(level2(9, recoil=1, opened=1), 1), (level2(9, recoil=1, opened=2), 1), (level2(9, recoil=1, opened=3), 4)],
-		'recover': [(level2(heat=RED[1], opened=3), 10), (level2(heat=RED[0], opened=3, glow=(RED[0], RED[1])), 10),
-				(level2(opened=3, glow=cold), 2), (level2(opened=2, glow=cold), 2), (level2(opened=1, glow=cold), 2)],
-	}, 20.0)
-	# Haz, mira, fogonazo e impacto del nivel 2: los de antes, de dorado a carmesí
+	write_level('rail', 'rail_cannon.tres', CYAN, groups(level1, False), float(FPS))
+	write_level('rail_fusion', 'rail_fusion_cannon.tres', RED, groups(level2, True), float(FPS))
+	for folder, (accent, spark, steps, height) in BEAMS.items():
+		for i, (core, halo) in enumerate(steps):
+			beam_tile(accent, spark, core, halo, height).save(T + folder + '/rail_beam_%d.png' % i)
+	# Mira, fogonazo e impacto del nivel 2: los de antes, de dorado a carmesí
 	d = T + 'rail_fusion/'
-	for name in ('laser', 'beam_0', 'beam_1', 'beam_2', 'beam_3', 'muzzle_sheet', 'impact_sheet'):
+	for name in ('laser', 'muzzle_sheet', 'impact_sheet'):
 		recolor(d + 'rail_%s.png' % name, {'ffb43c': 'ff3c5a', 'e5992e': 'dc2846', 'b46414': '961432', 'dc461e': 'ffaabe',
 				'8c2a14': '6e1230', '43e0f0': 'ffaabe', '37c7db': 'ff3c5a'})
 	# La mira del nivel 1, en su color

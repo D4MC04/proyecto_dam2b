@@ -86,7 +86,7 @@ Con `turn_speed > 0` no gira siempre por el camino más corto: elige el sentido 
 
 ### Disparo
 
-Al cumplirse el cooldown:
+Al cumplirse el cooldown (el Rail va aparte, ver "Haz"):
 
 - Sin objetivo: no hace nada.
 - Si el cañón está alineado: dispara.
@@ -222,7 +222,7 @@ Torreta de apoyo (`amplifier.tres`, mejora `amplifier_fusion.tres`, desde el niv
 | Minigun | `HEAT` | ×2 / ×3 | `Turret._heat_cooldown`: `FULL_SPEED_HEAT` se divide; llega a la cadencia máxima en 15 / 10 disparos (la pesada en 22 / 15) |
 | Cryo | `SLOW` | +20 % / +30 % de frenado | `Pulse._slow_factor`: velocidad × (1 − valor), sin bajar de `AmpEffect.MIN_SLOW_FACTOR` (0,25) |
 | Tesla | `TARGETS` | +2 / +3 objetivos | `Chain.spawn` |
-| Rail | `CHARGE` | ×2 / ×3 | `Turret._shoot`: `fire_0` va a esa velocidad hasta el `fire_frame` y luego a 1 |
+| Rail | `CHARGE` | ×2 / ×3 | `Turret._update_beam`: se carga (y se descarga) así de rápido |
 | Disintegrator | `LEVEL_TIME` | ×2 / ×3 | `FocusBeam`: `level_time` se divide |
 | Orbitador | `ORBIT_SPEED` | ×1,5 / ×2 | `Orbit._process`: las cargas giran más rápido |
 
@@ -273,8 +273,10 @@ Torreta de apoyo que da dinero (`miner.tres`, mejora `miner_fusion.tres` "Excava
 
 `scripts/entities/Beam.gd` + `BeamData`. Torreta: Rail.
 
-- Al disparar, el cañón reproduce `fire_0`. Durante los frames de carga se ve una mira roja desde la boca.
-- En `fire_frame` sale el haz hacia donde apunte el cañón en ese momento.
+- Lista (cooldown cumplido, o nada más construirse), carga en cuanto hay un enemigo a tiro, aunque el cañón aún esté girando (`Turret._update_beam`). La carga es un valor de 0 a 1 que elige el frame de `fire_0` (los anteriores a `fire_frame`); mientras dura se ve la mira desde la boca.
+- Si el objetivo muere y hay otro, la carga sigue. Si se llena antes de que el cañón llegue al enemigo, se guarda (el cañón reproduce `hold` en bucle: el plasma sube por el canal) y dispara al alinearse (`_is_beam_aimed`: la nave dentro de la mitad central del haz).
+- Sin enemigos a tiro se descarga al mismo ritmo, y si aparece otro sigue desde donde iba. Nunca dispara al aire.
+- La cadencia cuenta la carga: entre disparos seguidos pasa `attack_cooldown`.
 - Daña a todos los enemigos del grupo `enemies` que estén a menos de `half_width` de la línea y dentro de `length`.
 - El haz se desvanece pasando por `beam_textures`, una cada `frame_time` segundos.
 

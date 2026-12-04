@@ -58,6 +58,8 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Al estirar o mover una pieza, sus detalles (franjas, rejillas, bisel) se recalculan con ella en cada frame: al acabar solo puede cambiar el color, nunca dar un salto de forma o de sombra. Ejemplo: las cápsulas del Cañón doble al ensancharse en la mejora.
 - Los efectos que marcan un daño en área (explosiones) duran poco y llegan enseguida a su tamaño: si la bola de fuego sigue en pantalla después del daño, se ven naves cruzándola sin recibir nada. Ejemplo: la explosión del Lanzacohetes dura 0,32 s y se forma en 0,1 s.
 - Golpes pequeños (1 px de retroceso, un destello) antes que sacudidas o explosiones grandes, salvo que sea el momento fuerte (morir, el meteorito).
+- Los cambios de energía (cargar, descargarse, enfriarse) son progresivos: muchos frames con los colores mezclados, y el mismo movimiento (ondas de plasma) en todas las fases. Ejemplo: la carga del Rail con 4 colores a saltos y el brillo solo al final se vio mal.
+- Un disparo que sale de un cañón es, sin contar el halo, al menos tan ancho como la parte del cañón que se ve con energía. Ejemplo: el haz del Rail.
 
 ### Construcción
 - Si se piden retoques de algo que ya existe, se parte de sus píxeles y solo se toca lo pedido: no se redibuja ni se "mejora" el resto de paso. Ejemplo: en el Rail de nivel 1 se pidió quitar cuatro puntos y doblar el agarre, y rehacerlo entero se rechazó.
