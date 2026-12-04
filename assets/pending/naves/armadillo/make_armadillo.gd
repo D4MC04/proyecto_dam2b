@@ -1,6 +1,6 @@
 extends SceneTree
 ## Boceto "Armadillo" (descartado para la Shell, guardado porque gustó): nave de 32x32 mirando hacia arriba.
-## Uso: godot --headless --path . -s assets/pending/armadillo/make_armadillo.gd -- --preview=<carpeta>
+## Uso: godot --headless --path . -s assets/pending/naves/armadillo/make_armadillo.gd -- --preview=<carpeta>
 const SIZE: int = 32
 const OUTLINE: Color = Color("#0a0810")
 const HULL: Array[Color] = [Color("#140c1e"), Color("#221632"), Color("#462c62"), Color("#785096"), Color("#a882c8")]

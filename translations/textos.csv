@@ -63,8 +63,8 @@ TURRET_CRYO_NAME,Cryo,Cryo
 TURRET_CRYO_DESC,Lanza una onda helada que daña y frena a todos los enemigos cercanos.,Releases an icy wave that damages and slows every nearby enemy.
 TURRET_CRYO_FUSION_NAME,Cryo ventisca,Blizzard Cryo
 TURRET_CRYO_FUSION_DESC,Una ventisca que casi congela todo lo que alcanza. Fusión de dos Cryo.,A blizzard that almost freezes everything it reaches. Fusion of two Cryos.
-TURRET_CRYO_LEVEL3_NAME,Cryo ventisca III,Blizzard Cryo III
-TURRET_CRYO_LEVEL3_DESC,Una ventisca que casi congela todo lo que alcanza. Fusión de dos Cryo.,A blizzard that almost freezes everything it reaches. Fusion of two Cryos.
+TURRET_CRYO_LEVEL3_NAME,Doble remolino,Twin Vortex
+TURRET_CRYO_LEVEL3_DESC,Dos remolinos que giran en sentidos contrarios y desatan una ventisca más fuerte y más rápida.,"Two counter-rotating vortices that unleash a stronger, faster blizzard."
 TURRET_DISINTEGRATOR_NAME,Disintegrator,Disintegrator
 TURRET_DISINTEGRATOR_DESC,Haz continuo que hace más daño cuanto más tiempo sigue al mismo enemigo.,Continuous beam that deals more damage the longer it stays on the same enemy.
 TURRET_DISINTEGRATOR_FUSION_NAME,Aniquilador,Annihilator

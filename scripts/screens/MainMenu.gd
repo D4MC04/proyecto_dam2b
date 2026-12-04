@@ -518,6 +518,8 @@ func _open_level(data: LevelData) -> void:
 	if _jumping:
 		return
 	_jumping = true
+	# Las explosiones del nivel (lo más lento de cargar) se generan en otros hilos mientras dura el salto.
+	ExplosionCache.start_warm_up(GameState.available_turrets(data))
 	await _hyperspace_jump()
 	var game: Game = preload("res://scenes/Game.tscn").instantiate()
 	game.level_data = data
@@ -535,6 +537,10 @@ func _hyperspace_jump() -> void:
 	flash.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(flash)
 	await $Space/StarField.warp(WARP_TIME)
+	# Si aún queda por generar, se espera con las estrellas a la vista y no con la pantalla en blanco.
+	while not ExplosionCache.is_warm_up_done():
+		await get_tree().process_frame
+	ExplosionCache.finish_warm_up()
 	var tween: Tween = create_tween()
 	tween.tween_property(flash, "color:a", 1.0, FLASH_TIME)
 	await tween.finished

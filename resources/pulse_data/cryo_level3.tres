@@ -7,13 +7,13 @@
 
 [resource]
 script = ExtResource("1")
-damage = 15.0
-slow_factor = 0.25
+damage = 18.0
+slow_factor = 0.3
 slow_time = 5.0
 wave_frames = ExtResource("2")
 impact_frames = ExtResource("3")
 frost_frames = ExtResource("4")
-start_radius = 12.0
-growth = 12.0
+start_radius = 14.0
+growth = 14.0
 wave_scale = 1.75
-fire_frame = 16
+fire_frame = 21
