@@ -82,6 +82,8 @@ var _spin: float = 0.0
 var _beam_ready: bool = false
 var _beam_charge: float = 0.0
 var _beam_charge_time: float = 0.0
+# Haz que está saliendo: mientras dura, el cañón no gira.
+var _beam: Beam
 # Mira de las torretas de haz; solo se ve durante la carga.
 var _sight: Line2D
 # Sonido de disparo; con poca polifonía, 10 torretas juntas no saturan.
@@ -269,6 +271,8 @@ func _process(delta: float) -> void:
 			_stop_shoot_sound()
 		if data.beam:
 			_update_beam(delta, null)
+		return
+	if is_instance_valid(_beam):
 		return
 	# Gira poco a poco hacia el lado con el que alcanza antes al enemigo; sin enemigo se queda donde está.
 	if data.turn_speed > 0:
@@ -555,7 +559,7 @@ func _on_cannon_frame_changed() -> void:
 			Chain.spawn(self, target)
 	elif data.beam and cannon.frame == data.beam.fire_frame:
 		_play_shoot()
-		Beam.spawn(self)
+		_beam = Beam.spawn(self)
 	elif data.orbit and cannon.frame == data.orbit.fire_frame:
 		_play_shoot()
 		_orbit.spawn_orb()

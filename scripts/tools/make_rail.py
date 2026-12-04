@@ -29,6 +29,10 @@ FIRE_FRAMES = 9
 COOL_FRAMES = 42
 HOLD_FRAMES = 16
 WAVE = 8
+# Arranque del haz: px que entra en el canal (Beam.MOUTH_INSIDE) y px que tarda en abrirse
+MOUTH_INSIDE = 4
+MOUTH_FLARE = 18
+MOUTH_SCALE = 4
 # Animación de mejora: 56 frames a 25 fps (2,24 s), en lienzo de 64 para que quepan chispas y vapor
 TF_FRAMES = 56
 TF_FPS = 25
@@ -285,6 +289,26 @@ def beam_tile(accent: list, spark: tuple, core: int, halo: float, height: int) -
 	return im
 
 
+def beam_mouth(accent: list, core: int, halo: float, height: int) -> Image.Image:
+	"""Arranque del haz (32 px): sale de dentro del canal con sus 4 px y se abre en curva hasta el ancho del haz,
+	con el borde creciendo a la vez. Va a MOUTH_SCALE veces la resolución: el haz casi siempre sale girado, y los
+	escalones de una curva en píxeles girados se ven como un serrucho."""
+	im = Image.new('RGBA', (32 * MOUTH_SCALE, height * MOUTH_SCALE), (0, 0, 0, 0))
+	px = im.load()
+	edge = [accent[2], accent[1], accent[1], accent[0][:3] + (200,)]
+	for x in range(im.width):
+		opened = math.sin(clamp(((x + 0.5) / MOUTH_SCALE - MOUTH_INSIDE) / MOUTH_FLARE) * math.pi / 2)
+		half = 2 + (core / 2 - 2) * opened
+		for y in range(im.height):
+			d = abs((y + 0.5) / MOUTH_SCALE - height / 2) - half      # px fuera del centro (negativo, dentro)
+			if d < 0:
+				px[x, y] = WHITE
+			elif d < len(edge) * opened:
+				color = edge[int(d / opened)]
+				px[x, y] = color[:3] + (round(color[3] * halo),)
+	return im
+
+
 # ---------------------------------------------------------------- Mejora del nivel 1 al 2
 
 def phase(f: int, start: int, end: int) -> float:
@@ -529,9 +553,10 @@ def main() -> None:
 	for folder, (accent, spark, steps, height) in BEAMS.items():
 		for i, (core, halo) in enumerate(steps):
 			beam_tile(accent, spark, core, halo, height).save(T + folder + '/rail_beam_%d.png' % i)
-	# Mira, fogonazo e impacto del nivel 2: los de antes, de dorado a carmesí
+			beam_mouth(accent, core, halo, height).save(T + folder + '/rail_beam_mouth_%d.png' % i)
+	# Mira e impacto del nivel 2: los de antes, de dorado a carmesí
 	d = T + 'rail_fusion/'
-	for name in ('laser', 'muzzle_sheet', 'impact_sheet'):
+	for name in ('laser', 'impact_sheet'):
 		recolor(d + 'rail_%s.png' % name, {'ffb43c': 'ff3c5a', 'e5992e': 'dc2846', 'b46414': '961432', 'dc461e': 'ffaabe',
 				'8c2a14': '6e1230', '43e0f0': 'ffaabe', '37c7db': 'ff3c5a'})
 	# La mira del nivel 1, en su color

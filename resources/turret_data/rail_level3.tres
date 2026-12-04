@@ -6,7 +6,6 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/turrets/rail_fusion/rail_full_up.png" id="4"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/rail_fusion.tres" id="5"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/rail_fusion_cannon.tres" id="7"]
-[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/rail_fusion_muzzle.tres" id="6"]
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Rail/RailgunShoot.wav" id="snd"]
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Rail/RailgunCharging.wav" id="chg"]
 [ext_resource type="Resource" path="res://resources/amp_effects/rail.tres" id="amp"]
@@ -20,7 +19,6 @@ attack_cooldown = 4.25
 icon = ExtResource("4")
 sprite_frames = ExtResource("5")
 attack_range = ExtResource("2")
-muzzle_flash = ExtResource("6")
 muzzle_offset = Vector2(0, -14)
 cannon = ExtResource("7")
 turn_speed = 45.0

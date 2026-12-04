@@ -278,7 +278,7 @@ Torreta de apoyo que da dinero (`miner.tres`, mejora `miner_fusion.tres` "Excava
 - Sin enemigos a tiro se descarga al mismo ritmo, y si aparece otro sigue desde donde iba. Nunca dispara al aire.
 - La cadencia cuenta la carga: entre disparos seguidos pasa `attack_cooldown`.
 - Daña a todos los enemigos del grupo `enemies` que estén a menos de `half_width` de la línea y dentro de `length`.
-- El haz se desvanece pasando por `beam_textures`, una cada `frame_time` segundos.
+- El haz se desvanece pasando por `beam_textures`, una cada `frame_time` segundos, con su arranque (`mouth_textures`) saliendo del canal. Mientras se ve, el cañón no gira, para que no se despegue de él.
 
 ### Haz continuo
 
