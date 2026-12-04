@@ -30,7 +30,7 @@ const PHASE_GOLD: int = 3
 const PHASE_NAMES: Array[String] = ["", "ACH_PHASE_BRONZE", "ACH_PHASE_SILVER", "ACH_PHASE_GOLD"]
 # Color del texto de cada fase (aviso y lista de logros).
 const PHASE_COLORS: Array[Color] = [Color("606a7c"), Color("e08a4a"), Color("c8d2e0"), Color("ecb23c")]
-# Meta que vale "todos" (tipos de nave de la Navedex, torretas base): ver get_goals().
+# Meta que vale "todos" (tipos de nave de la Navedex, torretas que se pueden mejorar): ver get_goals().
 const GOAL_ALL: int = -1
 # Logros por orden: id -> [clave del nombre, clave de la descripción, metas]. Metas: 3 (bronce, plata y
 # oro) o 1 (oro). La descripción lleva %d con la meta; si la meta es 1 se usa la clave con _ONE detrás.
@@ -420,7 +420,12 @@ func get_progress(id: String) -> int:
 					count += 1
 			return count
 		"turrets": return stats.get("turrets", 0)
-		"fusions": return fused_turrets.size()
+		"fusions":
+			var count: int = 0
+			for file: String in _fusion_files():
+				if file in fused_turrets:
+					count += 1
+			return count
 		"powers": return stats.get("powers", 0)
 		"perfect_waves": return stats.get("perfect_waves", 0)
 	return -1
@@ -447,8 +452,16 @@ func phase_name(phase: int) -> String:
 func _goal_all(id: String) -> int:
 	match id:
 		"seen": return Navedex.ENEMY_FILES.size()
-		"fusions": return Navedex.TURRET_FILES.size()
+		"fusions": return _fusion_files().size()
 	return 1
+
+# Archivos de los niveles 2 que hay: no todas las torretas se pueden mejorar.
+func _fusion_files() -> Array[String]:
+	var files: Array[String] = []
+	for data: TurretData in GameData.turret_order:
+		if data.fusion != null:
+			files.append(data.fusion.resource_path.get_file())
+	return files
 
 # Fase que toca por haber cumplido `reached` metas de un logro de `count` fases. 3 fases: 1 bronce,
 # 2 plata, 3 oro. 1 fase: oro.

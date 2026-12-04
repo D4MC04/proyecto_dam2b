@@ -1,7 +1,7 @@
 extends SceneTree
-## Genera los sprites del Amplificador y del Amplificador mayor
-## (assets/sprites/turrets/amplifier/ y assets/sprites/turrets/amplifier_fusion/) y el icono de stat
-## de amplificación (assets/ui/stat_icons/amp.png).
+## Genera los sprites del Amplificador (assets/sprites/turrets/amplifier/), los del Amplificador mayor,
+## que de momento no se usa (assets/pending/torretas/amplificador_mayor/), y el icono de stat de
+## amplificación (assets/ui/stat_icons/amp.png).
 ##
 ## Uso: godot --headless --path . -s scripts/tools/make_amplifier.gd
 ##
@@ -89,7 +89,7 @@ func _initialize() -> void:
 	var error: Error = OK
 	for major: bool in [false, true]:
 		_major = major
-		var dir: String = "res://assets/sprites/turrets/%s/" % ("amplifier_fusion" if major else "amplifier")
+		var dir: String = "res://assets/pending/torretas/amplificador_mayor/" if major else "res://assets/sprites/turrets/amplifier/"
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 		var base: Image = _make_base()
 		var emitters: Array[Image] = []

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://udxeqpws1hf2"
-path="res://.godot/imported/miner_base.png-9788c9f173514bbeb6cc4fe750803d93.ctex"
+uid="uid://b7o7jh8c6s1dk"
+path="res://.godot/imported/cryo_transform_sheet.png-620f781eeb99ba0439e45acc99f91dd0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/turrets/miner_fusion/miner_base.png"
-dest_files=["res://.godot/imported/miner_base.png-9788c9f173514bbeb6cc4fe750803d93.ctex"]
+source_file="res://assets/sprites/turrets/cryo_level3/cryo_transform_sheet.png"
+dest_files=["res://.godot/imported/cryo_transform_sheet.png-620f781eeb99ba0439e45acc99f91dd0.ctex"]
 
 [params]
 
