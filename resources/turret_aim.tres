@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="TurretAim" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/TurretAim.gd" id="1_aim"]
+
+[resource]
+script = ExtResource("1_aim")
+turn_speed = 300.0

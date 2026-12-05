@@ -22,7 +22,6 @@ attack_range = ExtResource("1_0boch")
 bullet_data = ExtResource("2_o0wnv")
 muzzle_offset = Vector2(0, -15)
 cannon = ExtResource("3_6k8hc")
-turn_speed = 300.0
 fusion = ExtResource("fusion")
 amp_effect = ExtResource("amp")
 description = "TURRET_ROCKET_LAUNCHER_DESC"

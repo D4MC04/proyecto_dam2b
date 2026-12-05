@@ -15,6 +15,8 @@ const Project = (() => {
 
 	// Tabla de separación entre naves por velocidad (SpawnSpacing.gd).
 	const SPAWN_SPACING = "resources/spawn_spacing.tres";
+	// Velocidad de giro común de las torretas con cañón (TurretAim.gd).
+	const TURRET_AIM = "resources/turret_aim.tres";
 	const SPACING_KEY = "spacing_by_speed";
 	const DEFAULT_SPACING = 0.5; // SpawnSpacing.DEFAULT_SPACING
 
@@ -111,6 +113,9 @@ const Project = (() => {
 		await loadNames();
 		if (await exists(SPAWN_SPACING)) {
 			await loadDoc(SPAWN_SPACING);
+		}
+		if (await exists(TURRET_AIM)) {
+			await loadDoc(TURRET_AIM);
 		}
 		notify();
 	}
