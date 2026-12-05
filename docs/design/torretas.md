@@ -28,7 +28,7 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 
 | Fusionada | Sustituye a | Coste | Daño | Alcance | Cadencia (s) | Diferencia |
 |---|---|---|---|---|---|---|
-| Cañón doble | Cañón de plasma | 200 | 5 | 70 | 0,15 | Dos cañones que se turnan, ráfaga rápida |
+| Cañón doble | Cañón de plasma | 200 | 5 | 70 | 0,15 | Tres lanzas que se turnan (`muzzle_offsets`), ráfaga rápida |
 | Minigun pesada | Minigun | 400 | 14 | 96 | 0,3 → 0,04 | Sobrecalentamiento mejor: 90 disparos, parada de 2 s |
 | Cryo ventisca | Cryo | 500 | 12 | 96 | 2,0 | Onda mayor (`wave_scale` 1,5), frena al 35 % durante 4,5 s. Aspecto de vórtice: el aro del cañón acelera durante la recarga (ver [art.md](art.md)) |
 | Lanzamisiles | Lanzacohetes | 500 | 100 | 80 | 1,5 | Un solo cohete más gordo que el del nivel 1 (antes era una salva de 2 × 50) que explota en área de 25 px. Cohete de 300 px/s con estela y humo |
@@ -41,7 +41,7 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 
 | Nivel 3 | Coste | Cambios respecto al nivel 2 |
 |---|---|---|
-| Lanza dorada (diseño propio) | 400 | Tres lanzas que disparan por turnos (izquierda, centro y derecha, `muzzle_offsets`); daño 5 → 7, cadencia 0,15 → 0,12 s, alcance 70 → 80; dardo de 340 px/s con estela (`trail_frames`) y chispazo oro (`impact_frames`). Sprites propios en `turret_level3/` (ver [art.md](art.md)) |
+| Lanza dorada (diseño propio) | 400 | Cuatro cañones que disparan por turnos, de izquierda a derecha (`muzzle_offsets`); daño 5 → 7, cadencia 0,15 → 0,12 s, alcance 70 → 80; dardo de 340 px/s con estela (`trail_frames`) y chispazo oro (`impact_frames`). Sprites propios en `turret_level3/` (ver [art.md](art.md)) |
 | Minigun pesada III | 800 | Daño 14 → 17, alcance 96 → 104, cadencia 0,3 → 0,25 (mínima 0,04 → 0,035), 105 disparos hasta sobrecalentarse, parada 1,5 s, tubos 0,275 s |
 | Lanzamisiles II | 1000 | Un solo cohete gigante de 120 de daño (antes salva de 2 × 60), alcance 80 → 90 (área y velocidad igual que el nivel 2). Ya tiene sus sprites propios (`turret2_level3/`) y su animación de mejora |
 | Doble remolino (diseño propio) | 1000 | Daño 12 → 18, cadencia 2,0 → 1,8 s, alcance 96 → 112 (`wave_scale` 1,75, `start_radius` y `growth` 14 para que el borde llegue a 112), frena al 30 % durante 5 s (con el Amplificador, al tope de 0,25). Sin mecánica nueva (decisión del usuario): una sola onda, como el nivel 2. Sprites propios en `cryo_level3/` (engranaje de 6 dientes con dos aros que giran en sentidos contrarios, ver [art.md](art.md)); onda, impacto y escarcha del nivel 2 |
@@ -247,7 +247,7 @@ Torreta de apoyo que da dinero (`miner.tres`, desde el nivel 5). De momento solo
 
 `scenes/entities/Bullet.tscn` + `scripts/entities/Bullet.gd` + `BulletData`.
 
-- Sale de `muzzle_offset` girado con el cañón. Si `muzzle_offset.x` no es 0 (Cañón doble), los disparos alternan de lado. Con `muzzle_offsets` (lista de bocas, Lanza dorada) sale por cada una en orden, en bucle; el Cañón de plasma tiene una sola boca centrada.
+- Sale de `muzzle_offset` girado con el cañón. Si `muzzle_offset.x` no es 0 (Cañón de plasma), los disparos alternan de lado. Con `muzzle_offsets` (lista de bocas: tres en el Cañón doble y cuatro en la Lanza dorada) sale por cada una en orden, en bucle.
 - Persigue al objetivo: corrige la dirección en cada paso mientras el objetivo exista; si desaparece sigue recta.
 - Daña al primer `Enemy` cuya área toque, sea o no el objetivo (si toca a varios a la vez, al que salió antes), deja la animación `impact_frames` y se libera.
 - Se libera sola a los 5 s.

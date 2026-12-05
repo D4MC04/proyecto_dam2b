@@ -98,11 +98,11 @@ TURRET_TESLA_FUSION_DESC,Una tormenta eléctrica que salta entre hasta seis enem
 TURRET_TESLA_LEVEL3_NAME,Lámpara de plasma,Plasma Lamp
 TURRET_TESLA_LEVEL3_DESC,Una lámpara de plasma cuyo rayo salta entre hasta siete enemigos. Mejora de la Tormenta.,A plasma lamp whose bolt jumps between up to seven enemies. Upgrade of the Storm.
 TURRET_TURRET_NAME,Cañón de plasma,Plasma Cannon
-TURRET_TURRET_DESC,Dispara bolas de plasma rápidas con su único cañón. Barata y fiable.,Fires quick plasma bolts from its single barrel. Cheap and reliable.
-TURRET_TURRET_FUSION_NAME,Cañón de plasma II,Double Plasma Cannon
-TURRET_TURRET_FUSION_DESC,Dos cañones que se turnan en una ráfaga muy rápida. Mejora del Cañón de plasma.,Two barrels taking turns in a very fast burst. Upgrade of the Plasma Cannon.
-TURRET_TURRET_LEVEL3_NAME,Cañón de plasma III,Triple Plasma Cannon
-TURRET_TURRET_LEVEL3_DESC,Tres lanzas de oro disparan dardos rápidos y certeros.,Three golden lances fire fast and precise darts.
+TURRET_TURRET_DESC,Dispara bolas de plasma rápidas turnando sus dos cañones. Barata y fiable.,Fires quick plasma bolts from its two alternating barrels. Cheap and reliable.
+TURRET_TURRET_FUSION_NAME,Cañón de plasma II,Triple Plasma Cannon
+TURRET_TURRET_FUSION_DESC,Tres lanzas que se turnan en una ráfaga muy rápida. Mejora del Cañón de plasma.,Three lances taking turns in a very fast burst. Upgrade of the Plasma Cannon.
+TURRET_TURRET_LEVEL3_NAME,Cañón de plasma III,Quad Plasma Cannon
+TURRET_TURRET_LEVEL3_DESC,Cuatro cañones de oro disparan dardos rápidos y certeros.,Four golden barrels fire fast and precise darts.
 ENEMY_ACORAZADO_NAME,Juggernaut,Juggernaut
 ENEMY_ACORAZADO_DESC,El tanque: muy lento y con muchísimo blindaje.,The tank: very slow and heavily armored.
 ENEMY_ARIETE_NAME,Ram,Ram

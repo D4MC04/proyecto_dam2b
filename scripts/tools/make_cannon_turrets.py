@@ -1,6 +1,7 @@
-"""Genera los sprites de la familia del cañón: Cañón de plasma (nivel 1), Cañón doble (nivel 2) y
-Lanza dorada (nivel 3), sus animaciones de disparo, la bala de plasma y las animaciones de mejora
-del nivel 1 al 2 y del 2 al 3 (en dos capas: placa y cañón, que en el juego gira).
+"""Genera los sprites de la familia del cañón: Cañón de plasma (nivel 1, dos cañones en cian), Cañón
+doble (nivel 2, tres lanzas en verde) y Lanza dorada (nivel 3, de momento las tres lanzas en oro),
+sus animaciones de disparo, la bala de plasma y las animaciones de mejora del nivel 1 al 2 y del 2
+al 3 (en dos capas: placa y cañón, que en el juego gira).
 
 Uso (desde la raíz del proyecto):
 	python scripts/tools/make_cannon_turrets.py              # escribe assets y resources
@@ -9,10 +10,11 @@ Uso (desde la raíz del proyecto):
 Los tres niveles comparten la misma placa (la octogonal de metal y, encima, una placa elevada con
 luces del color del nivel) y el mismo chasis: un bloque central de 10 px
 (columnas 11-20) con una lente, y una cápsula a cada lado. Lo que crece de nivel a nivel son las
-cápsulas, los cañones (1, 2 y 3) y el detalle. Las piezas se pintan con plantillas de texto (un
+cápsulas, los cañones (2 y 3) y el detalle. Los dibujos se hacen con sus colores de origen (twin()
+en verde, lances() en oro) y cada nivel los recolorea a su paleta. Las piezas se pintan con plantillas de texto (un
 carácter por píxel) o con rectángulos que se sombrean solos (contorno, bisel claro arriba y a la
 izquierda y cara oscura abajo). Los detalles son simétricos a izquierda y derecha y, en la placa, en
-los cuatro cuartos. Todo lo que va sobre la placa se dibuja aquí con el chasis en las filas 12-22 y
+los cuatro cuartos. Todo lo que va sobre la placa se dibuja aquí con el chasis en las filas 12-23 y
 luego sube LIFT px (ver lift()).
 """
 import math
@@ -27,7 +29,7 @@ SF = 'resources/sprite_frames/'
 PAL = {
 	'#': '0c0e16', 'a': '343a4a', 'c': '606a7c', 'b': '96a2b6',
 	# Cian del Cañón de plasma, de oscuro a claro
-	'1': '1c7496', '2': '40e0f0', '3': 'befaff',
+	'0': '0e3a4c', '1': '1c7496', '2': '40e0f0', '3': 'befaff',
 	# Verde del Cañón doble
 	'j': '0e3a24', 'g': '1c7440', 'h': '3cb860', 'v': '7ee89a', 'i': 'c4f5d0',
 	# Oro de la Lanza dorada
@@ -35,6 +37,10 @@ PAL = {
 }
 # Verde -> oro (luces de la placa y lente al mejorar al nivel 3)
 GREEN_TO_GOLD = {'j': 'o', 'g': 'k', 'h': 'l', 'v': 'm', 'i': 'n'}
+# Verde -> cian: los dos cañones (twin()) se dibujan en verde y el nivel 1 los pasa a cian
+GREEN_TO_CYAN = {'j': '0', 'g': '1', 'h': '2', 'v': '3', 'i': '3'}
+# Oro -> verde: las tres lanzas (lances()) se dibujan en oro y el nivel 2 las pasa a verde
+GOLD_TO_GREEN = {'o': 'j', 'k': 'g', 'l': 'h', 'm': 'v', 'n': 'i', 'p': 'i'}
 # Rampa del fogonazo de cada nivel: oscuro, medio, claro, blanco
 FLASH = {1: '1233', 2: 'ghvi', 3: 'klmn'}
 
@@ -89,6 +95,10 @@ CYAN_TO_GREEN = {'1': 'g', '2': 'h', '3': 'v'}
 # La torreta (todo lo que va sobre la placa) está LIFT px más arriba que como se dibuja, para que el
 # chasis quede centrado en la placa elevada y en el eje sobre el que gira el cañón.
 LIFT = 1
+# Última fila (contorno) del chasis en los tres niveles, antes de subir LIFT
+CHASSIS_BOTTOM = 23
+# Cargadores de la Lanza: asoman bajo el chasis (su fila de arriba queda tapada por él)
+LOADER = ['#bkkc#', '#bkkc#', '######']
 
 
 def rgba(code: str) -> tuple:
@@ -231,44 +241,14 @@ def flash(g: Grid, cx: int, top: int, ramp: str, big: bool) -> None:
 		g.put(top - 1, cx - 2, d + m + m + d)
 
 
-# ---------------------------------------------------------------- Nivel 1: Cañón de plasma
-
-def level1(state: str = 'idle') -> Grid:
-	"""state: 'idle', 'fire' (retroceso 1 px y fogonazo grande) o 'after' (fogonazo pequeño)."""
-	g = Grid()
-	recoil = 1 if state == 'fire' else 0
-	top = 3 + recoil
-	# Cañón grueso con freno de boca cian
-	g.put(top, 12, '########')
-	g.put(top + 1, 12, '#333333#' if state == 'fire' else '#233321#')
-	g.put(top + 2, 12, '#111111#')
-	for y in range(top + 3, 12):
-		g.put(y, 13, '#bbcc#')
-	# Chasis: dos cápsulas estrechas y el bloque central, todo de la fila 12 a la 22
-	body(g, rect(5, 12, 11, 22))
-	body(g, rect(20, 12, 26, 22))
-	body(g, rect(11, 12, 20, 22))
-	g.put(12, 14, 'bbcc')
-	# La lente se vacía al disparar y se vuelve a llenar (como el núcleo del nivel 3)
-	lens = {'fire': ('11', '11'), 'after': ('21', '11')}.get(state, ('32', '21'))
-	for y, s in enumerate(['####', '#' + lens[0] + '#', '#' + lens[1] + '#', '####']):
-		g.put(14 + y, 14, s)
-	# Franja cian sin llegar a los bordes y rejillas
-	pod_details(g, 6, ('12', '12'))
-	if state == 'fire':
-		flash(g, 16, top, FLASH[1], True)
-	elif state == 'after':
-		flash(g, 16, top, FLASH[1], False)
-	return lift(g)
-
-
-# ---------------------------------------------------------------- Nivel 2: Cañón doble
+# ---------------------------------------------------------------- Dos cañones (nivel 1, en cian)
 
 L2_BARRELS = (7, 19)  # columna izquierda del freno de boca de cada cañón
 
 
-def level2(fire_side: int = -1, state: str = 'idle') -> Grid:
-	"""fire_side: 0 izquierda, 1 derecha, -1 ninguno. state como en level1."""
+def twin(fire_side: int = -1, state: str = 'idle') -> Grid:
+	"""Dos cañones, en verde. fire_side: 0 izquierda, 1 derecha, -1 ninguno. state: 'idle', 'fire'
+	(retroceso 1 px y fogonazo grande) o 'after' (fogonazo pequeño)."""
 	g = Grid()
 	for side, x in enumerate(L2_BARRELS):
 		firing = side == fire_side
@@ -282,9 +262,9 @@ def level2(fire_side: int = -1, state: str = 'idle') -> Grid:
 		g.put(9, x, '#ghhg#')
 		if firing and state in ('fire', 'after'):
 			flash(g, x + 3, top, FLASH[2], state == 'fire')
-	body(g, rect(L2_POD_LEFT, 12, 11, 22))
-	body(g, rect(20, 12, 31 - L2_POD_LEFT, 22))
-	body(g, rect(11, 12, 20, 22))
+	body(g, rect(L2_POD_LEFT, 12, 11, CHASSIS_BOTTOM))
+	body(g, rect(20, 12, 31 - L2_POD_LEFT, CHASSIS_BOTTOM))
+	body(g, rect(11, 12, 20, CHASSIS_BOTTOM))
 	for x in L2_BARRELS:
 		g.put(12, x + 2, 'bc')
 	l2_details(g)
@@ -295,12 +275,12 @@ def level2(fire_side: int = -1, state: str = 'idle') -> Grid:
 	return lift(g)
 
 
-# Cápsulas del nivel 2: de 9 px (columnas 3-11 y 20-28), entre las de 7 del nivel 1 y las de 11 del 3
+# Cápsulas de los dos cañones: de 9 px (columnas 3-11 y 20-28), entre las de 7 del nivel 1 y las de 11 del 3
 L2_POD_LEFT = 3
 
 
 def pod_details(g: Grid, inner: int, ramps: tuple, dy: int = 0) -> None:
-	"""Franja de luz (fila 16) y dos rejillas (fila 19) de las dos cápsulas laterales. inner es la
+	"""Franja de luz (fila 16) y dos rejillas (fila 20) de las dos cápsulas laterales. inner es la
 	primera columna de dentro del bisel de la cápsula izquierda (su borde de fuera); la franja va de
 	inner + 1 a la columna 9 y las rejillas en inner + 1 e inner + 3. La derecha es su reflejo. Así
 	franja y rejillas se estiran con la cápsula cuando se ensancha en las mejoras.
@@ -312,7 +292,7 @@ def pod_details(g: Grid, inner: int, ramps: tuple, dy: int = 0) -> None:
 		x0 = inner + 1 if side == 0 else 31 - 9
 		g.put(16 + dy, x0, stripe)
 		for vx in (inner + 1, inner + 3):
-			g.put(19 + dy, vx if side == 0 else 31 - vx, '#')
+			g.put(20 + dy, vx if side == 0 else 31 - vx, '#')
 
 
 def l2_details(g: Grid, dy: int = 0, inner: int = 4) -> None:
@@ -322,15 +302,18 @@ def l2_details(g: Grid, dy: int = 0, inner: int = 4) -> None:
 	pod_details(g, inner, ('gh', 'gh'), dy)
 
 
-# ---------------------------------------------------------------- Nivel 3: Lanza dorada
+# ---------------------------------------------------------------- Tres lanzas (nivel 2 en verde, nivel 3 en oro)
 
 BRAKE_L = ['#mnnm#', '#lolo#', '#k##k#', '#llll#']
 BRAKE_R = ['#mnnm#', '#olol#', '#k##k#', '#llll#']
 BRAKE_HOT = ['#pnnp#', '#nmnm#', '#k##k#', '#mmmm#']
-# Cápsulas (interior de 9 px) y bloque central (8 px), filas 13-21, con el bisel arriba
-L3_LEFT = ['bbbbbbbbb', 'bcccccccc', 'bpnmmllk#', 'bnmlllko#', 'bcccccccc', 'bkllllllk', 'bcccccccc', 'b#c#c#ccc', 'baaaaaaaa']
-L3_CENTER = ['bbbbbbbc', 'bb####cc', 'bb#ml#cc', 'bb#lk#cc', 'bb####cc', 'bccccccc', 'bcccccca', 'bc#cc#ca', 'baaaaaaa']
-L3_RIGHT = ['bbbbbbbbc', 'bbbbbbbbc', '#kllmmnpc', '#oklllmnc', 'bbbbbbbbc', 'kllllllkc', 'bbbbbbbbc', 'bbb#b#b#c', 'aaaaaaaac']
+# Cápsulas (interior de 9 px) y bloque central (8 px), filas 13-22, con el bisel arriba
+L3_LEFT = ['bbbbbbbbb', 'bcccccccc', 'bpnmmllk#', 'bnmlllko#', 'bcccccccc', 'bkllllllk', 'bcccccccc', 'bcccccccc',
+		'b#c#c#ccc', 'baaaaaaaa']
+L3_CENTER = ['bbbbbbbc', 'bb####cc', 'bb#ml#cc', 'bb#lk#cc', 'bb####cc', 'bccccccc', 'bcccccca', 'bcccccca', 'bc#cc#ca',
+		'baaaaaaa']
+L3_RIGHT = ['bbbbbbbbc', 'bbbbbbbbc', '#kllmmnpc', '#oklllmnc', 'bbbbbbbbc', 'kllllllkc', 'bbbbbbbbc', 'bbbbbbbbc',
+		'bbb#b#b#c', 'aaaaaaaac']
 # Ventana de cada cápsula: columnas del dardo (filas 15 y 16)
 WINDOW_L = (3, 9)
 WINDOW_R = (22, 28)
@@ -360,14 +343,14 @@ def l3_chassis(g: Grid, window_l: str = 'full', window_r: str = 'full', core: st
 	"""Cápsulas, bloque central y cargadores. window_*: 'full', 'empty' o 'half' (el dardo entrando
 	por el lado de dentro). core: 'full', 'empty', 'half' o 'hot'."""
 	g.put(12, 1, '#' * 30)
-	for i in range(9):
+	for i in range(len(L3_LEFT)):
 		g.put(13 + i, 1, '#' + L3_LEFT[i] + '#' + L3_CENTER[i] + '#' + L3_RIGHT[i] + '#')
-	g.put(22, 1, '#' * 30)
+	g.put(CHASSIS_BOTTOM, 1, '#' * 30)
 	for x in (8, 15, 22):
 		g.put(12, x, 'bc')
-	for y, s in enumerate(['#bbcc#', '#bkkc#', '#bkkc#', '######']):
-		g.put(23 + y, 4, s)
-		g.put(23 + y, 22, s)
+	for y, s in enumerate(LOADER):
+		g.put(CHASSIS_BOTTOM + 1 + y, 4, s)
+		g.put(CHASSIS_BOTTOM + 1 + y, 22, s)
 	_window(g, WINDOW_L, window_l, inner_right=True)
 	_window(g, WINDOW_R, window_r, inner_right=False)
 	if core == 'empty':
@@ -407,8 +390,8 @@ def _window(g: Grid, cols: tuple, mode: str, inner_right: bool) -> None:
 		g.put(y, x0, ''.join(row))
 
 
-def level3(fire: str = '', step: int = 0) -> Grid:
-	"""fire: '' (reposo) o una lanza de LANCES. step: 1 fogonazo y retroceso con la recámara vacía,
+def lances(fire: str = '', step: int = 0) -> Grid:
+	"""Tres lanzas, en oro. fire: '' (reposo) o una lanza de LANCES. step: 1 fogonazo y retroceso con la recámara vacía,
 	2 el dardo (o la carga central) entrando, 3 cargado."""
 	g = Grid()
 	# La lanza central se dibuja en la fila LIFT para que, ya subida, tenga la boca en la fila 0
@@ -425,6 +408,154 @@ def level3(fire: str = '', step: int = 0) -> Grid:
 	if fire and step in (1, 2):
 		cx = {'left': 9, 'center': 16, 'right': 23}[fire]
 		flash(g, cx, tops[fire], FLASH[3], step == 1)
+	return lift(g)
+
+
+# ---------------------------------------------------------------- Niveles
+
+def level1(fire_side: int = -1, state: str = 'idle') -> Grid:
+	"""Cañón de plasma: los dos cañones en cian."""
+	g = twin(fire_side, state)
+	g.recolor(GREEN_TO_CYAN)
+	return g
+
+
+def level2(fire: str = '', step: int = 0) -> Grid:
+	"""Cañón doble: las tres lanzas en verde."""
+	g = lances(fire, step)
+	g.recolor(GOLD_TO_GREEN)
+	return g
+
+
+def level3(fire: int = -1, step: int = 0) -> Grid:
+	"""Lanza dorada: el cañón cuádruple."""
+	return quad(fire, step)
+
+
+# ---------------------------------------------------------------- Nivel 3: Lanza dorada (cuatro cañones)
+
+# Columna del '#' izquierdo de cada tubo '#bc#' y fila de arriba de su freno de boca. Los de dentro
+# son tan largos como la lanza central del nivel 2 y los de fuera como sus laterales.
+QUAD_X = (2, 10, 18, 26)
+QUAD_TOPS = (4, LIFT, LIFT, 4)
+# Anillos de oro: dos en los cañones de dentro (la lanza central del nivel 2 lleva dos) y uno en los de fuera
+QUAD_RINGS_IN = (7, 10)
+QUAD_RING_OUT = 10
+# Bloques: laterales en las columnas 0-8 y 23-31 (1 px fuera de la placa) y el central en las 8-23
+QUAD_SIDE = 8
+# Bocas (centro del freno, fila de arriba ya subida) respecto al centro del sprite; van en turret_level3.tres
+QUAD_MUZZLES = [(x + 2 - 16, top - LIFT - 16) for x, top in zip(QUAD_X, QUAD_TOPS)]
+# Nodo de cada cañón: un ojo en el centro para los de dentro y la ventana del dardo en los laterales
+# para los de fuera; también una celda en el cargador. Al disparar destella, se vacía y se llena.
+QUAD_NODE_STEP = {1: 'hot', 2: 'empty', 3: 'half'}
+QUAD_EYE = {
+	'full': ['####', '#nm#', '#lk#', '####'],
+	'hot': ['####', '#pp#', '#nn#', '####'],
+	'empty': ['####', '#oo#', '#oo#', '####'],
+	'half': ['####', '#lk#', '#ko#', '####'],
+}
+QUAD_EYE_X = (11, 17)
+QUAD_WINDOW = {
+	'full': ('pnmmlk', 'nmllko'),
+	'hot': ('ppnnmm', 'nnmmll'),
+	'empty': ('aaaaaa', 'aaaaaa'),
+	'half': ('aaapnm', 'aaanml'),  # el dardo entra por el lado de dentro
+}
+QUAD_CELL = {'full': ('bmk', 'blk'), 'hot': ('bnm', 'bml'), 'empty': ('baa', 'baa'), 'half': ('baa', 'blk')}
+QUAD_CELL_X = (5, 9, 20, 24)
+
+
+def quad_node(i: int, fire: int, step: int) -> str:
+	return QUAD_NODE_STEP.get(step, 'full') if fire == i else 'full'
+
+
+def quad_barrel(g: Grid, i: int, x: int, top: int, brake: list, rings: tuple) -> None:
+	for y in range(top + 4, 12):
+		g.put(y, x, '#bc#')
+	for ring in rings:
+		if top + 4 <= ring < 12:
+			g.put(ring, x - 1, '#mllk#')
+	for y, s in enumerate(brake):
+		g.put(top + y, x - 1, s)
+
+
+def quad_dart(n: int) -> tuple:
+	"""Dardo de oro de n px (filas 15 y 16): 7 en la Lanza del nivel 2 y 6 en el nivel 3."""
+	return 'pn' + 'm' * ((n - 2) // 2) + 'l' * (n - 3 - (n - 2) // 2) + 'k', 'nm' + 'l' * (n - 4) + 'ko'
+
+
+def quad_side_details(g: Grid, left: int, edge: int, nodes: tuple, win_end: int = -1) -> None:
+	"""Ventana del dardo (filas 15-16), franja (19) y rejillas (21) de los laterales. left: columna del
+	contorno de fuera del lateral izquierdo; edge: la de su contorno de dentro; win_end: última columna
+	de la ventana (por defecto pegada al contorno de dentro). La derecha es su reflejo."""
+	start = left + 2
+	end = edge - 1 if win_end < 0 else win_end
+	n = end - start + 1
+	for side, node in enumerate(nodes):
+		rows = quad_dart(n) if node == 'full' else QUAD_WINDOW[node]
+		if side == 1:
+			rows = tuple(r[::-1] for r in rows)
+		x0 = start if side == 0 else 31 - end
+		g.put(15, x0, rows[0])
+		g.put(16, x0, rows[1])
+		stripe_end = edge - 1
+		g.put(19, start if side == 0 else 31 - stripe_end, 'k' + 'l' * (stripe_end - start - 1) + 'k')
+		for vx in (start, start + 2, start + 4):
+			g.put(21, vx if side == 0 else 31 - vx, '#')
+
+
+def quad_center_details(g: Grid, nodes: tuple, line: int = 6, eye_x: tuple = QUAD_EYE_X) -> None:
+	"""Ojos (filas 14-17), franja de luz única (19) y rejillas (21) del bloque central. line: medio
+	largo de la franja; eye_x: columna de cada ojo (el derecho se pinta primero)."""
+	for i in (1, 0):
+		for y, s in enumerate(QUAD_EYE[nodes[i]]):
+			g.put(14 + y, eye_x[i], s)
+	if line > 0:
+		g.put(19, 16 - line, 'k' + 'l' * (2 * line - 2) + 'k')
+	for x in (10, 12, 14, 17, 19, 21):
+		if 16 - line <= x <= 15 + line or x in (14, 17):
+			g.put(21, x, '#')
+
+
+def quad_loaders(g: Grid, nodes: tuple, width: int = 9) -> None:
+	"""Los dos cargadores, con una celda por cañón (filas 24-25). width: ancho de cada uno."""
+	for side in (0, 1):
+		x0 = 4 if side == 0 else 28 - width
+		g.put(CHASSIS_BOTTOM, x0, '#' * width)
+		for y in (1, 2):
+			g.put(CHASSIS_BOTTOM + y, x0, '#' * width)
+		g.put(CHASSIS_BOTTOM + 3, x0, '#' * width)
+	# Las celdas se recortan al cargador: al ensancharse en la mejora, la segunda asoma poco a poco
+	for i, cx in enumerate(QUAD_CELL_X):
+		x0 = 4 if i < 2 else 28 - width
+		for dy, cell in enumerate(QUAD_CELL[nodes[i]]):
+			for dx, ch in enumerate(cell):
+				if x0 < cx + dx < x0 + width - 1:
+					g.put(CHASSIS_BOTTOM + 1 + dy, cx + dx, ch)
+
+
+def quad(fire: int = -1, step: int = 0) -> Grid:
+	"""fire: -1 (reposo) o el cañón que dispara (0-3, de izquierda a derecha). step: 1 fogonazo y
+	retroceso con el nodo destellando, 2 nodo vacío, 3 nodo a medias."""
+	g = Grid()
+	nodes = tuple(quad_node(i, fire, step) for i in range(4))
+	tops = list(QUAD_TOPS)
+	if fire >= 0 and step == 1:
+		tops[fire] += 1
+	quad_loaders(g, nodes)
+	for i, x in enumerate(QUAD_X):
+		inner = i in (1, 2)
+		brake = BRAKE_HOT if fire == i and step == 1 else (BRAKE_L if i < 2 else BRAKE_R)
+		quad_barrel(g, i, x, tops[i], brake, QUAD_RINGS_IN if inner else (QUAD_RING_OUT,))
+	body(g, rect(0, 12, QUAD_SIDE, CHASSIS_BOTTOM))
+	body(g, rect(31 - QUAD_SIDE, 12, 31, CHASSIS_BOTTOM))
+	body(g, rect(QUAD_SIDE, 12, 31 - QUAD_SIDE, CHASSIS_BOTTOM))
+	quad_center_details(g, (nodes[1], nodes[2]))
+	quad_side_details(g, 0, QUAD_SIDE, (nodes[0], nodes[3]))
+	for x in QUAD_X:
+		g.put(12, x + 1, 'bc')
+	if fire >= 0 and step in (1, 2):
+		flash(g, QUAD_X[fire] + 2, tops[fire], FLASH[3], step == 1)
 	return lift(g)
 
 
@@ -473,71 +604,6 @@ def _ease(t: float, a: float, b: float) -> float:
 	return p * p * (3 - 2 * p)
 
 
-def transform_state_12(t: float) -> tuple:
-	"""Placa y cañón (todo lo que va sobre la placa) a los t segundos de la mejora del Cañón de plasma al Cañón doble. Tiempos (s):
-	0,04-0,4 las luces de la placa elevada pasan de cian a verde en círculo; 0,4 el cañón baja 1 px ("clac") y se parte a lo largo; 0,55-1,05 las dos mitades se
-	apartan hasta su sitio; 1,1 sus bocas pasan a verde (chispas); 1,1-1,3 baja por cada tubo su aro
-	verde desde la boca; 1,3-1,6 las cápsulas se ensanchan 1 px hacia fuera y a 1,6 cierran con
-	"clac" (vapor) con la franja verde, la junta y los remaches; 1,7 la lente pasa a verde."""
-	g = Grid()
-	base_grid = plate(1)
-	order = _ring_order(base_grid, PLATE_RAMP[1])
-	for i, (x, y) in enumerate(order):
-		if t >= 0.04 + 0.36 * i / len(order):
-			base_grid.rows[y][x] = CYAN_TO_GREEN[base_grid.rows[y][x]]
-
-	split = _ease(t, 0.55, 1.05)
-	green = t >= 1.1
-	if t < 0.4:
-		# Cañón del nivel 1 entero
-		g.put(3, 12, '########')
-		g.put(4, 12, '#233321#')
-		g.put(5, 12, '#111111#')
-		for y in range(6, 12):
-			g.put(y, 13, '#bbcc#')
-		inners = [14]
-	else:
-		# El cañón se parte en dos mitades que se apartan (la izquierda queda delante)
-		drop = 1 if t < 0.55 else 0
-		inners = []
-		for side in (1, 0):
-			start = 13 if side == 0 else 15
-			end = 8 if side == 0 else 20
-			x = round(start + (end - start) * split)
-			top = 3 + drop
-			g.put(top, x - 1, '######')
-			g.put(top + 1, x - 1, '#hihg#' if green else '#2321#')
-			g.put(top + 2, x - 1, '#gggj#' if green else '#111a#')
-			for y in range(top + 3, 12):
-				g.put(y, x, '#bc#')
-			ring = _ease(t, 1.1, 1.3)
-			if ring > 0:
-				g.put(round(5 + 4 * ring), x - 1, '#ghhg#')
-			inners.append(x + 1)
-	widen = round((5 - L2_POD_LEFT) * _ease(t, 1.3, 1.6))
-	body(g, rect(5 - widen, 12, 11, 22))
-	body(g, rect(20, 12, 26 + widen, 22))
-	body(g, rect(11, 12, 20, 22))
-	for x in inners:
-		g.put(12, x, 'bc' if len(inners) > 1 else 'bbcc')
-	if t < 1.6:
-		pod_details(g, 6 - widen, ('12', '12'))
-	else:
-		l2_details(g)
-	# La lente pasa a verde la última
-	if t < 1.7:
-		for y, s in enumerate(['####', '#32#', '#21#', '####']):
-			g.put(14 + y, 14, s)
-	return base_grid, lift(g)
-
-
-TF_EVENTS_12 = [
-	(0.4, 15, 3, 'steam'), (0.4, 16, 3, 'steam'),
-	(1.1, 10, 3, 'spark'), (1.1, 21, 3, 'spark'),
-	(1.6, 3, 14, 'steam'), (1.6, 28, 14, 'steam'),
-]
-
-
 def _ring_order(g: Grid, chars: str) -> list:
 	"""Píxeles de luz de la placa (de los colores chars) ordenados en círculo, empezando arriba y en el
 	sentido del reloj."""
@@ -545,9 +611,10 @@ def _ring_order(g: Grid, chars: str) -> list:
 	return sorted(pts, key=lambda p: (math.atan2(p[0] - 15.5, -(p[1] - 15.5)) + 2 * math.pi) % (2 * math.pi))
 
 
-def transform_state_23(t: float) -> tuple:
-	"""Placa y cañón (todo lo que va sobre la placa) a los t segundos de la mejora: cada pieza del Cañón doble se mueve hasta su sitio en la
-	Lanza dorada. Tiempos (s): 0,04-0,4 las luces de la placa pasan a oro en círculo; 0,4-0,7 las
+def _twin_to_lances(t: float) -> tuple:
+	"""Placa y cañón (todo lo que va sobre la placa) a los t segundos del paso de los dos cañones
+	(verde) a las tres lanzas (oro): cada pieza se mueve hasta su sitio. transform_state_12() lo
+	recolorea de cian a verde. Tiempos (s): 0,04-0,4 las luces de la placa cambian de color en círculo; 0,4-0,7 las
 	cápsulas se apartan y encajan con un "clac"; 0,7-0,9 cada cañón se abre 1 px hacia fuera
 	y baja, y su aro sube hasta la boca, que a 0,9 se abre en el freno oro (chispas); 1,0 la lente
 	pasa a oro; 1,0-1,5 sale la lanza central del bloque hasta la fila 0 (chispas en la boca);
@@ -569,9 +636,9 @@ def transform_state_23(t: float) -> tuple:
 	load_p = _ease(t, 1.5, 1.75)
 	if load_p > 0:
 		dy = round(4 * (1 - load_p))
-		for y, s in enumerate(['#bbcc#', '#bkkc#', '#bkkc#', '######']):
-			g.put(23 + y - dy, 4, s)
-			g.put(23 + y - dy, 22, s)
+		for y, s in enumerate(LOADER):
+			g.put(CHASSIS_BOTTOM + 1 + y - dy, 4, s)
+			g.put(CHASSIS_BOTTOM + 1 + y - dy, 22, s)
 	# Lanza central: sale del bloque hacia arriba
 	lance_p = _ease(t, 1.0, 1.5)
 	if lance_p > 0:
@@ -595,18 +662,18 @@ def transform_state_23(t: float) -> tuple:
 			ring_y = 9 - round(3 * _ease(t, 0.75, 0.9))
 			g.put(ring_y, bx - 1, '#ghhg#' if t < 0.8 else '#kllk#')
 	# Chasis
-	body(g, rect(L2_POD_LEFT - spread, top_row, 11, 22))
-	body(g, rect(20, top_row, 31 - L2_POD_LEFT + spread, 22))
-	body(g, rect(11, top_row, 20, 22))
+	body(g, rect(L2_POD_LEFT - spread, top_row, 11, CHASSIS_BOTTOM))
+	body(g, rect(20, top_row, 31 - L2_POD_LEFT + spread, CHASSIS_BOTTOM))
+	body(g, rect(11, top_row, 20, CHASSIS_BOTTOM))
 	if t < 1.75:
 		# Detalles del Cañón doble, en el chasis que se abre
 		l2_details(g, top_row - 12, 4 - spread)
 		# Las franjas de las cápsulas pasan a oro con el "clac" y la lente a 1,0 s
 		if t >= 1.0:
-			g.recolor(GREEN_TO_GOLD, (0, top_row, 31, 22))
+			g.recolor(GREEN_TO_GOLD, (0, top_row, 31, CHASSIS_BOTTOM))
 		elif t >= 0.7:
-			g.recolor(GREEN_TO_GOLD, (0, top_row, 10, 22))
-			g.recolor(GREEN_TO_GOLD, (21, top_row, 31, 22))
+			g.recolor(GREEN_TO_GOLD, (0, top_row, 10, CHASSIS_BOTTOM))
+			g.recolor(GREEN_TO_GOLD, (21, top_row, 31, CHASSIS_BOTTOM))
 		for x in inners:
 			g.put(top_row, x, 'bc')
 		if lance_p > 0:
@@ -618,8 +685,89 @@ def transform_state_23(t: float) -> tuple:
 	return base_grid, lift(g)
 
 
-# Chispas y vapor: (tiempo, x, y, tipo) en coordenadas de la torreta
+def transform_state_12(t: float) -> tuple:
+	"""Mejora del Cañón de plasma (dos cañones en cian) al Cañón doble (tres lanzas en verde)."""
+	plate_grid, cannon_grid = _twin_to_lances(t)
+	mapping = {**GREEN_TO_CYAN, **GOLD_TO_GREEN}
+	plate_grid.recolor(mapping)
+	cannon_grid.recolor(mapping)
+	return plate_grid, cannon_grid
+
+
+def transform_state_23(t: float) -> tuple:
+	"""Mejora del Cañón doble (tres lanzas en verde) a la Lanza dorada (cuatro cañones en oro): cada
+	pieza se mueve hasta su sitio. Tiempos (s): 0,04-0,4 las luces de la placa pasan a oro en círculo;
+	0,4-0,7 el bloque central se ensancha y los laterales se estrechan y salen 1 px, y a 0,7 cierran con
+	"clac" (vapor) y sus ventanas pasan a oro; 0,7-1,0 la lanza central se parte en los dos cañones de
+	dentro y las laterales se apartan hacia fuera, y a 1,0 los cuatro pasan a oro (chispas en las
+	bocas); 1,0-1,2 baja el anillo de los de fuera y la lente se parte en los dos ojos; 1,2-1,4 se
+	extiende la franja de luz del centro; 1,4-1,7 los cargadores se ensanchan con su segunda celda
+	("clac" y vapor) y a 1,7 pasan a oro."""
+	base_grid = plate(2)
+	order = _ring_order(base_grid, PLATE_RAMP[2])
+	for i, (x, y) in enumerate(order):
+		if t >= 0.04 + 0.36 * i / len(order):
+			base_grid.rows[y][x] = GREEN_TO_GOLD[base_grid.rows[y][x]]
+	if t < 0.4:
+		return base_grid, level2()
+	e_blocks = _ease(t, 0.4, 0.7)
+	e_barrels = _ease(t, 0.7, 1.0)
+	e_eyes = _ease(t, 1.0, 1.2)
+	e_line = _ease(t, 1.2, 1.4)
+	e_load = _ease(t, 1.4, 1.7)
+	full = ('full',) * 4
+	g = Grid()
+	# Cargadores, detrás del chasis: los del nivel 2 hasta que se ensanchan
+	if t < 1.4:
+		for y, s in enumerate(LOADER):
+			g.put(CHASSIS_BOTTOM + 1 + y, 4, s)
+			g.put(CHASSIS_BOTTOM + 1 + y, 22, s)
+		g.recolor(GOLD_TO_GREEN)
+	else:
+		quad_loaders(g, full, 6 + round(3 * e_load))
+		if t < 1.7:
+			g.recolor(GOLD_TO_GREEN)
+	# Cañones: las laterales se apartan y la central se parte en dos (la izquierda queda delante)
+	out_x = round(7 - 5 * e_barrels)
+	ring_out = (round(8 + 2 * e_eyes),) if e_eyes > 0 else ()
+	quad_barrel(g, 0, out_x, 4, BRAKE_L, ring_out)
+	quad_barrel(g, 3, 28 - out_x, 4, BRAKE_R, ring_out)
+	rings_in = (round(9 - 2 * e_barrels), round(11 - e_barrels))
+	quad_barrel(g, 2, round(14 + 4 * e_barrels), LIFT, BRAKE_R if e_barrels > 0 else BRAKE_L, rings_in)
+	quad_barrel(g, 1, round(14 - 4 * e_barrels), LIFT, BRAKE_L, rings_in)
+	if t < 1.0:
+		g.recolor(GOLD_TO_GREEN, (0, 0, 31, 11))
+	# Chasis: el centro se ensancha de 8 a 14 px y los laterales salen 1 px de la placa
+	edge = round(11 - (11 - QUAD_SIDE) * e_blocks)
+	outer = round(1 - e_blocks)
+	body(g, rect(outer, 12, edge, CHASSIS_BOTTOM))
+	body(g, rect(31 - edge, 12, 31 - outer, CHASSIS_BOTTOM))
+	body(g, rect(edge, 12, 31 - edge, CHASSIS_BOTTOM))
+	quad_side_details(g, outer, edge, ('full', 'full'), round(9 - 2 * e_blocks))
+	if t < 0.7:
+		g.recolor(GOLD_TO_GREEN, (0, 12, edge - 1, CHASSIS_BOTTOM))
+		g.recolor(GOLD_TO_GREEN, (32 - edge, 12, 31, CHASSIS_BOTTOM))
+	center = Grid()
+	quad_center_details(center, ('full', 'full'), round(6 * e_line),
+			(round(14 - 3 * e_eyes), round(14 + 3 * e_eyes)))
+	if t < 1.0:
+		center.recolor(GOLD_TO_GREEN)
+	for y in range(center.h):
+		for x in range(center.w):
+			if center.rows[y][x] != ' ':
+				g.rows[y][x] = center.rows[y][x]
+	for x in (out_x, round(14 - 4 * e_barrels), round(14 + 4 * e_barrels), 28 - out_x):
+		g.put(12, x + 1, 'bc')
+	return base_grid, lift(g)
+
+
 TF_EVENTS_23 = [
+	(0.7, 8, 14, 'steam'), (0.7, 23, 14, 'steam'),
+	(1.0, 4, 4, 'spark'), (1.0, 12, 1, 'spark'), (1.0, 20, 1, 'spark'), (1.0, 28, 4, 'spark'),
+	(1.4, 8, 26, 'steam'), (1.4, 23, 26, 'steam'),
+]
+# Chispas y vapor: (tiempo, x, y, tipo) en coordenadas de la torreta
+TF_EVENTS_12 = [
 	(0.7, 1, 14, 'steam'), (0.7, 30, 14, 'steam'),
 	(0.9, 9, 4, 'spark'), (0.9, 22, 4, 'spark'),
 	(1.5, 15, 0, 'spark'),
@@ -704,22 +852,22 @@ def strip(images: list) -> Image.Image:
 
 def cannon_sheets() -> dict:
 	"""Hoja del cañón de cada nivel y sus animaciones: {nivel: (frames, [(nombre, índices, fps)])}."""
-	l1 = [level1('idle').image(), level1('fire').image(), level1('after').image()]
+	l1 = [level1().image()]
+	anims1 = [('default', [0], 5.0)]
+	for side in (0, 1):
+		l1 += [level1(side, 'fire').image(), level1(side, 'after').image()]
+		anims1.append(('fire_%d' % side, [1 + side * 2, 2 + side * 2, 0], 15.0))
 	l2 = [level2().image()]
 	anims2 = [('default', [0], 5.0)]
-	for side in (0, 1):
-		l2 += [level2(side, 'fire').image(), level2(side, 'after').image()]
-		anims2.append(('fire_%d' % side, [1 + side * 2, 2 + side * 2, 0], 15.0))
+	for i, lance in enumerate(LANCES):
+		l2 += [level2(lance, s).image() for s in (1, 2, 3)]
+		anims2.append(('fire_%d' % i, [1 + i * 3, 2 + i * 3, 3 + i * 3, 0], 34.0))
 	l3 = [level3().image()]
 	anims3 = [('default', [0], 5.0)]
-	for i, lance in enumerate(LANCES):
-		l3 += [level3(lance, s).image() for s in (1, 2, 3)]
+	for i in range(len(QUAD_X)):
+		l3 += [level3(i, s).image() for s in (1, 2, 3)]
 		anims3.append(('fire_%d' % i, [1 + i * 3, 2 + i * 3, 3 + i * 3, 0], 34.0))
-	return {
-		1: (l1, [('default', [0], 5.0), ('fire_0', [1, 2, 0], 15.0)]),
-		2: (l2, anims2),
-		3: (l3, anims3),
-	}
+	return {1: (l1, anims1), 2: (l2, anims2), 3: (l3, anims3)}
 
 
 def write_sprite_frames(path: str, frame_count: int, size: int, anims: list, texture: str = '') -> None:
@@ -779,7 +927,7 @@ def preview(out_dir: str) -> None:
 		2: Image.open(T + 'turret_fusion/t1_bullet_sheet.png').convert('RGBA'),
 		3: Image.open(T + 'turret_level3/t1_bullet_sheet.png').convert('RGBA'),
 	}
-	muzzles = {1: [(0, -14)], 2: [(-6, -14), (6, -14)], 3: [(-7, -13), (0, -16), (7, -13)]}
+	muzzles = {1: [(-6, -14), (6, -14)], 2: [(-7, -13), (0, -16), (7, -13)], 3: QUAD_MUZZLES}
 	cooldown = {1: 0.25, 2: 0.15, 3: 0.12}
 	# Disparo: torreta a x4 sobre el fondo, disparando hacia arriba, a 50 fps
 	for lvl, (frames, anims) in sheets.items():
