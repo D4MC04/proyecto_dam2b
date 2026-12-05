@@ -8,8 +8,6 @@ signal won
 # en vertical, la mitad de los 540 px de alto.
 const GAME_AREA_CENTER: Vector2 = Vector2(480.0, 270.0)
 # Área de juego completa: entre las dos barras de 128 px.
-# El premio de oleada se queda en pantalla más que el +X€ de un enemigo.
-const AWARD_TEXT_DURATION: float = 4.0
 # Temblor al llegar una nave: 2 px (más con más daño) durante 0,15 s.
 const SHAKE_AMPLITUDE: float = 2.0
 const SHAKE_TIME: float = 0.15
@@ -24,7 +22,7 @@ var base: Base
 var _shake_tween: Tween
 # Un nivel acaba una sola vez: tras emitir lost o won no se emite ninguna de las dos.
 var _finished: bool = false
-# Enemigos que han llegado a la estación en la oleada actual (para el bonus de oleada perfecta).
+# Enemigos que han llegado a la estación en la oleada actual (para el contador de oleadas perfectas).
 var _leaks_this_wave: int = 0
 # Enemigo que dio el golpe que destruyó la estación; null hasta entonces.
 var _killer: EnemyData
@@ -116,20 +114,13 @@ func shake_map(damage: int) -> void:
 func _draw_map_at(offset: Vector2) -> void:
 	RenderingServer.canvas_item_set_transform(map.get_canvas_item(), map.transform.translated(offset))
 
-# Al limpiar una oleada (menos la última) sin que entre nadie, da el bonus de oleada perfecta.
+# Al limpiar una oleada (menos la última) sin que entre nadie, cuenta una oleada perfecta (sin dinero).
 func _on_wave_cleared(_index: int) -> void:
 	GameState.flush()
 	if _finished or not spawner.has_waves_left():
 		return
 	if _leaks_this_wave == 0:
 		GameState.add_stat("perfect_waves")
-		_award(tr("AWARD_PERFECT"), LevelState.PERFECT_WAVE_BONUS)
-
-# Suma el premio y lo enseña sobre la estación.
-func _award(label: String, amount: int) -> void:
-	game_state.add_money(amount)
-	var pos: Vector2 = base.global_position + Vector2(0.0, -20.0)
-	FloatingText.spawn(base.get_parent(), pos, "%s +%s" % [label, UiFormat.money(amount)], AWARD_TEXT_DURATION)
 
 func _lose() -> void:
 	if _finished:

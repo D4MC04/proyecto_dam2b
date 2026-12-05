@@ -10,9 +10,6 @@ signal turret_placed
 ## El jugador pide mejorar la torreta colocada seleccionada; la atiende BuildManager.
 signal upgrade_requested
 
-# Premio al limpiar una oleada (menos la última) sin que llegue ningún enemigo a la estación.
-const PERFECT_WAVE_BONUS: int = 25
-
 # Lo fija Level.setup con LevelData.starting_money.
 var money: int = 0
 # Recuento de la partida para el resumen. Al reiniciar se crea un LevelState nuevo, así que vuelven a 0.

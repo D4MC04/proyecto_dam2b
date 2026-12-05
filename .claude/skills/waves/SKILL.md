@@ -17,7 +17,7 @@ Esta skill fija **cómo** se diseñan las oleadas y **qué reglas** cumplen. La 
 - Las estrellas (`GameState.stars_for_health`): 3 si la estación acaba con toda la vida; 2 si le queda más del 25 %; 1 si no.
 
 ## 2. Antes de escribir
-1. Saca la **tabla de dinero** del nivel: dinero antes de cada oleada = `starting_money` + botín de las anteriores + 25 € por cada oleada perfecta. Compárala con lo que cuesta llenar las casillas y mejorarlas, y con el punto de llegada de reglas.md › "Curva y dinero".
+1. Saca la **tabla de dinero** del nivel: dinero antes de cada oleada = `starting_money` + botín de las anteriores. Compárala con lo que cuesta llenar las casillas y mejorarlas, y con el punto de llegada de reglas.md › "Curva y dinero".
 2. Decide el **papel de cada oleada** en una línea (presentación de X, prueba de X, umbral, final...) y qué torreta o estrategia premia cada una. Comprueba que no se repite el mismo truco dos veces seguidas.
 3. Con varios caminos, mide la **amenaza por camino** en cada oleada y en el nivel entero (ver reglas.md › "Varios caminos").
 4. Donde importe que unas naves alcancen a otras, calcula dónde (ver reglas.md › "Alcances").

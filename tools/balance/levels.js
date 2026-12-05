@@ -12,7 +12,6 @@ const LevelsTab = (() => {
 	// La separación entre naves no es del grupo: sale de spawn_spacing.tres según la velocidad de la nave.
 	const GROUP_FIELDS = ["count", "pause_after", "path_index"];
 
-	const PERFECT_WAVE_BONUS = 25; // LevelState.PERFECT_WAVE_BONUS
 
 	// Botón Jugar: protocolo registrado por tools/balance/launcher/registrar.ps1.
 	const PLAY_PROTOCOL = "astro-artillery://play";
@@ -329,9 +328,9 @@ const LevelsTab = (() => {
 	function levelStats(level) {
 		const startMoney = Project.value(Project.ref(Project.node(level.path, null), "starting_money")) || 0;
 		let earned = 0;
-		return level.waves.map((wave, k) => {
+		return level.waves.map((wave) => {
 			const stats = waveStats(wave);
-			stats.money = startMoney + earned + PERFECT_WAVE_BONUS * k;
+			stats.money = startMoney + earned;
 			earned += stats.reward;
 			return stats;
 		});
@@ -370,7 +369,7 @@ const LevelsTab = (() => {
 			{ id: "starting_money", label: "Dinero", title: "starting_money (€)", ref: (l) => Project.ref(Project.node(l.path, null), "starting_money") },
 			{ id: "waves", label: "Oleadas", group: "Calculado", get: (l) => l.waves.length },
 			{ id: "ships", label: "Naves", group: "Calculado", get: (l) => sum(levelStats(l), "ships") },
-			{ id: "reward", label: "Recompensa", group: "Calculado", title: "Suma de las recompensas de todas las naves (con sus trozos), sin las de oleada perfecta", get: (l) => sum(levelStats(l), "reward"), format: (v) => f(v, 0) },
+			{ id: "reward", label: "Recompensa", group: "Calculado", title: "Suma de las recompensas de todas las naves (con sus trozos)", get: (l) => sum(levelStats(l), "reward"), format: (v) => f(v, 0) },
 			{ id: "hp", label: "Vida total", group: "Calculado", title: "Suma de count × hp × health_multiplier de todas las oleadas (con los trozos)", get: (l) => sum(levelStats(l), "hp"), format: (v) => f(v, 0) },
 			{
 				id: "turrets",
@@ -393,7 +392,7 @@ const LevelsTab = (() => {
 			{ id: "reward", label: "Recompensa", group: "Calculado", title: "Recompensas de sus naves (con sus trozos)", get: (w) => waveStatsOf(w).reward, format: (v) => f(v, 0) },
 			{ id: "hp", label: "Vida total", group: "Calculado", title: "count × hp × health_multiplier, con los trozos de split_into", get: (w) => waveStatsOf(w).hp, format: (v) => f(v, 0) },
 			{ id: "duration", label: "Salida (s)", group: "Calculado", title: "Tiempo de la última nave desde la primera (con la separación de spawn_spacing.tres según la velocidad de cada nave y pause_after)", get: (w) => waveStatsOf(w).duration, format: (v) => f(v, 1) },
-			{ id: "money", label: "Dinero antes", group: "Calculado", title: "Inicial + recompensas anteriores + 25 por oleada perfecta", get: (w) => waveStatsOf(w).money, format: (v) => f(v, 0) },
+			{ id: "money", label: "Dinero antes", group: "Calculado", title: "Inicial + recompensas anteriores", get: (w) => waveStatsOf(w).money, format: (v) => f(v, 0) },
 		];
 	}
 

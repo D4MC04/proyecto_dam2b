@@ -137,7 +137,6 @@ ENEMY_VANGUARD_NAME,Vanguard,Vanguard
 ENEMY_VANGUARD_DESC,Rápida y dura a la vez: abre paso en los sectores más peligrosos.,Fast and tough at once: it leads the way in the most dangerous sectors.
 ENEMY_WASP_NAME,Wasp,Wasp
 ENEMY_WASP_DESC,Rápida y algo más dura que un Dart.,"Fast, and a bit tougher than a Dart."
-AWARD_PERFECT,PERFECTA,PERFECT
 HUD_LEVEL_N,SECTOR %d,SECTOR %d
 HUD_WAVE_N,OLEADA %d,WAVE %d
 HUD_WAVE_LAST,ÚLTIMA OLEADA,FINAL WAVE
