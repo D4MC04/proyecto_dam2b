@@ -21,7 +21,7 @@
 - Diseño actual: @docs/DESIGN.md. El detalle por sistema está en docs/design/: leer solo el que toque.
 - Tickets en `docs/tickets/<creador>/nombre.md`: una carpeta por creador, cuyo nombre sale de la variable de entorno `AUTHOR`. Se buscan por nombre con `docs/tickets/*/nombre.md`. Hacer solo el ticket indicado.
 - Antes de implementar, comprobar que no contradice la sección "Decidido" de DESIGN.md. Si contradice, parar y avisar.
-- Al terminar una tarea: actualizar el docs/design/ afectado (y DESIGN.md si cambia algo general) y borrar el archivo de la tarea.
+- Al terminar una tarea, primero revisar que el panel de balanceo sigue al día y funcionando, y actualizarlo si no (`.claude/skills/commit/SKILL.md` › "Panel de balanceo"). Solo después: actualizar el docs/design/ afectado (y DESIGN.md si cambia algo general) y borrar el archivo de la tarea.
 - No crear otros .md sin que se pida.
 
 ## Flujo de tickets
