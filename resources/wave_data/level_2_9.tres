@@ -13,14 +13,14 @@
 script = ExtResource("1_xx2i6")
 enemy_data = ExtResource("enemy_acorazado")
 count = 3
-pause_after = 1.0
+pause_after = 3.0
 path_index = 1
 
 [sub_resource type="Resource" id="Resource_g02"]
 script = ExtResource("1_xx2i6")
 enemy_data = ExtResource("enemy_ariete")
 count = 3
-pause_after = 1.5
+pause_after = 2.5
 
 [sub_resource type="Resource" id="Resource_g03"]
 script = ExtResource("1_xx2i6")
@@ -51,7 +51,7 @@ path_index = 1
 [sub_resource type="Resource" id="Resource_g07"]
 script = ExtResource("1_xx2i6")
 enemy_data = ExtResource("2_lw4xo")
-count = 10
+count = 5
 pause_after = 1.0
 
 [sub_resource type="Resource" id="Resource_g08"]

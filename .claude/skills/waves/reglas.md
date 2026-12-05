@@ -56,6 +56,7 @@ Los mapas ya están hechos y no se tocan: se diseñan las oleadas sobre el mapa 
 ## Curva y dinero
 - No hay respiros: el jugador tiene que currárselo siempre. Sí puede haber picos (pruebas de umbral) y la final.
 - La **última oleada** es la prueba final: la más difícil, la más larga y con todo lo que ha planteado el nivel.
+- **Un mal principio no puede condenar el nivel.** Ya no hay dinero por oleada perfecta, y cada nave que entra es daño y botín perdido: si las primeras oleadas van al límite, un fallo se encadena (menos torretas, más fugas) y se pierde aunque luego se juegue bien. Las primeras oleadas dejan margen (algo de dinero de más con naves frágiles, presentaciones sin naves rápidas que alcancen a la nueva) y se tiene que poder ganar habiendo recibido daño al principio. Ejemplo: en el nivel 1, guardar 200 € las dos primeras oleadas costaba la partida en la 7; con 75 € más en la 1 y la 2 y la 3 más limpia, se gana con 10-25 de vida.
 - Más naves dan más dinero, y más dinero hace más fuerte al jugador: la curva tiene que tener eso en cuenta.
 - **Punto de llegada**, medido antes de la última oleada y con una build con sentido:
   - Nivel 1: todas las casillas llenas y la mitad, o algo menos, en nivel 2.
