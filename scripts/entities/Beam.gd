@@ -46,16 +46,6 @@ static func spawn(turret: Turret) -> Beam:
 			Effect.spawn(world, data.impact_frames, enemy.global_position, enemy.effect_scale())
 	return beam
 
-# Mira pegada al cañón (gira con él); la torreta la enseña durante la carga.
-static func make_sight(turret: Turret) -> Line2D:
-	var sight: Line2D = Line2D.new()
-	var from: Vector2 = turret.data.muzzle_offset
-	sight.points = [from, from + Vector2.UP * turret.data.beam.length]
-	_set_texture(sight, turret.data.beam.sight_texture)
-	sight.visible = false
-	turret.cannon.add_child(sight)
-	return sight
-
 static func _set_texture(line: Line2D, tile: Texture2D) -> void:
 	line.texture = tile
 	line.width = tile.get_height()
