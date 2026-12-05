@@ -8,8 +8,8 @@
 script = ExtResource("1_data")
 name = "ENEMY_ARIETE_NAME"
 hp = 250.0
-speed = 45
-reward = 45
+speed = 75
+reward = 40
 base_damage = 50
 sprite_frames = ExtResource("3_frames")
 collision_shape = ExtResource("2_shape")

@@ -8,7 +8,7 @@
 [ext_resource type="Resource" uid="uid://bh8qdvmr3kaj" path="res://resources/turret_data/rocket_launcher.tres" id="t_rocket_launcher"]
 [ext_resource type="Resource" path="res://resources/turret_data/minigun.tres" id="t_minigun"]
 [ext_resource type="Resource" path="res://resources/turret_data/orbiter.tres" id="t_orbiter"]
-[ext_resource type="Resource" path="res://resources/turret_data/miner.tres" id="t_miner"]
+[ext_resource type="Resource" path="res://resources/turret_data/rail.tres" id="t_rail"]
 [ext_resource type="Resource" uid="uid://cgaty72q84khx" path="res://resources/wave_data/level_4.tres" id="8_2iph1"]
 [ext_resource type="Resource" uid="uid://cgwlj2rcy5217" path="res://resources/wave_data/level_4_4.tres" id="14_ci50m"]
 [ext_resource type="Resource" uid="uid://denqld7yjrx1t" path="res://resources/wave_data/level_4_5.tres" id="15_8f45r"]
@@ -24,7 +24,7 @@
 script = ExtResource("2_2ohtm")
 map = ExtResource("1_2iph1")
 starting_money = 900
-turrets = Array[ExtResource("3_af13n")]([ExtResource("t_turret"), ExtResource("t_rocket_launcher"), ExtResource("t_minigun"), ExtResource("t_orbiter"), ExtResource("t_miner")])
+turrets = Array[ExtResource("3_af13n")]([ExtResource("t_turret"), ExtResource("t_rocket_launcher"), ExtResource("t_rail"), ExtResource("t_minigun"), ExtResource("t_orbiter")])
 waves = Array[ExtResource("7_jxj2i")]([ExtResource("8_2iph1"), ExtResource("wave_4_2"), ExtResource("wave_4_3"), ExtResource("14_ci50m"), ExtResource("15_8f45r"), ExtResource("16_keu85"), ExtResource("17_7vt8a"), ExtResource("16_8f45r"), ExtResource("17_keu85"), ExtResource("18_7vt8a")])
 sector_name = "SECTOR_4_NAME"
 radar_distance = 0.46

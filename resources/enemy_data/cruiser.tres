@@ -7,10 +7,10 @@
 [resource]
 script = ExtResource("1_data")
 name = "ENEMY_CRUISER_NAME"
-hp = 200.0
-speed = 60
-reward = 40
-base_damage = 20
+hp = 150.0
+speed = 150
+reward = 30
+base_damage = 25
 sprite_frames = ExtResource("3_frames")
 collision_shape = ExtResource("2_shape")
 rotate_sprite = true

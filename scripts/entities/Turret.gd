@@ -86,8 +86,6 @@ var _beam_charge: float = 0.0
 var _beam_charge_time: float = 0.0
 # Haz que está saliendo: mientras dura, el cañón no gira.
 var _beam: Beam
-# Mira de las torretas de haz; solo se ve durante la carga.
-var _sight: Line2D
 # Sonido de disparo; con poca polifonía, 10 torretas juntas no saturan.
 var _shoot_player: AudioStreamPlayer2D = AudioStreamPlayer2D.new()
 var _shoot_fade: Tween
@@ -141,10 +139,7 @@ func _ready() -> void:
 	IdlePreview.play_idle(sprite)
 	cannon.sprite_frames = data.cannon
 	if data.beam:
-		_sight = Beam.make_sight(self)
 		_beam_charge_time = _animation_time(data.cannon, &"fire_0", data.beam.fire_frame)
-		cannon.animation_changed.connect(_update_sight)
-		cannon.frame_changed.connect(_update_sight)
 	if _is_static() or data.beam:
 		_strike_delay = _animation_time(data.cannon, &"fire_0", _fire_frame())
 		cannon.play()
@@ -413,11 +408,6 @@ func _fire_beam(charge_time: float) -> void:
 		_charge_player.stop()
 	_play_shoot()
 	_beam = Beam.spawn(self)
-
-# La mira del haz solo se ve durante la carga.
-func _update_sight() -> void:
-	var charging: bool = cannon.animation == &"fire_0" and not disabled and cannon.frame < data.beam.fire_frame
-	_sight.visible = charging or cannon.animation == &"hold"
 
 func _has_spin() -> bool:
 	return data.spin_up_time > 0.0
