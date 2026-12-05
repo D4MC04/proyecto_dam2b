@@ -64,6 +64,10 @@ const STATUS_COLORS: Dictionary[WaveStatus, Color] = {
 	WaveStatus.COMPLETE: Color("#7fa6b8"),
 }
 
+# Flecha de 4x6 px (medidas pares para que se reparta igual el hueco del botón). X = píxel pintado.
+const ARROW_ROWS: Array[String] = ["XX..", ".XX.", "..XX", "..XX", ".XX.", "XX.."]
+const ARROW_COLOR: Color = Color(0.82, 0.91, 1.0)
+
 @onready var turrets_tab: Button = %TurretsTab
 @onready var waves_tab: Button = %WavesTab
 @onready var turrets_page: Control = %TurretsPage
@@ -362,9 +366,33 @@ func _style_wave_controls() -> void:
 		arrow.add_theme_stylebox_override("pressed", ClippedBoxStyle.create(TAB_ACTIVE_BG_COLOR, TAB_ACTIVE_BORDER_COLOR))
 		arrow.add_theme_stylebox_override("disabled", ClippedBoxStyle.create(CONTROL_DISABLED_BG_COLOR, TAB_BORDER_COLOR))
 		arrow.add_theme_color_override("font_disabled_color", CONTROL_ICON_DIM_COLOR)
+		# Flecha dibujada en vez del texto de la fuente: su glifo no se podía centrar.
+		var points_right: bool = arrow == next_wave_arrow or arrow == speed_up_arrow
+		arrow.text = ""
+		arrow.icon = _make_arrow_icon(points_right)
+		arrow.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		arrow.expand_icon = false
+		for state: String in ["normal", "hover", "pressed", "disabled"]:
+			var box: StyleBox = arrow.get_theme_stylebox(state)
+			box.content_margin_left = 0
+			box.content_margin_right = 0
+			box.content_margin_top = 0
+			box.content_margin_bottom = 0
+		for icon_color: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+			arrow.add_theme_color_override(icon_color, ARROW_COLOR)
+		arrow.add_theme_color_override("icon_disabled_color", CONTROL_ICON_DIM_COLOR)
 	for button: Button in [next_wave_button, auto_wave_button, prev_wave_arrow, next_wave_arrow, speed_down_arrow, speed_up_arrow]:
 		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	show_speed(_speed)
+
+# Textura blanca de la flecha (hacia la derecha o, reflejada, hacia la izquierda).
+func _make_arrow_icon(points_right: bool) -> ImageTexture:
+	var image: Image = Image.create_empty(ARROW_ROWS[0].length(), ARROW_ROWS.size(), false, Image.FORMAT_RGBA8)
+	for y: int in ARROW_ROWS.size():
+		for x: int in ARROW_ROWS[y].length():
+			if ARROW_ROWS[y][x] == "X":
+				image.set_pixel(x if points_right else ARROW_ROWS[y].length() - 1 - x, y, Color.WHITE)
+	return ImageTexture.create_from_image(image)
 
 # El centro de la fila de velocidad no se pulsa: gris azulado en ×1, ámbar en ×2 y ×4.
 func _style_speed_label(fast: bool) -> void:
