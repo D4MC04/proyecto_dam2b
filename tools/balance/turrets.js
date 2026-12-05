@@ -28,6 +28,8 @@ const TurretsTab = (() => {
 
 	let rows = [];
 	let table = null;
+	let aimTable = null;
+	const TURRET_AIM = "resources/turret_aim.tres";
 
 	async function load() {
 		rows = [];
@@ -226,7 +228,6 @@ const TurretsTab = (() => {
 				cellTitle: (row) => (row.shape ? row.shape.path : ""),
 			},
 			turretColumn("min_range", "Mín.", "Torreta", "min_range (px): con más de 0, el alcance es un anillo"),
-			turretColumn("turn_speed", "Giro", "Torreta", "turn_speed (°/s); 0 = no gira"),
 			{
 				id: "damage",
 				label: "Daño",
@@ -298,11 +299,34 @@ const TurretsTab = (() => {
 		];
 	}
 
+	// Valor único de giro del cañón (turret_aim.tres): una tabla de una fila encima de la de torretas.
+	function aimColumns() {
+		return [
+			{
+				id: "turn_speed",
+				label: "Giro del cañón (°/s)",
+				group: "Todas las torretas con cañón",
+				title: "turn_speed de turret_aim.tres (°/s): la misma velocidad de giro para todas las torretas que giran el cañón",
+				ref: () => {
+					const n = Project.node(TURRET_AIM, null);
+					return n ? Project.ref(n, "turn_speed") : null;
+				},
+			},
+		];
+	}
+
 	function render(container) {
-		table = BalanceTable.create(container, columns(), rows);
+		const aimBox = document.createElement("div");
+		const turretsBox = document.createElement("div");
+		container.replaceChildren(aimBox, turretsBox);
+		aimTable = BalanceTable.create(aimBox, aimColumns(), [{}]);
+		table = BalanceTable.create(turretsBox, columns(), rows);
 	}
 
 	function refresh() {
+		if (aimTable) {
+			aimTable.refresh();
+		}
 		if (table) {
 			table.refresh();
 		}

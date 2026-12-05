@@ -11,6 +11,8 @@ signal combat_stats_changed
 @export var data: TurretData
 @export var bullet_scene: PackedScene
 
+## Apuntado común: velocidad de giro de todas las torretas con cañón.
+const AIM: TurretAim = preload("res://resources/turret_aim.tres")
 # Margen para disparar sin que el cañón esté perfectamente alineado.
 const AIM_TOLERANCE: float = deg_to_rad(12.0)
 # Cambia de sentido de giro solo si el otro tarda menos de esta fracción del tiempo del actual.
@@ -59,7 +61,7 @@ var damage_dealt: float = 0.0
 var enemies_in_range: Array[Enemy] = []
 var _shots: int = 0
 var _target: Enemy = null
-# Giro con turn_speed > 0: sentido elegido (+1, -1 o 0 sin elegir) para el objetivo _turn_target y
+# Giro del cañón: sentido elegido (+1, -1 o 0 sin elegir) para el objetivo _turn_target y
 # velocidad angular (rad/s) de ese enemigo vista desde la torreta en el último cálculo.
 var _turn_direction: int = 0
 var _turn_target: Enemy = null
@@ -347,10 +349,7 @@ func _update_cannon(delta: float) -> void:
 	if is_instance_valid(_beam):
 		return
 	# Gira poco a poco hacia el lado con el que alcanza antes al enemigo; sin enemigo se queda donde está.
-	if data.turn_speed > 0:
-		_turn_toward(target, delta)
-	else:
-		cannon.rotation = _target_angle(target)
+	_turn_toward(target, delta)
 	if data.beam:
 		_update_beam(delta, target)
 		return
@@ -512,7 +511,7 @@ func _target_angle(target: Enemy) -> float:
 # el sentido con el que lo alcanza antes (ver _best_turn_direction) y lo mantiene mientras el objetivo
 # sea el mismo, salvo que el otro sea claramente mejor.
 func _turn_toward(target: Enemy, delta: float) -> void:
-	var step: float = deg_to_rad(data.turn_speed) * delta
+	var step: float = deg_to_rad(AIM.turn_speed) * delta
 	var goal: float = _target_angle(target)
 	if target != _turn_target or absf(angle_difference(cannon.rotation, goal)) <= AIM_TOLERANCE:
 		_turn_target = target
@@ -543,7 +542,7 @@ func _turn_times(target: Enemy, goal: float) -> Dictionary:
 	var enemy_rate: float = 0.0
 	if offset.length_squared() > 0.0:
 		enemy_rate = offset.cross(target.get_move_velocity()) / offset.length_squared()
-	var turn_rate: float = deg_to_rad(data.turn_speed)
+	var turn_rate: float = deg_to_rad(AIM.turn_speed)
 	var distances: Dictionary = _turn_distances(goal)
 	var times: Dictionary = {1: INF, -1: INF}
 	# El enemigo se aleja o se acerca al cañón según su propia velocidad angular.

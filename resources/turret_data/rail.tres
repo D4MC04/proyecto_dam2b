@@ -23,7 +23,6 @@ sprite_frames = ExtResource("5")
 attack_range = ExtResource("2")
 muzzle_offset = Vector2(0, -14)
 cannon = ExtResource("7")
-turn_speed = 300.0
 beam = ExtResource("3")
 fusion = ExtResource("fusion")
 amp_effect = ExtResource("amp")
