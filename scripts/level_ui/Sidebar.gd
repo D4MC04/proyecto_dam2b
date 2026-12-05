@@ -362,6 +362,13 @@ func _style_wave_controls() -> void:
 		arrow.add_theme_stylebox_override("pressed", ClippedBoxStyle.create(TAB_ACTIVE_BG_COLOR, TAB_ACTIVE_BORDER_COLOR))
 		arrow.add_theme_stylebox_override("disabled", ClippedBoxStyle.create(CONTROL_DISABLED_BG_COLOR, TAB_BORDER_COLOR))
 		arrow.add_theme_color_override("font_disabled_color", CONTROL_ICON_DIM_COLOR)
+		# Sin márgenes de contenido: con 4 px a cada lado, el texto no cabe en 16 px y se descentra.
+		for state: String in ["normal", "hover", "pressed", "disabled"]:
+			var box: StyleBox = arrow.get_theme_stylebox(state)
+			box.content_margin_left = 0
+			box.content_margin_right = 0
+			box.content_margin_top = 0
+			box.content_margin_bottom = 0
 	for button: Button in [next_wave_button, auto_wave_button, prev_wave_arrow, next_wave_arrow, speed_down_arrow, speed_up_arrow]:
 		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	show_speed(_speed)
