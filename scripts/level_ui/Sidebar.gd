@@ -64,6 +64,10 @@ const STATUS_COLORS: Dictionary[WaveStatus, Color] = {
 	WaveStatus.COMPLETE: Color("#7fa6b8"),
 }
 
+# Margen (px) que corre el glifo de las flechas a la derecha y hacia arriba: la fuente lo deja descentrado.
+const ARROW_GLYPH_SHIFT_RIGHT: int = 1
+const ARROW_GLYPH_SHIFT_UP: int = 3
+
 @onready var turrets_tab: Button = %TurretsTab
 @onready var waves_tab: Button = %WavesTab
 @onready var turrets_page: Control = %TurretsPage
@@ -362,13 +366,13 @@ func _style_wave_controls() -> void:
 		arrow.add_theme_stylebox_override("pressed", ClippedBoxStyle.create(TAB_ACTIVE_BG_COLOR, TAB_ACTIVE_BORDER_COLOR))
 		arrow.add_theme_stylebox_override("disabled", ClippedBoxStyle.create(CONTROL_DISABLED_BG_COLOR, TAB_BORDER_COLOR))
 		arrow.add_theme_color_override("font_disabled_color", CONTROL_ICON_DIM_COLOR)
-		# Sin márgenes de contenido: con 4 px a cada lado, el texto no cabe en 16 px y se descentra.
+		# El glifo de la fuente queda más abajo y a la izquierda del centro: se compensa con margen.
 		for state: String in ["normal", "hover", "pressed", "disabled"]:
 			var box: StyleBox = arrow.get_theme_stylebox(state)
-			box.content_margin_left = 0
+			box.content_margin_left = ARROW_GLYPH_SHIFT_RIGHT
 			box.content_margin_right = 0
 			box.content_margin_top = 0
-			box.content_margin_bottom = 0
+			box.content_margin_bottom = ARROW_GLYPH_SHIFT_UP
 	for button: Button in [next_wave_button, auto_wave_button, prev_wave_arrow, next_wave_arrow, speed_down_arrow, speed_up_arrow]:
 		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	show_speed(_speed)
