@@ -69,6 +69,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 ### Construcción
 - Si se piden retoques de algo que ya existe, se parte de sus píxeles y solo se toca lo pedido: no se redibuja ni se "mejora" el resto de paso. Ejemplo: en el Rail de nivel 1 se pidió quitar cuatro puntos y doblar el agarre, y rehacerlo entero se rechazó.
 - Los sprites salen de un generador en `scripts/tools/` (plantilla de texto de un carácter por píxel, a veces de la mitad izquierda reflejada, o figuras calculadas), no se pintan a mano ni se editan sueltos: así se pueden rehacer y retocar. Los `.gd` se lanzan con `godot --headless --path . -s scripts/tools/<x>.gd`.
+- Lo que tiene varias capas (base y cañón de una torreta, piezas de una nave) pierde opacidad entero, no capa a capa: en un `CanvasGroup` con la transparencia en su `self_modulate` (o un grupo de canvas mientras dure el efecto). Si no, a través del cañón se ve la placa. Ejemplo: vista previa de construir, holograma de `Turret.play_build()` e icono de la tienda sin dinero.
 - Cajas, marcos y paneles de UI se pintan en código con los estilos que ya hay (`ClippedBoxStyle`, `OverlayFrame`, `TabletFrameStyle`), no como PNG nuevos.
 
 ## Preferencias vistas
