@@ -25,8 +25,8 @@ Recursos en `resources/enemy_data/` (los archivos conservan el nombre de antes; 
 | `nave_normal` | Corsair | 100 | 1,67 (100) | 20 | 15 | 12 | 1 | El estándar, la referencia |
 | `nave_agresiva` | Frigate | 125 | 2,08 (125) | 25 | 20 | 12 | 1 | Un Corsair mejorado |
 | `cruiser` | Cruiser | 150 | 2,5 (150) | 30 | 25 | 13 | 2 | Pesado y tan rápido como un Dart |
-| `ariete` | Ram | 250 | 1,25 (75) | 40 | 50 | 13 | 2 | Daño enorme a la estación |
-| `acorazado` | Juggernaut | 500 | 1,25 (75) | 50 | 40 | 14 | 2 | El tanque |
+| `ariete` | Ram | 250 | 1,67 (100) | 50 | 50 | 13 | 2 | Daño enorme a la estación |
+| `acorazado` | Juggernaut | 500 | 1,25 (75) | 50 | 35 | 14 | 2 | El tanque |
 | `nodriza` | Mothership | 750 | 0,75 (45) | 130 | 50 | 14 | 8 | Miniboss (ver abajo) |
 | `reparadora` | Mender | 100 | 0,75 (45) | 25 | 5 | 12 | 6 | Se vacía para curar (ver Curación) |
 | `saboteadora` | Payload | 100 | 0,75 (45) | 25 | 25 | 13 | 8 | Bomba: explota al morir (ver Habilidades) |
