@@ -280,6 +280,7 @@ const TurretsTab = (() => {
 			attackColumn("orbit", "orbit_speed", "Vel. giro", "Órbita", "orbit_speed (°/s): velocidad de las cargas"),
 			attackColumn("orbit", "hit_radius", "Choque", "Órbita", "hit_radius (px) entre el centro de una carga y el de la nave a la que choca"),
 			turretColumn("overheat_shots", "Disparos", "Sobrecalentamiento", "overheat_shots: disparos hasta pararse (0 = no se calienta)"),
+			turretColumn("warmup_shots", "Calentamiento", "Sobrecalentamiento", "warmup_shots: disparos hasta llegar a la cadencia mínima (0 o más que Disparos = Disparos)"),
 			turretColumn("overheat_min_cooldown", "Cad. mín.", "Sobrecalentamiento", "overheat_min_cooldown (s): cooldown a tope"),
 			turretColumn("overheat_time", "Parada", "Sobrecalentamiento", "overheat_time (s) parada al sobrecalentarse"),
 			turretColumn("overheat_cool_time", "Enfriado", "Sobrecalentamiento", "overheat_cool_time (s) en perder todo el calor sin objetivo"),

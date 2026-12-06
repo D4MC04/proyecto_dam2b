@@ -44,7 +44,6 @@ const HEAT_TINT: Color = Color(1.0, 0.3, 0.2)
 const OVERHEAT_FLASH: Color = Color(2.5, 0.6, 0.3)
 const OVERHEAT_BLINK: float = 0.12
 # Con este calor ya dispara a la cadencia máxima; de ahí al sobrecalentamiento sigue a tope.
-const FULL_SPEED_HEAT: float = 0.5
 # Tubos rotativos (ver TurretData.spin_up_time): segundos en frenar del todo y tope de velocidad de
 # la animación "spin" respecto a la de la cadencia base, para que a tope no pase de 60 frames/s.
 const SPIN_DOWN_TIME: float = 0.6
@@ -478,12 +477,17 @@ func _update_overheat(delta: float, has_target: bool) -> bool:
 	_show_heat(false)
 	return false
 
-# Cuanto más caliente, menos cooldown. Empieza lento, acelera (curva al cuadrado) y desde
-# FULL_SPEED_HEAT dispara a la cadencia máxima hasta sobrecalentarse.
+# Cuanto más caliente, menos cooldown. Empieza lento, acelera (curva al cuadrado) y tras warmup_shots
+# disparos seguidos dispara a la cadencia máxima hasta sobrecalentarse.
 func _heat_cooldown() -> float:
+	# warmup_shots nunca pasa de overheat_shots; sin configurar, llega a tope justo al sobrecalentarse.
+	var warmup: float = float(data.overheat_shots)
+	if data.warmup_shots > 0:
+		warmup = minf(float(data.warmup_shots), warmup)
 	# Amplificada llega antes a la cadencia máxima.
-	var full_speed_heat: float = FULL_SPEED_HEAT / amp_value(AmpEffect.Kind.HEAT, 1.0)
-	var t: float = minf(_heat / full_speed_heat, 1.0)
+	warmup /= amp_value(AmpEffect.Kind.HEAT, 1.0)
+	# _heat sube 1 / overheat_shots por disparo: _heat * overheat_shots son las balas disparadas.
+	var t: float = minf(_heat * float(data.overheat_shots) / warmup, 1.0)
 	return lerpf(data.attack_cooldown, data.overheat_min_cooldown, t * t)
 
 # Halo y chispas de calor (HeatGlow) en la boca del cañón; se crea la primera vez que hay calor.
