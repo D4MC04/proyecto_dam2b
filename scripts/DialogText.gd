@@ -54,6 +54,9 @@ func advance() -> void:
 ## Pone en `label` lo que toca y lo escribe letra a letra con `tween` (recién creado), desde lo que ya
 ## estaba escrito. Al acabar se llama a `on_typed`.
 func type_into(label: Label, tween: Tween, time_per_char: float, on_typed: Callable) -> void:
+	# Las líneas se parten con el texto entero y solo se dibujan las letras ya escritas: una palabra que
+	# no cabe empieza a escribirse ya en la línea siguiente, en vez de saltar a ella a medias.
+	label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	var from: int = typed_before()
 	label.text = visible_text()
 	label.visible_characters = from
