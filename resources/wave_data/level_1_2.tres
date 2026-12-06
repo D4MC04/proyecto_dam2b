@@ -14,13 +14,13 @@ pause_after = 2.5
 [sub_resource type="Resource" id="Resource_o4464"]
 script = ExtResource("1_kedio")
 enemy_data = ExtResource("6_kedio")
-count = 5
+count = 10
 pause_after = 2.5
 
 [sub_resource type="Resource" id="Resource_gfr8r"]
 script = ExtResource("1_kedio")
 enemy_data = ExtResource("6_kedio")
-count = 5
+count = 10
 pause_after = 2.5
 
 [sub_resource type="Resource" id="Resource_5hn52"]
