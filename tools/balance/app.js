@@ -132,7 +132,8 @@ const BalanceApp = (() => {
 		setStatus("Guardando…");
 		try {
 			const saved = await Project.save();
-			setStatus(`Guardado en ${saved.length} archivo(s): ${saved.join(", ")}`, "ok");
+			const reimport = saved.includes("translations/textos.csv") ? " · Reimporta textos.csv (abre el editor de Godot una vez o «Godot --headless --import --path .») o el juego seguirá con los textos viejos." : "";
+			setStatus(`Guardado en ${saved.length} archivo(s): ${saved.join(", ")}${reimport}`, "ok");
 			return true;
 		} catch (e) {
 			console.error(e);

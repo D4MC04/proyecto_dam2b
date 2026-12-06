@@ -293,6 +293,11 @@ button.primary {
 	-moz-appearance: textfield;
 }
 
+.balance-table input[type="text"] {
+	width: 150px;
+	text-align: left;
+}
+
 .balance-table input::-webkit-inner-spin-button,
 .balance-table input::-webkit-outer-spin-button {
 	-webkit-appearance: none;

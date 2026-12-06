@@ -24,3 +24,6 @@ trailer/
 # Escenas y scripts de prueba de /test (se borran antes de /merge)
 scenes/dev_preview/
 scripts/dev_preview/
+
+# Ejecutable portable (se regenera con tools/export/exportar.ps1)
+/AstroArtillery.exe
