@@ -1,30 +1,20 @@
-// Pestaña Diálogos: textos de translations/textos.csv (keys,es,en) agrupados por diálogo, es y en lado a lado.
+// Pestañas Diálogos y Textos: textos de translations/textos.csv (keys,es,en) agrupados, es y en lado a lado.
+// Las dos salen de la misma fábrica (createTextsTab): leen y guardan igual y cada una tiene sus grupos.
 // Guardar cambia solo las filas editadas: el resto del archivo se queda byte a byte igual.
 "use strict";
 
-const DialogsTab = (() => {
+function createTextsTab(config) {
 	const CSV_PATH = "translations/textos.csv";
 	const LANGS = ["es", "en"];
-	// Cada diálogo, en el orden en que se enseñan, con el recuadro donde sale (ver BOXES). Lo que no encaja
-	// en ninguno va a "el resto de claves".
-	const GROUPS = [
-		{ id: "intro", label: "Llamada de NOVA (INTRO_CALL)", box: "intro", test: (k) => k.startsWith("INTRO_CALL") },
-		{ id: "station", label: "Tutorial: estación (TUTORIAL_STATION*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_STATION") },
-		{ id: "upgrade", label: "Tutorial: mejora (TUTORIAL_UPGRADE_*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_UPGRADE_") },
-		{ id: "powers", label: "Tutorial: poderes (TUTORIAL_POWERS_*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_POWERS_") },
-		{ id: "tutorial", label: "Tutorial del nivel de emergencia (TUTORIAL_*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_") && k !== "TUTORIAL_SKIP" },
-		{ id: "office", label: "Tutorial de la oficina (OFFICE_TUTORIAL_*)", box: "office", test: (k) => k.startsWith("OFFICE_TUTORIAL_") },
-	];
+	// Los grupos de cada pestaña, en el orden en que se enseñan. Lo que no
+	// encaja en ninguno va a "el resto de claves".
+	const GROUPS = config.groups;
 	// Marcas de los textos de NOVA, como en scripts/DialogText.gd: salto de página y pausa (sigue en la misma página).
 	const PAGE_BREAK = "|";
 	const PAUSE = "*";
 	// Recuadro de cada diálogo: el MessageLabel de su escena, del que se leen el ancho, el tamaño de letra
 	// y las líneas que se ven, para partir las líneas como el juego.
-	const BOXES = {
-		intro: { scene: "scenes/MainMenu.tscn", parent: "IntroDialog/Box/Margin/Row/Column" },
-		tutorial: { scene: "scenes/level_ui/TutorialHints.tscn", parent: "Box/Margin/Row/Column" },
-		office: { scene: "scenes/MainMenu.tscn", parent: "OfficeTutorial/Box/Margin/Row/Column" },
-	};
+	const BOXES = config.boxes || {};
 	const DEFAULT_BOX = { width: 418, fontSize: 24, maxLines: 2 };
 	// La fuente es la del tema del juego (default_font).
 	const THEME_PATH = "assets/ui/menu_theme.tres";
@@ -137,7 +127,9 @@ const DialogsTab = (() => {
 			rows.push({ key, cells });
 		}
 		await loadBoxes();
-		await loadFont();
+		if (Object.keys(BOXES).length > 0) {
+			await loadFont();
+		}
 	}
 
 	// Lee de cada escena el MessageLabel de su recuadro; si no está, vale el recuadro de siempre.
@@ -423,10 +415,10 @@ const DialogsTab = (() => {
 		container.innerHTML = "";
 		const note = document.createElement("p");
 		note.className = "dialogs-notice";
-		note.id = "dialogs-notice";
+		note.id = `${config.id}-notice`;
 		const hint = document.createElement("p");
 		hint.className = "hint-line";
-		hint.textContent = `Marcas: «${PAGE_BREAK}» salto de página (tras el clic, borra y empieza otra); «${PAUSE}» pausa (NOVA para con la flecha y, tras el clic, sigue en la misma página). Solo cortan las marcas: debajo de cada texto se ve cómo queda en el recuadro del juego, página a página, y ⚠ avisa si una página no cabe. El juego lee los .translation que Godot genera al importar textos.csv: tras guardar hay que reimportar (ver docs/CLAUDE-CODE.md).`;
+		hint.textContent = config.hint(PAGE_BREAK, PAUSE);
 		bodyEl = document.createElement("div");
 		container.append(note, hint, buildToolbar(), bodyEl);
 		renderBody();
@@ -517,7 +509,7 @@ const DialogsTab = (() => {
 	}
 
 	function updateNotice() {
-		const el = document.getElementById("dialogs-notice");
+		const el = document.getElementById(`${config.id}-notice`);
 		if (!el) {
 			return;
 		}
@@ -542,9 +534,47 @@ const DialogsTab = (() => {
 		}
 	}
 
-	return { id: "dialogs", label: "Diálogos", load, render, refresh, onSaved, replaceCell, scanCsv, textRef, splitPages, wrap };
-})();
+	return { id: config.id, label: config.label, load, render, refresh, onSaved, replaceCell, scanCsv, textRef, splitPages, wrap };
+}
+
+const RELOAD_HINT = "El juego lee los .translation que Godot genera al importar textos.csv: tras guardar hay que reimportar (ver docs/CLAUDE-CODE.md).";
+
+// Diálogos de NOVA (llamada y tutoriales), con su vista previa en el recuadro del juego.
+const DialogsTab = createTextsTab({
+	id: "dialogs",
+	label: "Diálogos",
+	groups: [
+		{ id: "intro", label: "Llamada de NOVA (INTRO_CALL)", box: "intro", test: (k) => k.startsWith("INTRO_CALL") },
+		{ id: "station", label: "Tutorial: estación (TUTORIAL_STATION*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_STATION") },
+		{ id: "upgrade", label: "Tutorial: mejora (TUTORIAL_UPGRADE_*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_UPGRADE_") },
+		{ id: "powers", label: "Tutorial: poderes (TUTORIAL_POWERS_*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_POWERS_") },
+		{ id: "tutorial", label: "Tutorial del nivel de emergencia (TUTORIAL_*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_") && k !== "TUTORIAL_SKIP" },
+		{ id: "office", label: "Tutorial de la oficina (OFFICE_TUTORIAL_*)", box: "office", test: (k) => k.startsWith("OFFICE_TUTORIAL_") },
+	],
+	boxes: {
+		intro: { scene: "scenes/MainMenu.tscn", parent: "IntroDialog/Box/Margin/Row/Column" },
+		tutorial: { scene: "scenes/level_ui/TutorialHints.tscn", parent: "Box/Margin/Row/Column" },
+		office: { scene: "scenes/MainMenu.tscn", parent: "OfficeTutorial/Box/Margin/Row/Column" },
+	},
+	hint: (pageBreak, pause) => `Marcas: «${pageBreak}» salto de página (tras el clic, borra y empieza otra); «${pause}» pausa (NOVA para con la flecha y, tras el clic, sigue en la misma página). Solo cortan las marcas: debajo de cada texto se ve cómo queda en el recuadro del juego, página a página, y ⚠ avisa si una página no cabe. ${RELOAD_HINT}`,
+});
+
+// Textos descriptivos del juego (fichas de torretas y naves, habilidades, logros, sectores). Sin recuadro
+// que medir: solo el contador de caracteres. Los textos de interfaz y los diálogos de NOVA no entran.
+const TextsTab = createTextsTab({
+	id: "texts",
+	label: "Textos",
+	groups: [
+		{ id: "turrets", label: "Torretas (TURRET_*_NAME / _DESC)", test: (k) => /^TURRET_.+_(NAME|DESC)$/.test(k) },
+		{ id: "enemies", label: "Naves (ENEMY_*_NAME / _DESC)", test: (k) => /^ENEMY_.+_(NAME|DESC)$/.test(k) },
+		{ id: "abilities", label: "Habilidades de las naves (ABILITY_*)", test: (k) => k.startsWith("ABILITY_") },
+		{ id: "achievements", label: "Logros (ACH_*)", test: (k) => k.startsWith("ACH_") },
+		{ id: "sectors", label: "Sectores (SECTOR_*_NAME)", test: (k) => /^SECTOR_.+_NAME$/.test(k) },
+	],
+	hint: () => `Nombres y descripciones del juego, en español e inglés. Los textos de interfaz (botones, cabeceras, HUD…) y los diálogos de NOVA no salen aquí: los de NOVA están en Diálogos y el resto, en «Todos los textos». ${RELOAD_HINT}`,
+});
 
 if (typeof module !== "undefined") {
 	module.exports = DialogsTab;
+	module.exports.TextsTab = TextsTab;
 }
