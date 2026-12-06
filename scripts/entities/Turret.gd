@@ -27,6 +27,8 @@ const ENABLE_FLASH_TIME: float = 0.3
 const BUILD_SHADER: Shader = preload("res://resources/shaders/hologram_build.gdshader")
 const BUILD_TIME: float = 0.8
 const BUILD_TRAIL: float = 5.0
+# Márgenes (px) del grupo de canvas del holograma, como los de CanvasGroup.
+const BUILD_GROUP_MARGIN: float = 10.0
 # Al llegarle la onda de un Amplificador: escaneo ámbar ligero, más corto que el de construir.
 const AMP_SCAN_SHADER: Shader = preload("res://resources/shaders/amp_scan.gdshader")
 const AMP_SCAN_TIME: float = 0.45
@@ -104,6 +106,7 @@ var _transform_layers: Array[AnimatedSprite2D] = []
 var amp_level: int = 0
 var _amp_scan: ShaderMaterial
 var _amp_scan_tween: Tween
+var _build_tween: Tween
 var _sparks: EmpSparks
 # Minero: estado del nivel (oleada en curso y dinero).
 var _level_state: LevelState
@@ -815,11 +818,22 @@ func play_build() -> void:
 	material.set_shader_parameter("progress", 0.0)
 	sprite.material = material
 	cannon.material = material
-	var tween: Tween = create_tween()
-	tween.tween_method(func(value: float) -> void: material.set_shader_parameter("progress", value), 0.0, 1.0, BUILD_TIME)
-	tween.tween_callback(func() -> void:
+	# Mientras dura, la torreta se pinta como un grupo (lo que hace un CanvasGroup, sin cambiar la escena):
+	# el holograma es transparente entero y la placa no se ve a través del cañón (ver el shader).
+	_set_canvas_group(true)
+	if _build_tween:
+		_build_tween.kill()
+	_build_tween = create_tween()
+	_build_tween.tween_method(func(value: float) -> void: material.set_shader_parameter("progress", value), 0.0, 1.0, BUILD_TIME)
+	_build_tween.tween_callback(func() -> void:
 		sprite.material = null
-		cannon.material = null)
+		cannon.material = null
+		_set_canvas_group(false))
+
+func _set_canvas_group(enabled: bool) -> void:
+	var mode: RenderingServer.CanvasGroupMode = RenderingServer.CANVAS_GROUP_MODE_TRANSPARENT if enabled else RenderingServer.CANVAS_GROUP_MODE_DISABLED
+	RenderingServer.canvas_item_set_canvas_group_mode(get_canvas_item(), mode, BUILD_GROUP_MARGIN, true, BUILD_GROUP_MARGIN)
+	queue_redraw()
 
 ## Al mejorar: si la fusionada tiene `upgrade_frames`, en vez del holograma se ve la transformación de
 ## las piezas (la base y el cañón se ocultan y no dispara hasta que acaba). Si la animación viene en dos

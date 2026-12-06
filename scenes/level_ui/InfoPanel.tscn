@@ -148,13 +148,6 @@ custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="ScanFlash" type="ColorRect" parent="Content/Screen"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-color = Color(0.2509804, 0.8784314, 0.9411765, 0.2)
-
 [node name="PowersHeader" parent="Content" instance=ExtResource("6_header")]
 layout_mode = 2
 title = "HEADER_POWERS"

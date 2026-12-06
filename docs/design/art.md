@@ -221,6 +221,10 @@ Estilo propio (torretas, enemigos nuevos, estación, tileset de espacio). Cada s
 - Enemigos nuevos: `<nombre>_<frame>.png`.
 - Los `SpriteFrames` que agrupan estos PNG están en `resources/sprite_frames/` con el nombre de la torreta o el enemigo.
 
+## Icono del juego
+
+`assets/icon/`: `game_icon.png` (256x256, `config/icon`: ventana y barra de tareas) y `game_icon.ico` (16, 32, 48, 64, 128 y 256 px; `config/windows_native_icon` y `application/icon` del preset "Windows Portable", que con `application/modify_resources` lo mete en el `.exe` al exportar). Es la estación sin marco ni fondo, solo el dibujo con su contorno `#0c0e16` sobre transparente, en dos dibujos propios: el de 32x32 (anillo de metal de 2 px con la luz girando arriba a la izquierda y el canto exterior más claro, cuatro radios, buje con cúpula `#12223e`/`#224a70` y brillo cian `#40e0f0`/`#befaff`, y cuatro placas solares en rombo con la rampa de cristal en las diagonales, pegadas al anillo) y el de 16x16 (anillo, cúpula con brillo y las placas como cuadrados de 2x2; sin radios, que no caben). Los demás tamaños salen de ellos escalando en enteros: 48 = 16 ×3; 64, 128 y 256 = 32 ×2, ×4 y ×8. Lo genera `scripts/tools/make_icon.py` (`python scripts/tools/make_icon.py --write 1`; con `--preview <carpeta>` saca las láminas de los tres bocetos sin tocar el proyecto).
+
 ## Assets pendientes
 
 `assets/pending/` guarda diseños que han gustado pero aún no se usan, para aprovecharlos o tomarlos de referencia: ordenados por carpetas de categoría (`ui/`, `naves/`, `torretas/`, `oficina/`, `fondos/`...) y, dentro, una carpeta por diseño, con sus PNG y su generador. Los diseños descartados y los assets que dejan de usarse van aquí siempre, sin que haga falta pedirlo (skill `design`). Lleva `.gdignore`, así que Godot no los importa ni van en el juego exportado; al usar uno, se pasa a su sitio y se borra de aquí.
@@ -230,6 +234,7 @@ Estilo propio (torretas, enemigos nuevos, estación, tileset de espacio). Cada s
 - `torretas/rail_mira/`: la línea de puntería que tenían el Rail y el Rail Gauss mientras cargaban (tile que se repite a lo largo).
 - `torretas/amplificador_mayor/` y `torretas/excavadora/`: los niveles 2 del Amplificador y del Minero, que de momento solo tienen un nivel. Sus PNG y sus `SpriteFrames` (las rutas de dentro son las de `assets/sprites/turrets/<x>_fusion/`, donde estaban). El generador del Amplificador mayor es `scripts/tools/make_amplifier.gd`.
 - `torretas/canon_plasma_un_canon/`: el Cañón de plasma de un solo cañón grueso (antes del cambio a dos cañones), con su generador de entonces (`make_cannon_turrets_antiguo.py`).
+- `iconos/icono_canon_plasma/` y `iconos/icono_corsair/`: bocetos descartados del icono del juego (el Cañón de plasma de nivel 1 y el Corsair, a 32 px el sprite del juego y a 16 px un dibujo propio), con sus láminas. Salen de `scripts/tools/make_icon.py` (bocetos 2 y 3).
 - `torretas/lanza_dorada_bocetos_r1/` y `torretas/lanza_dorada_bocetos_r2/`: bocetos descartados del nivel 3 cuádruple (cuatro lanzas con aguja, dos pares con reactor, corona y depósitos; dos baterías y centro ancho), con láminas, GIF y el script que los dibuja.
 
 ## Fuente

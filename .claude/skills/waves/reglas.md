@@ -12,7 +12,10 @@ Los mapas ya están hechos y no se tocan: se diseñan las oleadas sobre el mapa 
 
 ## Estructura de una oleada
 - Una oleada son **mini oleadas** (grupos `SpawnGroup`) con estructura, nunca naves al azar.
-- Tamaño de un grupo: 3, 5, 8, 10, 15, 20... (múltiplos de 5 por encima de 10). Nunca 1, 2, 4, 6...
+- **Números redondos (siempre).** Ver un 6 de algo da TOC.
+  - Tamaño de un grupo (mini oleada): 3 o un múltiplo de 5 (5, 10, 15, 20...). 1 solo para la Mothership; nunca 1 de una nave normal, ni 2, 4, 6, 8...
+  - Total de cada nave en una oleada, y total de naves de la oleada: 1 (solo Mothership), 3, 5, 8 y, desde 10, los que acaban en 0, 2, 5 u 8 (10, 12, 15, 18, 20, 22, 25, 28, 30...). Un grupo de 3 y otro de 5 de la misma nave valen (8); dos de 3 no (6). Ejemplo: en la 4 del nivel 2, 3 + 3 Corsairs se quedó en 3 Corsairs y la segunda pasada la abren 5 Wasps.
+  - Se comprueba en cada oleada que se toque antes de darla por buena.
 - Las naves frágiles y baratas van en grupos grandes. Los Darts van de 10 en 10, porque 5 apenas aparentan amenaza. Su papel es distraer a las torretas, y eso pesa más cuantos más caminos hay. Por eso van detrás de algo que aguante: si abren la oleada sin nada delante, solo salen para morir (pasó en la 9 del nivel 1 con 20 Darts al principio). La excepción son las primeras oleadas, que presentan el Dart.
 - Dos grupos seguidos de la misma nave por el mismo camino no tienen sentido: son un grupo más grande. Por caminos distintos, sí.
 - **Motivos**: una secuencia de grupos que se repite, 2 o 3 veces, para dar estructura. Ejemplo: la 6 del nivel 1, (5 Frigate · 10 Dart) ×2. Una sola pasada vale si es larga, si es una oleada temprana o si tiene un objetivo puntual (la 3 del nivel 1).
@@ -56,6 +59,8 @@ Los mapas ya están hechos y no se tocan: se diseñan las oleadas sobre el mapa 
 ## Curva y dinero
 - No hay respiros: el jugador tiene que currárselo siempre. Sí puede haber picos (pruebas de umbral) y la final.
 - La **última oleada** es la prueba final: la más difícil, la más larga y con todo lo que ha planteado el nivel.
+- **Salto a la final: el doble, no el triple.** La última oleada ronda el doble que la penúltima, midiendo a la vez la vida total y el número de naves (los tanques inflan la vida, así que la vida sola engaña desde el nivel 2). Más es un abuso: la 10 del nivel 1 pasó de 150 naves y 12100 de vida (el triple que la 9) a 120 y 8475. Y las finales de niveles seguidos se tienen que sentir parecidas: la del nivel 2, que se quedaba floja al lado de la del 1, subió a 118 naves (52 en la 9).
+- **Un mal principio no puede condenar el nivel.** Ya no hay dinero por oleada perfecta, y cada nave que entra es daño y botín perdido: si las primeras oleadas van al límite, un fallo se encadena (menos torretas, más fugas) y se pierde aunque luego se juegue bien. Las primeras oleadas dejan margen (algo de dinero de más con naves frágiles, presentaciones sin naves rápidas que alcancen a la nueva) y se tiene que poder ganar habiendo recibido daño al principio. Ejemplo: en el nivel 1, guardar 200 € las dos primeras oleadas costaba la partida en la 7; con 75 € más en la 1 y la 2 y la 3 más limpia, se gana con 10-25 de vida.
 - Más naves dan más dinero, y más dinero hace más fuerte al jugador: la curva tiene que tener eso en cuenta.
 - **Punto de llegada**, medido antes de la última oleada y con una build con sentido:
   - Nivel 1: todas las casillas llenas y la mitad, o algo menos, en nivel 2.

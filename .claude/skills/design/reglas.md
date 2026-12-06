@@ -69,12 +69,14 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 ### Construcción
 - Si se piden retoques de algo que ya existe, se parte de sus píxeles y solo se toca lo pedido: no se redibuja ni se "mejora" el resto de paso. Ejemplo: en el Rail de nivel 1 se pidió quitar cuatro puntos y doblar el agarre, y rehacerlo entero se rechazó.
 - Los sprites salen de un generador en `scripts/tools/` (plantilla de texto de un carácter por píxel, a veces de la mitad izquierda reflejada, o figuras calculadas), no se pintan a mano ni se editan sueltos: así se pueden rehacer y retocar. Los `.gd` se lanzan con `godot --headless --path . -s scripts/tools/<x>.gd`.
+- Lo que tiene varias capas (base y cañón de una torreta, piezas de una nave) pierde opacidad entero, no capa a capa: en un `CanvasGroup` con la transparencia en su `self_modulate` (o un grupo de canvas mientras dure el efecto). Si no, a través del cañón se ve la placa. Ejemplo: vista previa de construir, holograma de `Turret.play_build()` e icono de la tienda sin dinero.
 - Cajas, marcos y paneles de UI se pintan en código con los estilos que ya hay (`ClippedBoxStyle`, `OverlayFrame`, `TabletFrameStyle`), no como PNG nuevos.
 
 ## Preferencias vistas
 
 Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos veces, pasa a Reglas.
 
+- Los iconos van sin marco ni ficha de fondo: el dibujo solo, con su contorno, sobre transparente. Y lo que representa al juego sale de lo que el jugador ve primero (Corsair o Dart), no de naves de niveles avanzados. Ejemplo: el icono del juego, donde se rechazaron la ficha de espacio con las esquinas cortadas y la Vanguard.
 - Entre bocetos de un nivel 1, prefiere el que es un "hermano menor" de los niveles 2 y 3 (mismo chasis y piezas, menos detalle) frente a formas nuevas (cúpula, proa). Ejemplo: el Cañón de plasma.
 - Rechaza los niveles nuevos que son el anterior recoloreado con una pieza más o con un añadido genérico encima (reactor, corona, aguja): quiere una idea propia con la misma familia de piezas. Para el nivel 3 cuádruple del cañón eligió cuatro módulos, uno por cañón, con su nodo (luego unió los dos de dentro en un bloque con dos ojos).
 - Rechaza las zonas oscuras con contorno en mitad de una pieza que se leen como un agujero (el hueco del centro de la placa del cañón); prefiere una pieza elevada con bisel y luces que sigan su borde, sin tocar la paleta de lo que la rodea. Ejemplo: la placa elevada de la familia del cañón.
@@ -88,6 +90,7 @@ Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos 
 - Placas con contraste de color y un marco claro antes que metal liso o detalles finos: en la Tesla de nivel 1 eligió el blindaje violeta (paneles violetas dentro de un marco gris de una pieza, con canal de luz) frente a nervios de luz sobre metal oscuro y espiras.
 - En las naves, una silueta abierta y con aire (una nave fina entre dos medias conchas) antes que un cuerpo macizo que llena el sprite: en la Shell eligió las valvas frente a la tortuga y al armadillo.
 - Los cambios de estado de un botón (confirmar, activo) son suaves: el mismo icono en otra pose y el borde más vivo o parpadeando, no rellenar el botón ni cambiar el color del icono. Ejemplo: al primer clic en Vender, rellenarlo de rojo y poner la papelera blanca se vio demasiado brusco.
+- Lo que cambia a menudo (la ficha del panel izquierdo al inspeccionar) cambia de golpe, sin destellos ni efectos de transición: el destello cian de escáner de 2 frames molestaba y se quitó.
 - Botones de acción con solo icono y color: fondo oscuro con el color en el borde, el icono y el texto, antes que botones rellenos de color. Ejemplo: Mejorar y Vender.
 - Para elegir entre versiones, pestañas con el mini icono de cada una antes que texto: en la Navedex eligió una pestaña por versión con icono y "NV n" y vio feísimas la ruta de nombres ("ORBITADOR › CINTURÓN › ???") y el botón "VER MEJORA".
 - Los huecos de lo que aún no se conoce tienen vida y dan curiosidad, no son un aviso: en la Navedex rechazó las filas en "???", un recuadro "SIN DATOS" y un esquema de sectores por sosos y "sin alma"; y luego escenas animadas (NOVA, grabaciones, taller y radar) por demasiado elaboradas: quiere algo simple que tenga sentido dentro de la tablet.
