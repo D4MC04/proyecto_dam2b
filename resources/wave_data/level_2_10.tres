@@ -13,7 +13,7 @@
 [sub_resource type="Resource" id="Resource_g01"]
 script = ExtResource("1_8illh")
 enemy_data = ExtResource("enemy_acorazado")
-count = 3
+count = 5
 pause_after = 1.5
 
 [sub_resource type="Resource" id="Resource_g02"]
@@ -25,7 +25,7 @@ pause_after = 2.5
 [sub_resource type="Resource" id="Resource_g03"]
 script = ExtResource("1_8illh")
 enemy_data = ExtResource("enemy_ariete")
-count = 3
+count = 5
 pause_after = 1.0
 path_index = 1
 
@@ -39,7 +39,7 @@ path_index = 1
 [sub_resource type="Resource" id="Resource_g05"]
 script = ExtResource("1_8illh")
 enemy_data = ExtResource("enemy_cruiser")
-count = 3
+count = 5
 pause_after = 2.5
 
 [sub_resource type="Resource" id="Resource_g06"]
@@ -52,7 +52,7 @@ path_index = 1
 [sub_resource type="Resource" id="Resource_g07"]
 script = ExtResource("1_8illh")
 enemy_data = ExtResource("enemy_nave_agresiva")
-count = 5
+count = 10
 pause_after = 3.0
 
 [sub_resource type="Resource" id="Resource_g08"]
@@ -65,7 +65,7 @@ path_index = 1
 [sub_resource type="Resource" id="Resource_g09"]
 script = ExtResource("1_8illh")
 enemy_data = ExtResource("2_yi6nb")
-count = 5
+count = 15
 pause_after = 1.0
 
 [sub_resource type="Resource" id="Resource_g10"]
@@ -77,14 +77,14 @@ pause_after = 3.0
 [sub_resource type="Resource" id="Resource_g11"]
 script = ExtResource("1_8illh")
 enemy_data = ExtResource("3_3dmc8")
-count = 10
+count = 20
 pause_after = 2.0
 path_index = 1
 
 [sub_resource type="Resource" id="Resource_g12"]
 script = ExtResource("1_8illh")
 enemy_data = ExtResource("enemy_cruiser")
-count = 3
+count = 5
 pause_after = 0.0
 
 [resource]
