@@ -15,6 +15,7 @@ class_name DevLaunch
 #   --turrets=LISTA    con --level: torretas ya puestas, gratis, «archivo@x,y» separadas por «;» (archivo de
 #                      resources/turret_data/ sin .tres; x,y = casilla del mapa). P. ej. turret@9,8;rail@1,28
 #   --retry            con --level: «Rendirse» vuelve a empezar en la misma oleada, con el mismo dinero y torretas.
+#   --subtitle=N       la pantalla de título enseña el subtítulo N (TITLE_SUBTITLE_00N) en vez de uno al azar.
 # No se carga ninguna ranura, así que no se guarda nada.
 
 const EMERGENCY: String = "emergency"
