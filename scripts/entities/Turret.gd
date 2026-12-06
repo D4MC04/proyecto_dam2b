@@ -52,8 +52,11 @@ const SPIN_MAX_SCALE: float = 5.0
 # Minero: frame de "generate" en el que las pepitas caen en las tolvas y sale el dinero.
 const MINE_PAYOUT_FRAME: int = 4
 
-@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
-@onready var cannon: AnimatedSprite2D = $Cannon
+# Base y cañón. Van en su propio nodo para que el holograma de construir los pinte como grupo sin meter
+# el rango, que se dibuja en la torreta (ver _set_canvas_group()).
+@onready var body: Node2D = $Body
+@onready var sprite: AnimatedSprite2D = $Body/AnimatedSprite2D
+@onready var cannon: AnimatedSprite2D = $Body/Cannon
 @onready var attack_range_area: Area2D = $RangeDetector
 @onready var attack_range_shape: CollisionShape2D = $RangeDetector/CollisionShape2D
 
@@ -818,8 +821,8 @@ func play_build() -> void:
 	material.set_shader_parameter("progress", 0.0)
 	sprite.material = material
 	cannon.material = material
-	# Mientras dura, la torreta se pinta como un grupo (lo que hace un CanvasGroup, sin cambiar la escena):
-	# el holograma es transparente entero y la placa no se ve a través del cañón (ver el shader).
+	# Mientras dura, base y cañón se pintan como un grupo (lo que hace un CanvasGroup): el holograma es
+	# transparente entero y la placa no se ve a través del cañón (ver el shader).
 	_set_canvas_group(true)
 	if _build_tween:
 		_build_tween.kill()
@@ -830,10 +833,12 @@ func play_build() -> void:
 		cannon.material = null
 		_set_canvas_group(false))
 
+# El grupo es `body` y no la torreta: Godot compone el grupo con el dibujo propio del nodo dueño, así que
+# el rango que pinta _draw() (ratón encima o «mostrar rango») taparía el holograma y no se vería.
 func _set_canvas_group(enabled: bool) -> void:
 	var mode: RenderingServer.CanvasGroupMode = RenderingServer.CANVAS_GROUP_MODE_TRANSPARENT if enabled else RenderingServer.CANVAS_GROUP_MODE_DISABLED
-	RenderingServer.canvas_item_set_canvas_group_mode(get_canvas_item(), mode, BUILD_GROUP_MARGIN, true, BUILD_GROUP_MARGIN)
-	queue_redraw()
+	RenderingServer.canvas_item_set_canvas_group_mode(body.get_canvas_item(), mode, BUILD_GROUP_MARGIN, true, BUILD_GROUP_MARGIN)
+	body.queue_redraw()
 
 ## Al mejorar: si la fusionada tiene `upgrade_frames`, en vez del holograma se ve la transformación de
 ## las piezas (la base y el cañón se ocultan y no dispara hasta que acaba). Si la animación viene en dos
