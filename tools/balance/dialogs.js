@@ -133,6 +133,12 @@ const DialogsTab = (() => {
 		};
 	}
 
+	// Referencia editable al texto de una clave, para otras pestañas (null si la clave no está en el CSV).
+	function textRef(key, lang) {
+		const row = rows.find((r) => r.key === key);
+		return row ? refFor(row, lang) : null;
+	}
+
 	// --- Agrupar ---
 
 	function trailingNumber(key) {
@@ -334,7 +340,7 @@ const DialogsTab = (() => {
 		}
 	}
 
-	return { id: "dialogs", label: "Diálogos", load, render, refresh, onSaved, replaceCell, scanCsv };
+	return { id: "dialogs", label: "Diálogos", load, render, refresh, onSaved, replaceCell, scanCsv, textRef };
 })();
 
 if (typeof module !== "undefined") {

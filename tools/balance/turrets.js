@@ -105,8 +105,19 @@ const TurretsTab = (() => {
 		}
 	}
 
+	// Clave de traducción del nombre (TURRET_<x>_NAME).
+	function nameKey(row) {
+		return Project.rawValue(row.node, "name");
+	}
+
+	// Ref editable del nombre en un idioma: la fila de textos.csv, la misma que edita la pestaña Diálogos.
+	function nameRef(row, lang) {
+		return DialogsTab.textRef(nameKey(row), lang);
+	}
+
 	function rowName(row) {
-		return Project.translate(Project.rawValue(row.node, "name"));
+		const r = nameRef(row, "es");
+		return r ? Project.value(r) : Project.translate(nameKey(row));
 	}
 
 	function turretValue(row, key) {
@@ -189,9 +200,19 @@ const TurretsTab = (() => {
 				id: "name",
 				label: "Torreta",
 				sticky: true,
+				title: "Nombre en español: fila TURRET_<x>_NAME de textos.csv (al guardar hay que reimportar el CSV)",
+				ref: (row) => nameRef(row, "es"),
 				get: rowName,
 				format: (v) => v,
-				cellTitle: (row) => row.path,
+				cellTitle: (row) => `${row.path} · ${nameKey(row)}`,
+			},
+			{
+				id: "name_en",
+				label: "Name (en)",
+				title: "Nombre en inglés: fila TURRET_<x>_NAME de textos.csv (al guardar hay que reimportar el CSV)",
+				ref: (row) => nameRef(row, "en"),
+				get: (row) => nameKey(row),
+				format: (v) => v,
 			},
 			{ id: "level", label: "Nv", title: "Nivel de la torreta: 1 es la de la tienda; cada una tiene de 1 a 3", get: (row) => row.level },
 			{
