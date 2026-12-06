@@ -29,6 +29,15 @@ mouse_filter = 2
 theme = ExtResource("4_theme")
 script = ExtResource("1_hints")
 
+[node name="PreviewClip" type="Control" parent="."]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="PreviewHolder" type="Node2D" parent="PreviewClip"]
+physics_interpolation_mode = 2
+
 [node name="Box" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(528, 93)

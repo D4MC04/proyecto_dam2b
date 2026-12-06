@@ -89,10 +89,14 @@ const ARROW_BOB_TIME: float = 0.8
 @onready var box: Control = %Box
 @onready var message_label: Label = %MessageLabel
 @onready var continue_arrow: Control = %ContinueArrow
+@onready var preview_clip: Control = $PreviewClip
+@onready var preview_holder: Node2D = $PreviewClip/PreviewHolder
 
 var sidebar: Sidebar
 var info_panel: InfoPanel
 var turret_actions: TurretActions
+# Área del mapa: la vista previa de construir subida encima del oscurecido se recorta a ella.
+var game_area: Control
 
 var _step: TutorialHints.Step = Step.FREE
 var _active: bool = false
@@ -201,6 +205,7 @@ func _set_active(active: bool) -> void:
 	_holes.clear()
 	_spots.clear()
 	_sync_material_layers()
+	_sync_preview()
 	set_process(active)
 	set_process_input(active)
 	queue_redraw()
@@ -338,6 +343,7 @@ func _process(delta: float) -> void:
 		_holes = _focus_holes()
 		_spots = _focus_spotlights()
 	_sync_material_layers()
+	_sync_preview()
 	queue_redraw()
 	if continue_arrow.visible:
 		continue_arrow.queue_redraw()
@@ -540,6 +546,20 @@ func _sync_material_layers() -> void:
 			_material_layers[material] = layer
 		_layer_spots[layer] = groups[material]
 		layer.queue_redraw()
+
+# La vista previa de construir (BuildManager) se pinta en el mundo, debajo del oscurecido. Mientras
+# este se ve, se sube a PreviewHolder, que lleva la transformación del mundo y se recorta al área del
+# mapa: así se ve con su brillo normal, encima de lo oscuro y debajo del recuadro de NOVA.
+func _sync_preview() -> void:
+	if not is_instance_valid(_level):
+		return
+	var lift: bool = _active and _step not in HIDDEN_STEPS and _dim_alpha > 0.0
+	_level.build_manager.set_preview_parent(preview_holder if lift else null)
+	if lift:
+		preview_clip.position = game_area.global_position - global_position
+		preview_clip.size = game_area.size
+		preview_holder.transform = (preview_clip.get_global_transform_with_canvas().affine_inverse()
+				* get_viewport().get_canvas_transform())
 
 func _draw_material_layer(layer: Node2D) -> void:
 	for spot: Spotlight in _layer_spots.get(layer, []):
