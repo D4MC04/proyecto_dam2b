@@ -81,15 +81,15 @@ TURRET_ORBITER_FUSION_NAME,Cinturón,Belt
 TURRET_ORBITER_FUSION_DESC,"Sus cargas giran por dos anillos cruzados, repartidas entre los dos.","Its charges orbit along two crossed rings, shared between both."
 TURRET_ORBITER_LEVEL3_NAME,Cinturón III,Belt III
 TURRET_ORBITER_LEVEL3_DESC,"Tres anillos de plasma, como un átomo: más cargas, más rápidas y más fuertes.","Three plasma rings, like an atom: more charges, faster and stronger."
-TURRET_RAIL_NAME,Rail,Rail
+TURRET_RAIL_NAME,Cañón de Riel,Railgun
 TURRET_RAIL_DESC,"Tras cargar, dispara un haz que atraviesa a todos los enemigos de la línea.","After charging, fires a beam that pierces every enemy in the line."
-TURRET_RAIL_FUSION_NAME,Rail Gauss,Gauss Rail
+TURRET_RAIL_FUSION_NAME, Cañón Gauss,Gauss Cannon
 TURRET_RAIL_FUSION_DESC,Un haz ancho y larguísimo que barre toda la línea. Fusión de dos Rail.,"A wide, extra-long beam that sweeps the whole line. Fusion of two Rails."
 TURRET_ROCKET_LAUNCHER_NAME,Lanzacohetes,Rocket Launcher
 TURRET_ROCKET_LAUNCHER_DESC,Lanza cohetes que explotan al impactar y dañan a todas las naves de alrededor.,Fires rockets that explode on impact and damage every ship around.
 TURRET_ROCKET_LAUNCHER_FUSION_NAME,Lanzamisiles,Rocket Launcher II
 TURRET_ROCKET_LAUNCHER_FUSION_DESC,Lanza un cohete más grande con una explosión más potente. Fusión de dos Lanzacohetes.,Fires a bigger rocket with a stronger blast. Fusion of two Rocket Launchers.
-TURRET_ROCKET_LAUNCHER_LEVEL3_NAME,Lanzamisiles II,Rocket Launcher III
+TURRET_ROCKET_LAUNCHER_LEVEL3_NAME,Lanzatorpedos,Rocket Launcher III
 TURRET_ROCKET_LAUNCHER_LEVEL3_DESC,Lanza un cohete gigante desde sus raíles con una explosión enorme. Mejora del Lanzamisiles.,Launches a giant rocket from its rails with a huge blast. Upgrade of the Rocket Launcher II.
 TURRET_TESLA_NAME,Tesla,Tesla
 TURRET_TESLA_DESC,Un rayo salta de enemigo en enemigo y alcanza a varios a la vez.,A bolt jumps from enemy to enemy and hits several at once.
@@ -97,11 +97,11 @@ TURRET_TESLA_FUSION_NAME,Tormenta,Storm
 TURRET_TESLA_FUSION_DESC,Una tormenta eléctrica que salta entre hasta seis enemigos. Fusión de dos Tesla.,An electric storm that jumps between up to six enemies. Fusion of two Teslas.
 TURRET_TESLA_LEVEL3_NAME,Lámpara de plasma,Plasma Lamp
 TURRET_TESLA_LEVEL3_DESC,Una lámpara de plasma cuyo rayo salta entre hasta siete enemigos. Mejora de la Tormenta.,A plasma lamp whose bolt jumps between up to seven enemies. Upgrade of the Storm.
-TURRET_TURRET_NAME,Cañón de plasma,Plasma Cannon
+TURRET_TURRET_NAME,Cañón Doble,Twin Cannon
 TURRET_TURRET_DESC,Dispara bolas de plasma rápidas turnando sus dos cañones. Barata y fiable.,Fires quick plasma bolts from its two alternating barrels. Cheap and reliable.
-TURRET_TURRET_FUSION_NAME,Cañón de plasma II,Triple Plasma Cannon
+TURRET_TURRET_FUSION_NAME,Cañón Triple,Triple Cannon
 TURRET_TURRET_FUSION_DESC,Tres lanzas que se turnan en una ráfaga muy rápida. Mejora del Cañón de plasma.,Three lances taking turns in a very fast burst. Upgrade of the Plasma Cannon.
-TURRET_TURRET_LEVEL3_NAME,Cañón de plasma III,Quad Plasma Cannon
+TURRET_TURRET_LEVEL3_NAME,Cañón Cuádruple,Quad Cannon
 TURRET_TURRET_LEVEL3_DESC,Cuatro cañones de oro disparan dardos rápidos y certeros.,Four golden barrels fire fast and precise darts.
 ENEMY_ACORAZADO_NAME,Juggernaut,Juggernaut
 ENEMY_ACORAZADO_DESC,El tanque: muy lento y con muchísimo blindaje.,The tank: very slow and heavily armored.
@@ -180,12 +180,12 @@ SLOT_EMPTY,RANURA VACÍA,EMPTY SLOT
 SLOT_SECTOR,SECTOR %02d,SECTOR %02d
 SLOT_SAVED,GUARDADO,SAVED
 SLOT_PLAYED,JUGADO,PLAYED
-INTRO_CALL,"¡Comandante, ¿me recibes? Aquí NOVA, desde la sala de control!|Una flota enemiga se acerca cada vez más a la estación.|No aguantaremos solos. Tú y tu escuadrón sois nuestra única esperanza.|¡Salta ya, comandante! ¡Te necesitamos aquí!","Commander, do you read me? NOVA here, from the control room!|An enemy fleet is getting closer and closer to the station.|We can't hold out alone. You and your squadron are our only hope.|Jump now, commander! We need you here!"
-TUTORIAL_STATION,"¡Comandante, has llegado! Gracias por responder tan rápido.|Todavía estamos a tiempo, pero no podemos perder ni un segundo.","Commander, you made it! Thanks for answering so fast.|We're still in time, but we can't waste a second."
-TUTORIAL_STATION_BASE,"Si sus naves alcanzan la estación, sufriremos graves daños.","If their ships reach the station, we'll take heavy damage."
+INTRO_CALL,"¡Comandante! ¿Me recibes?* Aquí NOVA, desde la sala de control.|¡Estamos en apuros!* Una flota enemiga se aproxima a la estación 0-A.|¡Si no hacemos nada, la estación será destruida!|¡Tu escuadrón es el único que puede evitarlo!|¡Activa el motor de salto cuanto antes, comandante! ¡Te necesitamos aquí!","Commander, do you read me? NOVA here, from the control room!|An enemy fleet is getting closer and closer to the station.|We can't hold out alone. You and your squadron are our only hope.|Jump now, commander! We need you here!"
+TUTORIAL_STATION,"¡Comandante, has llegado!|Todavía tenemos tiempo, pero no podemos perder ni un segundo.","Commander, you made it! Thanks for answering so fast.|We're still in time, but we can't waste a second."
+TUTORIAL_STATION_BASE,"Si las naves enemigas alcanzan la estación, sufriremos graves daños.","If their ships reach the station, we'll take heavy damage."
 TUTORIAL_STATION_HEALTH,Puedes comprobar su estado desde la barra de la derecha.,You can check its status in the right-hand bar.
 TUTORIAL_PREPARE,Debemos preparar nuestras defensas cuanto antes.,We must get our defenses ready as soon as possible.
-TUTORIAL_PLACE_TURRETS,Nos quedan créditos para tres Cañones de Plasma.|Móntalos en los asteroides con plataforma.,We have credits left for three Plasma Cannons.|Mount them on the asteroids with a platform.
+TUTORIAL_PLACE_TURRETS,Nos quedan créditos para tres Cañones Dobles.|Móntalos en los asteroides con plataforma.,We have credits left for three Plasma Cannons.|Mount them on the asteroids with a platform.
 TUTORIAL_OPEN_WAVES,"Nuestros sensores han detectado la próxima oleada.|Abre la pestaña ""Oleadas"" para ver lo que hemos encontrado.",Sensors detect the first wave. Open the Waves tab and let's see what's coming.
 TUTORIAL_INSPECT_ENEMY,Ahí están. Pulsa una de esas naves para ver sus datos.,There they are. Click one of those ships and I'll scan it.
 TUTORIAL_ENEMY_INFO,"El análisis aparecerá en el panel izquierdo:|vida, velocidad, botín y el daño que recibiremos si colisiona.|Conocer al enemigo es crucial para poder interceptar sus ataques.","The scan shows up in the left panel:|health, speed, loot and the damage it does if it gets through.|Knowing the enemy is half the battle."
