@@ -405,10 +405,9 @@ func _handle_shortcut(event: InputEvent) -> bool:
 		sidebar.press_next_wave()
 	elif event.is_action_pressed("toggle_auto"):
 		sidebar.auto_wave_button.button_pressed = not sidebar.auto_wave_button.button_pressed
-	# Coincidencia exacta: sin ella, Mayús+F contaría también como F.
-	elif event.is_action_pressed("speed_up", false, true):
+	elif event.is_action_pressed("speed_up"):
 		sidebar.step_speed(1)
-	elif event.is_action_pressed("speed_down", false, true):
+	elif event.is_action_pressed("speed_down"):
 		sidebar.step_speed(-1)
 	elif event.is_action_pressed("power_meteor"):
 		_use_power(Powers.Power.METEOR)

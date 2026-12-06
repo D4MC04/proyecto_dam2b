@@ -15,7 +15,7 @@ signal speed_change_requested(speed: float)
 enum WaveStatus { READY, IN_PROGRESS, COMPLETE }
 
 # Torretas con atajo de teclado (1-7), en el orden de la rejilla.
-const TURRET_SHORTCUT_COUNT: int = 7
+const TURRET_SHORTCUT_COUNT: int = 10
 
 const TURRET_BUTTON: PackedScene = preload("res://scenes/level_ui/TurretButton.tscn")
 
