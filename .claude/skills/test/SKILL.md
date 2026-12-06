@@ -28,4 +28,10 @@ Abre Godot para probar lo de este chat. Nota del usuario (puede estar vacía): $
 
 3. **Comprobar.** Lee lo que imprime: `JUEGO OK` es que está abierto y delante. Si sale `NO SALE` o `NO DELANTE`, dilo tal cual al usuario (por ejemplo: "El juego no ha salido: el proceso se cerró solo" o "Está abierto pero detrás: búscalo en la barra de tareas"). Nunca digas que Godot está abierto si el script no lo confirma.
 
+4. **Panel de balanceo.** Si lo cambiado se prueba (también) en el panel (`tools/balance/`), ábrelo con el lanzador de la carpeta de este chat, que lo carga ya con esa carpeta (nunca pidas al usuario que elija carpeta con «Abrir proyecto»):
+   ```
+   powershell -NoProfile -ExecutionPolicy Bypass -File tools/balance/abrir-panel.ps1 -Detach
+   ```
+   `PANEL OK <dirección>` es que el servidor está en marcha (oculto; se para solo al cerrar el panel) y el panel abierto en el navegador. Si sale `ERROR`, dilo tal cual.
+
 Termina con, en pocas líneas: qué se ha abierto y dónde está el juego (por ejemplo "nivel 3, oleada 5, con 99999 de dinero"), qué hacer ahí y qué debería verse. Si el usuario cierra el juego, puede volver a lanzarlo escribiendo `/test` otra vez.

@@ -1,4 +1,6 @@
 // Arranque del panel: pestañas, abrir proyecto, guardar y descartar.
+// Servido por abrir-panel.ps1 (http:// con ?token=), carga solo la carpeta del servidor; abierto a mano
+// (file://), se elige la carpeta con «Abrir proyecto».
 "use strict";
 
 const BalanceApp = (() => {
@@ -11,7 +13,12 @@ const BalanceApp = (() => {
 		SpritesTab,
 	];
 
-	let handle = null;
+	// Cada 30 s el panel servido avisa al servidor: sin avisos, se para solo a los 3 min (al cerrar el panel).
+	const PING_MS = 30 * 1000;
+
+	// Cómo se vuelve a abrir el proyecto con «Recargar» (null si aún no hay ninguno).
+	let opener = null;
+	const serverToken = location.protocol.startsWith("http") ? new URLSearchParams(location.search).get("token") : null;
 	let activeTab = TABS[0].id;
 	const el = {};
 
@@ -20,7 +27,9 @@ const BalanceApp = (() => {
 			el[id] = document.getElementById(id);
 		}
 		buildTabs();
-		if (!("showDirectoryPicker" in window)) {
+		if (serverToken) {
+			el["open-button"].hidden = true;
+		} else if (!("showDirectoryPicker" in window)) {
 			el.unsupported.hidden = false;
 			el["open-button"].disabled = true;
 		}
@@ -43,6 +52,24 @@ const BalanceApp = (() => {
 			}
 		});
 		updateButtons();
+		if (serverToken) {
+			loadProject(() => Project.openServer(serverToken));
+			window.setInterval(ping, PING_MS);
+			// Al volver a la pestaña, avisa ya: si el servidor se paró mientras estaba congelada, se ve al momento.
+			document.addEventListener("visibilitychange", () => {
+				if (!document.hidden) {
+					ping();
+				}
+			});
+		}
+	}
+
+	async function ping() {
+		try {
+			await Project.ping();
+		} catch (e) {
+			setStatus(e.message || String(e), "error");
+		}
 	}
 
 	function buildTabs() {
@@ -57,7 +84,7 @@ const BalanceApp = (() => {
 			const panel = document.createElement("section");
 			panel.className = "tab-panel";
 			panel.id = `tab-${tab.id}`;
-			panel.innerHTML = tab.render ? '<p class="placeholder">Pulsa «Abrir proyecto» y elige la carpeta del juego.</p>' : '<p class="placeholder">Pendiente.</p>';
+			panel.innerHTML = tab.render ? `<p class="placeholder">${serverToken ? "Cargando el proyecto…" : "Pulsa «Abrir proyecto» y elige la carpeta del juego."}</p>` : '<p class="placeholder">Pendiente.</p>';
 			el["tab-content"].appendChild(panel);
 		}
 		selectTab(activeTab);
@@ -94,20 +121,21 @@ const BalanceApp = (() => {
 			// El usuario ha cerrado el selector.
 			return;
 		}
-		await loadProject(picked);
+		await loadProject(() => Project.openWithHandle(picked));
 	}
 
 	async function reload() {
-		if (handle && confirmDiscard()) {
-			await loadProject(handle);
+		if (opener && confirmDiscard()) {
+			await loadProject(opener);
 		}
 	}
 
-	async function loadProject(picked) {
+	// open() abre la carpeta en Project; si sale bien, «Recargar» la vuelve a abrir igual.
+	async function loadProject(open) {
 		setStatus("Cargando…");
 		try {
-			await Project.openWithHandle(picked);
-			handle = picked;
+			await open();
+			opener = open;
 			for (const tab of TABS) {
 				if (tab.load) {
 					await tab.load();
@@ -118,7 +146,7 @@ const BalanceApp = (() => {
 					tab.render(document.getElementById(`tab-${tab.id}`));
 				}
 			}
-			setStatus(`Proyecto cargado: ${picked.name}`, "ok");
+			setStatus(`Proyecto cargado: ${Project.rootName}`, "ok");
 		} catch (e) {
 			console.error(e);
 			setStatus(e.message || String(e), "error");

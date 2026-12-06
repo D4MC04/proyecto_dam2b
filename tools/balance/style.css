@@ -96,10 +96,10 @@ button.primary {
 	color: var(--text);
 }
 
-/* El estado va en la barra, a la derecha de «Recargar», con la misma separación que entre el título y «Abrir proyecto» (12px de margen + 8px de hueco). */
+/* El estado va a la derecha de la barra, justo a la izquierda de «Recargar», con la misma separación que entre el título y «Abrir proyecto» (12px de margen + 8px de hueco). */
 #status {
 	min-width: 0;
-	margin: 0 0 0 12px;
+	margin: 0 12px 0 0;
 	overflow: hidden;
 	color: var(--muted);
 	white-space: nowrap;
