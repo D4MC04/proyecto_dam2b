@@ -23,6 +23,7 @@ muzzle_flash = ExtResource("6")
 muzzle_offset = Vector2(0, -13)
 cannon = ExtResource("7")
 overheat_shots = 105
+warmup_shots = 52
 overheat_min_cooldown = 0.035
 overheat_time = 1.5
 overheat_cool_time = 3.0
