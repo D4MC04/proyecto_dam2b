@@ -13,6 +13,9 @@ const TITLE_Y: float = 168.0
 const TITLE_RISE: float = 16.0
 const TITLE_FADE_TIME: float = 0.35
 const INTRO_FADE_TIME: float = 0.6
+# Paso máximo del fundido de entrada por fotograma: los primeros fotogramas al abrir el juego tardan
+# mucho (0,1-0,3 s) y, con el delta real, el fundido saltaba casi entero en dos pasos.
+const INTRO_MAX_STEP: float = 1.0 / 30.0
 # Parpadeo de "PULSA CUALQUIER TECLA" (ciclo y parte encendida) y parpadeo rápido al pulsar.
 const BLINK_PERIOD: float = 1.0
 const BLINK_ON: float = 0.6
@@ -67,6 +70,8 @@ var _delete_buttons: Array[Button] = []
 # Hijo de cada hueco de la lista: se mueve libre del contenedor para la entrada deslizada.
 var _rows: Array[Control] = []
 var _pending_delete: int = 0
+# Fundido de entrada: va en pausa y se avanza a mano en _process con el delta limitado.
+var _intro_tween: Tween = null
 
 func _ready() -> void:
 	# Solo para probar (en depuración): con argumentos de prueba (ver DevLaunch) se va directo a la
@@ -84,9 +89,10 @@ func _ready() -> void:
 	_set_title_y(TITLE_Y)
 	title_block.modulate.a = 0.0
 	press_key_label.modulate.a = 0.0
-	var tween: Tween = create_tween()
-	tween.tween_property(title_block, "modulate:a", 1.0, INTRO_FADE_TIME)
-	tween.tween_property(press_key_label, "modulate:a", 1.0, FADE_TIME)
+	_intro_tween = create_tween()
+	_intro_tween.tween_property(title_block, "modulate:a", 1.0, INTRO_FADE_TIME)
+	_intro_tween.tween_property(press_key_label, "modulate:a", 1.0, FADE_TIME)
+	_intro_tween.pause()
 
 # Pone un subtítulo al azar y, si no cabe en el ancho de la pantalla, le baja el tamaño de letra.
 func _pick_subtitle() -> void:
@@ -107,6 +113,8 @@ func _pick_subtitle() -> void:
 	subtitle.add_theme_font_size_override(&"font_size", font_size)
 
 func _process(delta: float) -> void:
+	if _intro_tween != null and not _intro_tween.custom_step(minf(delta, INTRO_MAX_STEP)):
+		_intro_tween = null
 	if _blinking:
 		_blink_time += delta
 		press_key_label.visible = fmod(_blink_time, BLINK_PERIOD) < BLINK_ON
