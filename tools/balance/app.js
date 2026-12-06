@@ -10,6 +10,7 @@ const BalanceApp = (() => {
 		EnemiesTab,
 		LevelsTab,
 		DialogsTab,
+		TextsTab,
 		SpritesTab,
 	];
 
