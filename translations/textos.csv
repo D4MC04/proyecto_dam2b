@@ -180,21 +180,18 @@ SLOT_EMPTY,RANURA VACÍA,EMPTY SLOT
 SLOT_SECTOR,SECTOR %02d,SECTOR %02d
 SLOT_SAVED,GUARDADO,SAVED
 SLOT_PLAYED,JUGADO,PLAYED
-INTRO_CALL_1,"¡Comandante, ¿me recibes? Aquí NOVA, desde la sala de control!","Commander, do you read me? NOVA here, from the control room!"
-INTRO_CALL_2,Una flota enemiga se acerca cada vez más a la estación.,An enemy fleet is getting closer and closer to the station.
-INTRO_CALL_3,No aguantaremos solos. Tú y tu escuadrón sois nuestra única esperanza.,We can't hold out alone. You and your squadron are our only hope.
-INTRO_CALL_4,"¡Salta ya, comandante! ¡Te necesitamos aquí!","Jump now, commander! We need you here!"
+INTRO_CALL,"¡Comandante, ¿me recibes? Aquí NOVA, desde la sala de control!|Una flota enemiga se acerca cada vez más a la estación.|No aguantaremos solos. Tú y tu escuadrón sois nuestra única esperanza.|¡Salta ya, comandante! ¡Te necesitamos aquí!","Commander, do you read me? NOVA here, from the control room!|An enemy fleet is getting closer and closer to the station.|We can't hold out alone. You and your squadron are our only hope.|Jump now, commander! We need you here!"
 TUTORIAL_STATION,"¡Comandante, has llegado! Gracias por responder tan rápido.|Todavía estamos a tiempo, pero no podemos perder ni un segundo.","Commander, you made it! Thanks for answering so fast.|We're still in time, but we can't waste a second."
 TUTORIAL_STATION_BASE,"Si sus naves alcanzan la estación, sufriremos graves daños.","If their ships reach the station, we'll take heavy damage."
 TUTORIAL_STATION_HEALTH,Puedes comprobar su estado desde la barra de la derecha.,You can check its status in the right-hand bar.
 TUTORIAL_PREPARE,Debemos preparar nuestras defensas cuanto antes.,We must get our defenses ready as soon as possible.
-TUTORIAL_PLACE_TURRETS,Nos quedan créditos para tres Cañones de Plasma. Móntalos en los asteroides con plataforma.,We have credits left for three Plasma Cannons. Mount them on the asteroids with a platform.
-TUTORIAL_OPEN_WAVES,"Nuestros sensores han detectado la próxima oleada. Abre la pestaña ""Oleadas"" para ver lo que hemos encontrado.",Sensors detect the first wave. Open the Waves tab and let's see what's coming.
+TUTORIAL_PLACE_TURRETS,Nos quedan créditos para tres Cañones de Plasma.|Móntalos en los asteroides con plataforma.,We have credits left for three Plasma Cannons.|Mount them on the asteroids with a platform.
+TUTORIAL_OPEN_WAVES,"Nuestros sensores han detectado la próxima oleada.|Abre la pestaña ""Oleadas"" para ver lo que hemos encontrado.",Sensors detect the first wave. Open the Waves tab and let's see what's coming.
 TUTORIAL_INSPECT_ENEMY,Ahí están. Pulsa una de esas naves para ver sus datos.,There they are. Click one of those ships and I'll scan it.
-TUTORIAL_ENEMY_INFO,"El análisis aparecerá en el panel izquierdo: vida, velocidad, botín y el daño que recibiremos si colisiona. Conocer al enemigo es crucial para poder interceptar sus ataques.","The scan shows up in the left panel: health, speed, loot and the damage it does if it gets through. Knowing the enemy is half the battle."
-TUTORIAL_START_WAVE,"Cuando hayas acabado de preparar las defensas, pulsa INICIAR y abriremos fuego tan pronto como aparezcan.","When your defense is ready, press START and we open fire."
-TUTORIAL_UPGRADE_PICK,¡Primera oleada neutralizada! Con el botín podemos reforzar uno de nuestros cañones: selecciona uno.,First wave repelled! With the loot we can reinforce a cannon: select one.
-TUTORIAL_UPGRADE_GIFT,"Andamos cortos de créditos... Desvío fondos de reserva para la mejora, pero que no se repita. Selecciona uno de tus cañones.","We're short on credits... I'm diverting reserve funds for the upgrade, but don't make me do it again. Select one of your cannons."
+TUTORIAL_ENEMY_INFO,"El análisis aparecerá en el panel izquierdo:|vida, velocidad, botín y el daño que recibiremos si colisiona.|Conocer al enemigo es crucial para poder interceptar sus ataques.","The scan shows up in the left panel:|health, speed, loot and the damage it does if it gets through.|Knowing the enemy is half the battle."
+TUTORIAL_START_WAVE,"Cuando hayas acabado de preparar las defensas,|pulsa INICIAR y abriremos fuego tan pronto como aparezcan.","When your defense is ready, press START and we open fire."
+TUTORIAL_UPGRADE_PICK,¡Primera oleada neutralizada!|Con el botín podemos reforzar uno de nuestros cañones: selecciona uno.,First wave repelled! With the loot we can reinforce a cannon: select one.
+TUTORIAL_UPGRADE_GIFT,"Andamos cortos de créditos...|Desvío fondos de reserva para la mejora, pero que no se repita.|Selecciona uno de tus cañones.","We're short on credits...|I'm diverting reserve funds for the upgrade, but don't make me do it again.|Select one of your cannons."
 TUTORIAL_UPGRADE_PRESS,"Pulsa ""Mejorar"" para convertirlo en un Cañón Doble.",Press Upgrade and we'll turn it into a Twin Cannon.
 TUTORIAL_DONE,"¡Así se hace! Vienen dos oleadas más. Aguanta, comandante, seguro que resistiremos.","That's it! Two more waves incoming. Hold on, commander, and we'll make it."
 TUTORIAL_POWERS_INTRO,"Comandante, el mando nos ha cedido su primer poder: el meteorito.|Lo tienes en el panel izquierdo, en PODERES. Más adelante llegarán otros.","Commander, command has granted us our first power: the meteor.|You'll find it in the left panel, under POWERS. More will come later."

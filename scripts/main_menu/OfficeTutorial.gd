@@ -9,7 +9,7 @@ extends Control
 
 enum Step { WELCOME, TURN, TURN_OTHER, RADAR, OPTIONS, DONE }
 
-# Una clave de textos.csv por paso; un `|` en el texto corta página.
+# Una clave de textos.csv por paso, con sus pausas y saltos de página (ver DialogText).
 const TEXTS: Dictionary[Step, String] = {
 	Step.WELCOME: "OFFICE_TUTORIAL_WELCOME",
 	Step.TURN: "OFFICE_TUTORIAL_TURN",
@@ -20,7 +20,6 @@ const TEXTS: Dictionary[Step, String] = {
 }
 # Bienvenida si se ganó el nivel de emergencia: NOVA empieza felicitando.
 const WELCOME_WON_TEXT: String = "OFFICE_TUTORIAL_WELCOME_WON"
-const PAGE_BREAK: String = "|"
 # Paso al que lleva pasar la última página con un clic. Los de girar no están: esperan al giro.
 const NEXT_STEP: Dictionary[Step, Step] = {
 	Step.WELCOME: Step.TURN,
@@ -58,8 +57,7 @@ var _running: bool = false
 # El recuadro ya está a la vista y NOVA habla (tras START_DELAY).
 var _talking: bool = false
 var _step: Step = Step.WELCOME
-var _pages: PackedStringArray = PackedStringArray()
-var _page: int = 0
+var _text: DialogText = DialogText.new()
 var _won: bool = false
 var _radar: OfficeObject
 var _options: OfficeObject
@@ -155,42 +153,36 @@ func _process(delta: float) -> void:
 func _enter(step: Step) -> void:
 	_step = step
 	var key: String = WELCOME_WON_TEXT if step == Step.WELCOME and _won else TEXTS[step]
-	_pages = tr(key).split(PAGE_BREAK, false)
-	_page = 0
+	_text = DialogText.new(tr(key))
 	_fade_dim(true)
 	_type_page()
 
-# La página actual aparece letra a letra.
+# Lo que toca aparece letra a letra (tras una pausa, a continuación de lo ya escrito).
 func _type_page() -> void:
 	continue_arrow.hide()
-	message_label.text = _pages[_page].strip_edges()
-	message_label.visible_ratio = 0.0
 	if _typing:
 		_typing.kill()
 	_typing = create_tween()
-	_typing.tween_property(message_label, "visible_ratio", 1.0, message_label.text.length() * TYPE_TIME_PER_CHAR)
-	_typing.tween_callback(_on_page_typed)
+	_text.type_into(message_label, _typing, TYPE_TIME_PER_CHAR, _on_page_typed)
 
-# Al acabar de escribirse, la flecha si un clic lleva a algo (no en la última página de girar).
+# Al acabar de escribirse, la flecha si un clic lleva a algo (no al final de un paso de girar).
 func _on_page_typed() -> void:
 	message_label.visible_ratio = 1.0
-	continue_arrow.visible = not _is_last_page() or _step not in TURN_STEPS
-
-func _is_last_page() -> bool:
-	return _page >= _pages.size() - 1
+	continue_arrow.visible = _text.has_more() or _step not in TURN_STEPS
 
 func _talk_done() -> bool:
-	return _is_last_page() and message_label.visible_ratio >= 1.0
+	return not _text.has_more() and message_label.visible_ratio >= 1.0
 
-# Un clic, Intro o Espacio: completa el texto, pasa de página o de paso. Los de girar esperan al giro.
+# Un clic, Intro o Espacio: completa el texto, sigue tras la pausa, pasa de página o de paso. Los de
+# girar esperan al giro.
 func _advance() -> void:
 	if not _talking or _away:
 		return
 	if message_label.visible_ratio < 1.0:
 		_typing.kill()
 		_on_page_typed()
-	elif not _is_last_page():
-		_page += 1
+	elif _text.has_more():
+		_text.advance()
 		_type_page()
 	elif _step == Step.DONE:
 		_finish()
