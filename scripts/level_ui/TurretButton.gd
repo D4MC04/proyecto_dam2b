@@ -58,6 +58,8 @@ const BRACKET_INSET: int = 3
 const BRACKET_LENGTH: int = 7
 
 @onready var icon_rect: Control = %IconRect
+# CanvasGroup: el apagado sin dinero se aplica a la torreta entera, sin que la base se vea a través del cañón.
+@onready var icon_group: CanvasGroup = %IconGroup
 @onready var base_sprite: AnimatedSprite2D = %BaseSprite
 @onready var cannon_sprite: AnimatedSprite2D = %CannonSprite
 @onready var cost_label: Label = %CostLabel
@@ -274,6 +276,7 @@ func _refresh() -> void:
 	add_theme_stylebox_override("hover_pressed", hover)
 	add_theme_stylebox_override("disabled", normal)
 	add_theme_stylebox_override("focus", empty)
-	icon_rect.modulate = Color.WHITE if _affordable else UNAFFORDABLE_ICON_COLOR
+	icon_rect.modulate = Color.WHITE
+	icon_group.self_modulate = Color.WHITE if _affordable else UNAFFORDABLE_ICON_COLOR
 	var cost_color: Color = AFFORDABLE_COST_COLOR if _affordable else UNAFFORDABLE_COST_COLOR
 	cost_label.add_theme_color_override("font_color", cost_color)
