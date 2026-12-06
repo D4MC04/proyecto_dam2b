@@ -107,6 +107,11 @@ La skill `design` no hace falta lanzarla: Claude la sigue solo en cualquier camb
 - Pestaña **Sprites** (solo se ve, no edita nada): una fila por torreta con una columna por fase (base, fusión y nivel 3) y debajo una cuadrícula con todas las naves, cada una con su nombre traducido. Todas las filas y fichas miden lo mismo. El sprite sale de los `SpriteFrames` del `TurretData` / `EnemyData` y de los PNG de la carpeta elegida: `sprite_frames` y `cannon` (el cañón sobre la base) en el hueco «Torreta», más un hueco «Mejora» con la animación de mejora (`upgrade_frames`) si la tiene (en dos capas, base y cañón, si el `SpriteFrames` trae las animaciones `base` y `cannon`; si no, una sola), recortada a lo que pinta (el `icon` y el fogonazo `muzzle_flash` no salen); de las naves, `sprite_frames` y una ficha más por cada sprite de desgaste (`drain_frames`). Se pinta en `<canvas>` a escala entera sin difuminar; el selector **Zoom** va de ×1 a ×8. Cada vista tiene su ▶ para reproducir con los fps y el bucle de la animación, un desplegable para elegir la animación (cada capa el suyo) y arriba «Reproducir todo». No simula disparos.
 - Si cambias stats que salen en las tablas de `docs/design/` (torretas.md › "Datos", enemigos.md › "Datos"), actualiza esas tablas (o pídeselo a Claude).
 
+## Sacar el .exe para compartir el juego
+- Una vez: en Godot, Proyecto > Exportar > "Administrar plantillas de exportación" > Descargar e instalar (sin ellas el script avisa y para).
+- Cada vez: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/export/exportar.ps1`. Usa la variable `GODOT` y deja `AstroArtillery.exe` en la raíz (no se sube a git).
+- Pásalo tal cual (un solo archivo, sin instalar nada). Las partidas se guardan en la carpeta de usuario del que lo abre, y los argumentos de prueba (`DevLaunch`) no funcionan en esta versión.
+
 ## Trucos
 - **Plan mode** para tickets grandes: Claude piensa y te enseña el plan antes de tocar nada.
 - **Una sesión por ticket**: no mezcles temas en el mismo chat. Si sigues en el mismo, `/clear` entre tickets.
