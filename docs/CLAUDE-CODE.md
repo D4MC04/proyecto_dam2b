@@ -109,7 +109,7 @@ La skill `design` no hace falta lanzarla: Claude la sigue solo en cualquier camb
 
 ## Sacar el .exe para compartir el juego
 - Una vez: en Godot, Proyecto > Exportar > "Administrar plantillas de exportación" > Descargar e instalar (sin ellas el script avisa y para).
-- Cada vez: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/export/exportar.ps1`. Usa la variable `GODOT` y deja `AstroArtillery.exe` en la raíz (no se sube a git).
+- Cada vez: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/export/exportar.ps1`. Usa la variable `GODOT` y deja `AstroArtillery.exe` en la raíz (no se sube a git). El `.exe` sale ya con el icono del juego (`assets/icon/game_icon.ico`, puesto en el preset).
 - Pásalo tal cual (un solo archivo, sin instalar nada). Las partidas se guardan en la carpeta de usuario del que lo abre, y los argumentos de prueba (`DevLaunch`) no funcionan en esta versión.
 
 ## Trucos

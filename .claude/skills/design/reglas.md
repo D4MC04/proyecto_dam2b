@@ -75,6 +75,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 
 Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos veces, pasa a Reglas.
 
+- Los iconos van sin marco ni ficha de fondo: el dibujo solo, con su contorno, sobre transparente. Y lo que representa al juego sale de lo que el jugador ve primero (Corsair o Dart), no de naves de niveles avanzados. Ejemplo: el icono del juego, donde se rechazaron la ficha de espacio con las esquinas cortadas y la Vanguard.
 - Entre bocetos de un nivel 1, prefiere el que es un "hermano menor" de los niveles 2 y 3 (mismo chasis y piezas, menos detalle) frente a formas nuevas (cúpula, proa). Ejemplo: el Cañón de plasma.
 - Rechaza los niveles nuevos que son el anterior recoloreado con una pieza más o con un añadido genérico encima (reactor, corona, aguja): quiere una idea propia con la misma familia de piezas. Para el nivel 3 cuádruple del cañón eligió cuatro módulos, uno por cañón, con su nodo (luego unió los dos de dentro en un bloque con dos ojos).
 - Rechaza las zonas oscuras con contorno en mitad de una pieza que se leen como un agujero (el hueco del centro de la placa del cañón); prefiere una pieza elevada con bisel y luces que sigan su borde, sin tocar la paleta de lo que la rodea. Ejemplo: la placa elevada de la familia del cañón.
