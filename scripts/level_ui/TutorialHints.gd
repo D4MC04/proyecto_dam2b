@@ -311,9 +311,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if _step not in INFO_STEPS and not _waiting_for_talk():
 		return
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	var is_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
-	if not is_click and not event.is_action_pressed("ui_accept"):
+	if not ContinueInput.is_pressed(event):
 		return
 	get_viewport().set_input_as_handled()
 	if message_label.visible_ratio < 1.0:

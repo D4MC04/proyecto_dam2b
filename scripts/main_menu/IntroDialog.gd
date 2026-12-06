@@ -75,10 +75,7 @@ func _on_page_typed() -> void:
 func _input(event: InputEvent) -> void:
 	if not _playing or _closing:
 		return
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	var is_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
-	var is_key: bool = event is InputEventKey and event.is_pressed() and not (event as InputEventKey).echo
-	if not is_click and not is_key and not event.is_action_pressed("ui_accept"):
+	if not ContinueInput.is_pressed(event):
 		return
 	get_viewport().set_input_as_handled()
 	if message_label.visible_ratio < 1.0:

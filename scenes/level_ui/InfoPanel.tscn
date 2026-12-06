@@ -175,7 +175,7 @@ icon = ExtResource("9_freeze_icon")
 icon_alignment = 2
 script = ExtResource("7_power_button")
 power = 1
-key_label = "E"
+key_label = "W"
 
 [node name="OrbitalButton" type="Button" parent="Content/PowersRow"]
 unique_name_in_owner = true
@@ -186,7 +186,7 @@ icon = ExtResource("10_orbital_icon")
 icon_alignment = 2
 script = ExtResource("7_power_button")
 power = 2
-key_label = "R"
+key_label = "E"
 
 [node name="ScanFooter" type="MarginContainer" parent="Content"]
 layout_mode = 2

@@ -211,9 +211,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		return
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	var is_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
-	if not is_click and not event.is_action_pressed(&"ui_accept"):
+	if not ContinueInput.is_pressed(event):
 		return
 	get_viewport().set_input_as_handled()
 	_advance()

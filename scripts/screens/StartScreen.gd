@@ -127,7 +127,7 @@ func _input(event: InputEvent) -> void:
 			if event.is_action_pressed(&"ui_cancel"):
 				get_viewport().set_input_as_handled()
 				get_tree().quit()
-			elif _is_any_press(event):
+			elif ContinueInput.is_pressed(event):
 				get_viewport().set_input_as_handled()
 				_show_slots()
 		Phase.SLOTS:
@@ -138,16 +138,6 @@ func _input(event: InputEvent) -> void:
 			if event.is_action_pressed(&"ui_cancel"):
 				get_viewport().set_input_as_handled()
 				_close_confirm()
-
-# Cualquier tecla, clic (sin la rueda) o botón de mando.
-func _is_any_press(event: InputEvent) -> bool:
-	if event is InputEventKey:
-		return event.pressed and not event.echo
-	if event is InputEventMouseButton:
-		return event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
-	if event is InputEventJoypadButton:
-		return event.pressed
-	return false
 
 func _build_slots() -> void:
 	for slot: int in range(1, GameState.SLOT_COUNT + 1):
@@ -288,7 +278,9 @@ func _close_confirm() -> void:
 
 # Clic fuera de la caja de confirmación: como cancelar.
 func _on_dim_gui_input(event: InputEvent) -> void:
-	if _phase == Phase.CONFIRM and event is InputEventMouseButton and event.pressed:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	# La rueda no cuenta como clic.
+	if _phase == Phase.CONFIRM and click != null and click.pressed and click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 		_close_confirm()
 
 func _on_confirm_delete_pressed() -> void:
