@@ -32,6 +32,6 @@ Abre Godot para probar lo de este chat. Nota del usuario (puede estar vacía): $
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File tools/balance/abrir-panel.ps1 -Detach
    ```
-   `PANEL OK <dirección>` es que el servidor está en marcha y el panel abierto en el navegador. Si sale `ERROR`, dilo tal cual.
+   `PANEL OK <dirección>` es que el servidor está en marcha (oculto; se para solo al cerrar el panel) y el panel abierto en el navegador. Si sale `ERROR`, dilo tal cual.
 
 Termina con, en pocas líneas: qué se ha abierto y dónde está el juego (por ejemplo "nivel 3, oleada 5, con 99999 de dinero"), qué hacer ahí y qué debería verse. Si el usuario cierra el juego, puede volver a lanzarlo escribiendo `/test` otra vez.

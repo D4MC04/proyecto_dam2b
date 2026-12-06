@@ -13,8 +13,8 @@ const BalanceApp = (() => {
 		SpritesTab,
 	];
 
-	// Cada minuto el panel servido avisa al servidor (si no, se para solo tras un rato sin peticiones).
-	const PING_MS = 60 * 1000;
+	// Cada 30 s el panel servido avisa al servidor: sin avisos, se para solo a los 3 min (al cerrar el panel).
+	const PING_MS = 30 * 1000;
 
 	// Cómo se vuelve a abrir el proyecto con «Recargar» (null si aún no hay ninguno).
 	let opener = null;
@@ -55,6 +55,12 @@ const BalanceApp = (() => {
 		if (serverToken) {
 			loadProject(() => Project.openServer(serverToken));
 			window.setInterval(ping, PING_MS);
+			// Al volver a la pestaña, avisa ya: si el servidor se paró mientras estaba congelada, se ve al momento.
+			document.addEventListener("visibilitychange", () => {
+				if (!document.hidden) {
+					ping();
+				}
+			});
 		}
 	}
 

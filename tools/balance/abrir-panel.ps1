@@ -1,31 +1,34 @@
 ﻿# Abre el panel de balanceo ya cargado con el proyecto de la carpeta donde vive (la principal o el worktree
 # de un ticket): arranca un servidor local mínimo (HttpListener, solo localhost, sin instalar nada) en un
-# puerto libre y abre el panel en el navegador. Se lanza con doble clic en abrir-panel.cmd.
+# puerto libre y abre el panel en el navegador. Se lanza con doble clic en abrir-panel.cmd, que lo deja
+# en segundo plano, sin ventana.
 # - Sirve los archivos del panel (tools/balance/) y una API para leer, escribir, listar y borrar archivos
 #   solo dentro de la carpeta del proyecto (nunca en .git). La API pide el token aleatorio que lleva la
 #   dirección del panel, así que otras páginas no pueden usarla.
-# - Se cierra al cerrar su ventana o tras IDLE_MINUTES sin peticiones (el panel hace una cada minuto).
-# - -Detach (para Claude): lo relanza en su propia ventana, desacoplado, espera a que escuche y escribe
-#   «PANEL OK <dirección>».
+# - Se cierra solo IDLE_MINUTES después de cerrar el panel: mientras está abierto, el panel le hace una
+#   petición cada 30 s.
+# - -Detach: lo relanza oculto y desacoplado, espera a que escuche y escribe «PANEL OK <dirección>» (lo usan
+#   abrir-panel.cmd y Claude). -Popup: los errores salen además en una ventana de aviso (abrir-panel.cmd).
 param(
 	[switch]$Detach,
+	[switch]$Popup,
 	[switch]$NoBrowser,
 	[string]$ReadyFile = ""
 )
 
 $ErrorActionPreference = "Stop"
 
-# Error al arrancar: con doble clic la ventana se cierra sola, así que se avisa también con un mensaje.
+# Error al arrancar: con doble clic no hay consola a la vista, así que se avisa también con un mensaje.
 function Stop-WithError([string]$text) {
 	Write-Output "ERROR: $text"
-	if (-not $Detach -and -not $ReadyFile) {
+	if ($Popup) {
 		Add-Type -AssemblyName System.Windows.Forms
 		[System.Windows.Forms.MessageBox]::Show($text, "Astro Artillery · Panel de balanceo", "OK", "Warning") | Out-Null
 	}
 	exit 1
 }
 
-$IDLE_MINUTES = 60
+$IDLE_MINUTES = 3
 $PANEL_ROOT = $PSScriptRoot
 $PROJECT_ROOT = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path.TrimEnd('\')
 $PROJECT_NAME = Split-Path -Leaf $PROJECT_ROOT
@@ -34,14 +37,14 @@ if (-not (Test-Path (Join-Path $PROJECT_ROOT "project.godot"))) {
 	Stop-WithError "$PROJECT_ROOT no tiene project.godot"
 }
 
-# --- Relanzar desacoplado (lo usa Claude: su terminal no debe quedarse con el servidor) ---
+# --- Relanzar oculto y desacoplado (ni el doble clic ni la terminal de Claude se quedan con el servidor) ---
 
 if ($Detach) {
 	$ready = Join-Path ([IO.Path]::GetTempPath()) "astro-panel-$([guid]::NewGuid().ToString('N')).txt"
 	$commandLine = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -ReadyFile `"$ready`""
 	if ($NoBrowser) { $commandLine += " -NoBrowser" }
-	# Ventana minimizada sin quitar el foco (SW_SHOWMINNOACTIVE = 7).
-	$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]7 }
+	# Sin ventana (SW_HIDE = 0).
+	$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
 	$result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
 		CommandLine = $commandLine
 		CurrentDirectory = $PROJECT_ROOT
@@ -50,7 +53,7 @@ if ($Detach) {
 	if ($result.ReturnValue -ne 0) {
 		Stop-WithError "no se pudo lanzar el servidor (código $($result.ReturnValue))"
 	}
-	for ($i = 0; $i -lt 100 -and -not (Test-Path $ready); $i++) { Start-Sleep -Milliseconds 100 }
+	for ($i = 0; $i -lt 200 -and -not (Test-Path $ready); $i++) { Start-Sleep -Milliseconds 100 }
 	if (-not (Test-Path $ready)) {
 		Stop-WithError "el servidor no ha arrancado"
 	}
@@ -351,17 +354,12 @@ if (-not $listener) {
 
 $token = [guid]::NewGuid().ToString("N")
 $url = "http://localhost:$port/?token=$token"
-$Host.UI.RawUI.WindowTitle = "Panel de balanceo · $PROJECT_NAME"
-Write-Output "Panel de balanceo de $PROJECT_ROOT"
-Write-Output "En $url"
-Write-Output "Cierra esta ventana para parar el servidor (se para solo tras $IDLE_MINUTES min sin usar el panel)."
 if ($ReadyFile) { Set-Content -Path $ReadyFile -Value $url -Encoding UTF8 }
 if (-not $NoBrowser) { Start-Process $url }
 
 $server = New-Object PanelServer($listener, $PROJECT_ROOT, $PANEL_ROOT, $token)
 try {
 	$server.Run($IDLE_MINUTES)
-	Write-Output "Sin peticiones en $IDLE_MINUTES min: servidor parado."
 } finally {
 	$listener.Close()
 }

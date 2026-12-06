@@ -94,7 +94,7 @@ const Project = (() => {
 			try {
 				response = await fetch(`api/${route}?${new URLSearchParams(params)}`, { method, headers: { "X-Panel-Token": token }, body });
 			} catch (e) {
-				throw new Error("El servidor del panel no responde: ¿se ha cerrado su ventana? Vuelve a abrir tools/balance/abrir-panel.cmd.");
+				throw new Error("El servidor del panel se ha parado (se para solo al cerrar el panel o si la pestaña estuvo mucho rato congelada). Vuelve a abrir tools/balance/abrir-panel.cmd: lo no guardado se pierde.");
 			}
 			if (!response.ok) {
 				throw new Error(`${method} ${params.path || params.dir || route}: ${(await response.text()) || response.status}`);
