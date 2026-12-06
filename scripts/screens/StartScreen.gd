@@ -37,8 +37,16 @@ const UNCOVER_TIME: float = 0.6
 # Partida nueva (aún sin nivel de emergencia): más pausa en negro y fundido en vez de destapado, para entrar al espacio de la llamada.
 const NEW_GAME_HOLD_TIME: float = 1.5
 const NEW_GAME_FADE_TIME: float = 1.2
+# Subtítulo al azar bajo el título: claves TITLE_SUBTITLE_001 ... en translations/textos.csv.
+# Si alguno no cabe en el ancho (menos el margen), se baja la letra hasta el mínimo.
+const SUBTITLE_KEY: String = "TITLE_SUBTITLE_%03d"
+const SUBTITLE_COUNT: int = 100
+const SUBTITLE_FONT_SIZE: int = 24
+const SUBTITLE_MIN_FONT_SIZE: int = 12
+const SUBTITLE_MARGIN: float = 24.0
 
 @onready var title_block: VBoxContainer = $TitleBlock
+@onready var subtitle: Label = $TitleBlock/Subtitle
 @onready var press_key_label: Label = $PressKeyLabel
 @onready var slots_screen: Control = $SlotsScreen
 @onready var slots_panel: OverlayFrame = %SlotsPanel
@@ -64,6 +72,7 @@ func _ready() -> void:
 	if DevLaunch.is_active():
 		_open_scene.call_deferred(DevLaunch.make_start_scene(MAIN_MENU, GAME))
 		return
+	_pick_subtitle()
 	_build_slots()
 	_fix_danger_pressed(%ConfirmDeleteButton)
 	$ConfirmLayer/Dim.gui_input.connect(_on_dim_gui_input)
@@ -76,6 +85,17 @@ func _ready() -> void:
 	var tween: Tween = create_tween()
 	tween.tween_property(title_block, "modulate:a", 1.0, INTRO_FADE_TIME)
 	tween.tween_property(press_key_label, "modulate:a", 1.0, FADE_TIME)
+
+# Pone un subtítulo al azar y, si no cabe en el ancho de la pantalla, le baja el tamaño de letra.
+func _pick_subtitle() -> void:
+	subtitle.text = SUBTITLE_KEY % randi_range(1, SUBTITLE_COUNT)
+	var font: Font = subtitle.get_theme_font(&"font")
+	var text: String = tr(subtitle.text).to_upper()
+	var max_width: float = get_viewport_rect().size.x - 2.0 * SUBTITLE_MARGIN
+	var font_size: int = SUBTITLE_FONT_SIZE
+	while font_size > SUBTITLE_MIN_FONT_SIZE and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
+		font_size -= 1
+	subtitle.add_theme_font_size_override(&"font_size", font_size)
 
 func _process(delta: float) -> void:
 	if _blinking:

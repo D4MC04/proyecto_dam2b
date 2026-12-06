@@ -559,7 +559,7 @@ const DialogsTab = createTextsTab({
 	hint: (pageBreak, pause) => `Marcas: «${pageBreak}» salto de página (tras el clic, borra y empieza otra); «${pause}» pausa (NOVA para con la flecha y, tras el clic, sigue en la misma página). Solo cortan las marcas: debajo de cada texto se ve cómo queda en el recuadro del juego, página a página, y ⚠ avisa si una página no cabe. ${RELOAD_HINT}`,
 });
 
-// Textos descriptivos del juego (fichas de torretas y naves, habilidades, logros, sectores). Sin recuadro
+// Textos descriptivos del juego (fichas de torretas y naves, habilidades, logros, sectores, subtítulos del título). Sin recuadro
 // que medir: solo el contador de caracteres. Los textos de interfaz y los diálogos de NOVA no entran.
 const TextsTab = createTextsTab({
 	id: "texts",
@@ -570,6 +570,7 @@ const TextsTab = createTextsTab({
 		{ id: "abilities", label: "Habilidades de las naves (ABILITY_*)", test: (k) => k.startsWith("ABILITY_") },
 		{ id: "achievements", label: "Logros (ACH_*)", test: (k) => k.startsWith("ACH_") },
 		{ id: "sectors", label: "Sectores (SECTOR_*_NAME)", test: (k) => /^SECTOR_.+_NAME$/.test(k) },
+		{ id: "subtitles", label: "Subtítulos del título (TITLE_SUBTITLE_*)", test: (k) => k.startsWith("TITLE_SUBTITLE_") },
 	],
 	hint: () => `Nombres y descripciones del juego, en español e inglés. Los textos de interfaz (botones, cabeceras, HUD…) y los diálogos de NOVA no salen aquí: los de NOVA están en Diálogos y el resto, en «Todos los textos». ${RELOAD_HINT}`,
 });
