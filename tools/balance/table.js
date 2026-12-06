@@ -112,8 +112,10 @@ const BalanceTable = (() => {
 			col.build(td, row);
 		} else if (r) {
 			const input = document.createElement("input");
-			input.type = "number";
-			input.step = r.type === "int" ? "1" : "any";
+			input.type = r.type === "string" ? "text" : "number";
+			if (r.type !== "string") {
+				input.step = r.type === "int" ? "1" : "any";
+			}
 			input.addEventListener("input", () => onInput(cell));
 			input.addEventListener("keydown", (e) => {
 				if (e.key === "Enter") {
@@ -135,6 +137,11 @@ const BalanceTable = (() => {
 	}
 
 	function onInput(cell) {
+		if (cell.ref.type === "string") {
+			cell.td.classList.remove("invalid");
+			Project.setValue(cell.ref, cell.input.value);
+			return;
+		}
 		const text = cell.input.value.trim();
 		const value = Number(text);
 		const valid = text !== "" && isFinite(value) && (cell.ref.type !== "int" || Number.isInteger(value));

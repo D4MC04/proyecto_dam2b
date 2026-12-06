@@ -102,7 +102,11 @@ func _on_action_requested(action: LevelUI.Action) -> void:
 		LevelUI.Action.RESTART:
 			_restart_level()
 		LevelUI.Action.QUIT:
-			_quit_to_menu()
+			# Solo en depuración con --retry: rendirse repite la prueba.
+			if DevLaunch.surrender_restarts(level_data):
+				_restart_level()
+			else:
+				_quit_to_menu()
 
 # Barrido a blanco, cambio de nivel con la pantalla tapada y fundido de vuelta.
 func _restart_level() -> void:

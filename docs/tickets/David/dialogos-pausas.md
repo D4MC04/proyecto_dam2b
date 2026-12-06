@@ -1,7 +1,6 @@
 # Diálogos de NOVA con pausas y saltos de página
 
 Estado: aceptada
-Espera a: nombres-torretas-panel
 Prioridad: media
 Modelo recomendado: opus
 Esfuerzo recomendado: high
