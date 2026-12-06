@@ -487,6 +487,53 @@ button.small {
 	color: #ff6b6b;
 }
 
+/* Vista previa de un texto en el recuadro del juego: una caja por página, con sus colores. */
+.dialog-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.dialog-page-row {
+	display: flex;
+	gap: 6px;
+	align-items: flex-start;
+}
+
+.dialog-page-number {
+	min-width: 12px;
+	font-size: 11px;
+	color: var(--muted);
+	text-align: right;
+}
+
+.dialog-page {
+	padding: 3px 6px;
+	border: 1px solid #1c7496;
+	background: #0e1626;
+	color: #cce6ff;
+	line-height: 1;
+	white-space: pre;
+	box-sizing: content-box;
+}
+
+.dialog-page.over {
+	border-color: var(--error);
+}
+
+.dialog-line.over {
+	color: var(--error);
+}
+
+.dialog-pause {
+	margin: 0 2px;
+	font-family: sans-serif;
+	font-size: 9px;
+	color: #ecb23c;
+	vertical-align: middle;
+}
+
 /* Botón Jugar de la pestaña Niveles */
 .balance-table td.actions {
 	text-align: left;
