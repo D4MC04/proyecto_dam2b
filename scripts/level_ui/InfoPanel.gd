@@ -7,8 +7,6 @@ class_name InfoPanel
 # (128 px menos 6 de marco y 3 de margen a cada lado): 18 caracteres por línea (108 px).
 const NAME_MAX_CHARS: int = 18
 const NAME_MAX_LINES: int = 2
-# Frames que dura el parpadeo de escáner al cambiar de contenido.
-const FLASH_FRAMES: int = 2
 
 const NAME_COLOR: Color = Color("#befaff")
 const TAG_BG_COLOR: Color = Color("#0e1626")
@@ -34,14 +32,12 @@ const HINT_END_MARGIN: float = 1.0
 @onready var description_divider: Control = %DescriptionDivider
 @onready var description_label: Label = %DescriptionLabel
 @onready var scroll_hint: Control = %ScrollHint
-@onready var scan_flash: Control = %ScanFlash
 @onready var powers_header: Control = $Content/PowersHeader
 @onready var meteor_button: PowerButton = %MeteorButton
 @onready var freeze_button: PowerButton = %FreezeButton
 @onready var orbital_button: PowerButton = %OrbitalButton
 
 var _accent: Color = Color.WHITE
-var _flash_id: int = 0
 # Filas de bajas, daño y amplificación de la torreta seleccionada; se rehacen en cada selección.
 var _turret_rows: Array[Node] = []
 # Torreta colocada que enseña la ficha; sus bajas y daño se actualizan en vivo y, si cambia su
@@ -115,7 +111,6 @@ func show_inspected(data: Resource) -> void:
 				info.get_inspect_accent(), info.get_stats(), info.get_inspect_description())
 	else:
 		_show_idle()
-	_flash()
 
 func _show_idle() -> void:
 	detail_view.hide()
@@ -204,13 +199,3 @@ func _wrap_name(text: String) -> String:
 	if line != "":
 		lines.append(line)
 	return "\n".join(lines.slice(0, NAME_MAX_LINES))
-
-# Parpadeo de escáner de unos frames sobre el contenido; el marco no se mueve.
-func _flash() -> void:
-	_flash_id += 1
-	var id: int = _flash_id
-	scan_flash.show()
-	for i: int in FLASH_FRAMES:
-		await get_tree().process_frame
-	if id == _flash_id:
-		scan_flash.hide()

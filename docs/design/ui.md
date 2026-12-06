@@ -78,7 +78,7 @@ Señal: `action_requested(action: Action)`, con el enum `Action { RESTART, QUIT 
 Estructura (`Content`, `VBoxContainer` con 4 px de separación):
 
 - `TitleHeader`: `ScreenHeader` fijo con `// ANÁLISIS`.
-- `Screen`: el resto de la barra. Contiene las dos vistas, de las que solo una es visible, y `ScanFlash`.
+- `Screen`: el resto de la barra. Contiene las dos vistas, de las que solo una es visible. Al cambiar de contenido se cambia de golpe, sin destello ni parpadeo.
 - `ScanFooter`: el pie decorativo "MK3" (ver "Barras: tablet física").
 - **`IdleView` (reposo):** el escáner (`ScannerDisplay`, ver abajo), "SIN OBJETIVO" en ámbar `#ecb23c` y la ayuda "Clic derecho para analizar" en `#7fa6b8`, ambos con salto de línea automático y centrados. Se ve al empezar el nivel y al reiniciar; en cuanto se inspecciona algo no vuelve hasta el siguiente reinicio.
 - **`DetailView`:**
@@ -87,7 +87,6 @@ Estructura (`Content`, `VBoxContainer` con 4 px de separación):
   - `ScrollHint`: `Control` de 5 px de alto al final de `DetailView` que pinta un triángulo ▼ de 7x4 px en `#40e0f0` centrado. Solo es visible (por transparencia, para que su hueco no cambie el alto del scroll) cuando queda contenido por debajo: `_update_scroll_hint()` mira la `VScrollBar` interna (`value_changed` y `changed`) y lo apaga al llegar al final o si la ficha cabe entera. Se eligió la flecha y no una barra fina porque cabe en el estilo de las esquinas y las marcas del holograma, no roba ancho a los 110 px y se dibuja con rects como el resto; no se usa el glifo ▼ de texto porque Monogram no lo trae seguro.
   - Cada fila la crea `StatRow.create(entry, index)` (ver abajo).
   - Torreta colocada seleccionada: `show_sellable(turret)` (null la quita) añade al final de la ficha dos filas, BAJAS y HECHO (daño), con `turret.kills` y `turret.damage_dealt` abreviados (se rehacen en cada selección y se actualizan en vivo: la ficha escucha `Turret.combat_stats_changed` de la torreta enseñada y cambia solo esos dos valores con `StatRow.set_value`, sin parpadeo), y si la torreta está amplificada una tercera con lo que gana (`AmpEffect.get_stat`, icono `amp.png`: p. ej. ÁREA `+50%`, ver [torretas.md](torretas.md) › "Amplificador"). Esa fila sí se rehace en vivo: la ficha escucha `Turret.amplification_changed` de la torreta enseñada. Mejorar y vender ya no están aquí: van en `TurretActions`.
-- `ScanFlash`: `ColorRect` cian al 20 % que tapa `Screen` durante 2 frames cada vez que cambia el contenido.
 - `PowersHeader` (`ScreenHeader` con `// PODERES`) y `PowersRow` (4 px de separación), entre `Screen` y `ScanFooter`, con `MeteorButton`, `FreezeButton` y `OrbitalButton` (ver "Poderes").
 
 `show_inspected(data: Resource)`: con un `InspectableData` pinta lo que da el contrato común; con null (o cualquier otra cosa), el reposo. La ficha no distingue torretas de enemigos ni sabe qué stats existen: crea una fila por cada `StatEntry` que recibe.
