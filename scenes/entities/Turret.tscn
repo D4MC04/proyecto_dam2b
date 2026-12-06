@@ -12,9 +12,11 @@ shader = ExtResource("3_smooth")
 script = ExtResource("1_7itwv")
 bullet_scene = ExtResource("2_kl3vk")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1933094868]
+[node name="Body" type="Node2D" parent="."]
 
-[node name="Cannon" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Body" unique_id=1933094868]
+
+[node name="Cannon" type="AnimatedSprite2D" parent="Body"]
 material = SubResource("ShaderMaterial_smooth")
 script = ExtResource("4_rotating")
 
