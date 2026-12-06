@@ -22,7 +22,7 @@ pause_after = 1.5
 script = ExtResource("1_fwxox")
 enemy_data = ExtResource("6_txeyb")
 count = 10
-pause_after = 2.5
+pause_after = 4.0
 
 [sub_resource type="Resource" id="Resource_ms5yo"]
 script = ExtResource("1_fwxox")

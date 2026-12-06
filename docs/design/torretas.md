@@ -34,7 +34,7 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 | Lanzamisiles | Lanzacohetes | 500 | 100 | 80 | 1,5 | Un solo cohete más gordo que el del nivel 1 (antes era una salva de 2 × 50) que explota en área de 25 px. Cohete de 300 px/s con estela y humo |
 | Tormenta | Tesla | 700 | 50 | 120 | 1,3 | Cadena de 6 objetivos, saltos de 80 px |
 | Cinturón | Orbitador | 700 | 85 | 96 | 1,0 | Dos anillos elípticos cruzados en X en vez de uno redondo, 3 cargas por anillo, giran a 110°/s |
-| Rail Gauss | Rail | 1000 | 350 | 175 | 2,5 | Haz de 1000 px y `half_width` 16 |
+| Rail Gauss | Rail | 1000 | 300 | 175 | 2,5 | Haz de 1000 px y `half_width` 16 |
 | Aniquilador | Disintegrator | 900 | 60/130/280 por s | 128 | no se usa | Sube de nivel en la mitad de tiempo (`level_time` 0,75) |
 
 **Nivel 3 (provisional).** De momento cada `<x>_level3.tres` usa los sprites y el ataque del nivel 2 (sin `upgrade_frames`), con nombre "<nivel 2> III" y la misma descripción; cada torreta lo sustituirá por su propio diseño (la Lanza dorada, la Lámpara de plasma y el Doble remolino ya lo tienen, y el Cinturón III su aspecto). Sus números siguen el mismo camino que la mejora 1 → 2 pero con medio paso: cada stat que cambió del nivel 1 al 2 vuelve a cambiar en la misma dirección la mitad (nivel 3 = nivel 2 + (nivel 2 − nivel 1) / 2). Los stats propios van en recursos `<x>_level3` (`collision_shapes/`, `bullet_data/<x>_level3_bullet`, `pulse_data/`, `chain_data/`, `beam_data/`, `focus_beam_data/`, `orbit_data/`). No se repite lo que en el nivel 2 empeoró para compensar una mecánica nueva (cadencia del Lanzamisiles por la salva) ni lo visual (velocidad de bala, `growth`, `fire_frame`, `tint`).
@@ -167,7 +167,7 @@ Recursos en `resources/turret_data/`:
 | `cryo` | Cryo | 250 | 2,0 | 64 | no gira | Onda: 6 de daño, velocidad al 55 % durante 3,5 s |
 | `rocket_launcher` | Lanzacohetes | 250 | 1,5 | 100 | 300 | Cohete: 35 de daño y explota en área de 25 px, 300 px/s |
 | `tesla` | Tesla | 350 | 1,3 | 110 | no gira | Cadena: 30 de daño, 3 enemigos, saltos de 64 px |
-| `rail` | Rail | 500 | 2,5 | 150 | 300 | Haz: 250 de daño a toda la línea, 1000 px de largo (cruza la pantalla entera) |
+| `rail` | Rail | 500 | 2,5 | 150 | 300 | Haz: 200 de daño a toda la línea (no mata una Ram de un disparo), 1000 px de largo (cruza la pantalla entera) |
 | `disintegrator` | Disintegrator | 450 | no se usa | 112 | 300 | Haz continuo: 35, 70 y 140 de daño/s |
 | `orbiter` | Orbitador | 350 | 1,6 | 88 (un anillo redondo) | no gira | Órbita: cargas de 50 de daño a un solo enemigo, 4 en su anillo, a 90°/s. Mejora: Cinturón (`orbiter_fusion`, 700): 1,0 s, 85 de daño, alcance 96, 2 anillos × 3 cargas, a 110°/s. Sin sonido |
 | `amplifier` | Amplificador | 400 | no se usa | aura 100 | no gira | Ninguno: amplifica a las torretas de alrededor |
@@ -178,7 +178,7 @@ Balance de costes: de 100 € la torreta base (Cañón de plasma) a 500 € la m
 - **El DPS a un objetivo baja con el área.** Una torreta que pega a varios a la vez tiene que hacer poco daño a cada uno, y se aprovecha más cuanto más junto va el enemigo (las oleadas del final sacan 30-58 naves por varios caminos). La referencia es el Cañón de plasma (0,20 DPS/€ a un objetivo, sin área). Con área pequeña y fiable (Lanzacohetes, Tesla, Orbitador) el DPS/€ a un objetivo ronda 0,04-0,09 y el efectivo con el nº de objetivos habituales queda en 0,15-0,20; con área enorme (Cryo) cae a 0,01 a un objetivo y 0,07 efectivo, porque ahí lo que se paga es el frenado y el pico de 20 enemigos de un pulso, no el daño. Igualar el DPS a un objetivo haría de la Cryo la mejor torreta del juego.
 - **El DPS solo no vale.** Se mira además la utilidad (la Cryo da +82 % de tiempo en alcance a todas las torretas que cubren la zona, pero no se acumula: con una por zona basta; el Orbitador pega a los camuflados; la Tesla no falla y alcanza a los camuflados al saltar; el Amplificador y el Minero no atacan), la situacionalidad (Minigun: el DPS depende de la rampa y la parada; Disintegrator: depende del tiempo sobre el mismo enemigo), el alcance y el posicionamiento.
 - **Situacionales.** La Minigun parte de 19 DPS (como un Cañón de plasma) y solo llega a su pico (160 DPS) tras unos 9 s seguidos con objetivo, durante 1,5 s, antes de parar 3 s: su DPS medio de ciclo (35) es lo que se compara, no el pico. El Disintegrator hace 35 contra lo que muere rápido y 140 contra un enemigo duro que no suelta, así que se compara con la media de 6 s sobre el mismo enemigo (96). El Orbitador guarda 4 cargas entre oleadas (ráfaga de 200 de daño base), pero su ritmo sostenido son 0,6 cargas/s.
-- **El Rail sí tiene mucho DPS** (100 a un objetivo y 200 efectivo, 0,40 DPS/€, el doble que las demás): cuesta lo más, tarda 2,5 s entre disparos y su haz solo aprovecha varios enemigos si están alineados, así que exige colocarlo bien; contra naves pequeñas el daño sobrante se pierde (250 contra un Dart de 25 de vida), y se luce contra lo duro (Acorazado, Ariete, Nodriza). El Rail Gauss multiplica eso.
+- **El Rail sí tiene mucho DPS** (80 a un objetivo y 160 efectivo, 0,32 DPS/€, bastante más que las demás): cuesta lo más, tarda 2,5 s entre disparos y su haz solo aprovecha varios enemigos si están alineados, así que exige colocarlo bien; contra naves pequeñas el daño sobrante se pierde (200 contra un Dart de 25 de vida), y se luce contra lo duro (Acorazado, Ariete, Nodriza). El Rail Gauss multiplica eso.
 - **Lo que justifica la cara es la casilla.** Los huecos son limitados (17-30 por nivel, ver `resources/map_data/`): en niveles avanzados se prefiere la cara porque saca más de una casilla (DPS por casilla de 20 en el Cañón de plasma a 234-350 en el Aniquilador y el Rail Gauss) y suma alcance, área o perforación, no porque las baratas sean malas por euro.
 - **Cañón de plasma:** básico pero digno. Alcance de 60 px (el menor), 5 de daño y sin área; su mejora llega a 72 px. Rinde 20 DPS por 100 € (3 Cañones de plasma ≈ 1 Lanzacohetes a 300 € contra grupos, y mejor contra un único enemigo duro), pero ocupa tres casillas y necesita estar pegado al camino. Sirve para aprender; con pocas casillas ya no tiene argumentos.
 - **Minero:** da +10 € cada 5 s con oleada en curso. Cuesta 300 €, así que se paga en unos 150 s de oleada: el retorno no depende del precio del resto de torretas. No es una torreta de combate, pero ocupa casilla: el coste de ponerlo es lo que se deja de defender.
@@ -206,8 +206,8 @@ DPS efectivo = DPS a un objetivo × objetivos que se estiman golpeados por dispa
 | Cinturón | 1050 (1350) | 2 | 85 (60) | 170 (120) | 0,08 (0,04) | 0,16 (0,09) |
 | Disintegrator | 450 (650) | 1 | 35 → 96 → 140 (40 → 110 → 160) | 96 (110) | 0,21 (0,17) | 0,21 (0,17) |
 | Aniquilador | 1350 (1950) | 1 | 60 → 234 → 280 (70 → 268 → 320) | 234 (268) | 0,17 (0,14) | 0,17 (0,14) |
-| Rail | 500 (750) | 2 | 100 (40) | 200 (80) | 0,20 (0,05) | 0,40 (0,11) |
-| Rail Gauss | 1500 (2250) | 2,5 | 140 (89) | 350 (222) | 0,09 (0,04) | 0,23 (0,10) |
+| Rail | 500 (750) | 2 | 80 (40) | 160 (80) | 0,16 (0,05) | 0,32 (0,11) |
+| Rail Gauss | 1500 (2250) | 2,5 | 120 (89) | 300 (222) | 0,08 (0,04) | 0,20 (0,10) |
 
 En el Disintegrator y el Aniquilador, las tres cifras son el nivel 1 del haz (lo que hace contra lo que muere deprisa), la media de 6 s sobre el mismo enemigo y el nivel 3.
 
