@@ -95,6 +95,7 @@ func _ready() -> void:
 	tutorial_hints.sidebar = sidebar
 	tutorial_hints.info_panel = info_panel
 	tutorial_hints.turret_actions = turret_actions
+	tutorial_hints.game_area = %GameArea
 	sidebar.tutorial_hints = tutorial_hints
 	turret_actions.tutorial_hints = tutorial_hints
 	set_state(UiState.PLAYING)
@@ -405,10 +406,9 @@ func _handle_shortcut(event: InputEvent) -> bool:
 		sidebar.press_next_wave()
 	elif event.is_action_pressed("toggle_auto"):
 		sidebar.auto_wave_button.button_pressed = not sidebar.auto_wave_button.button_pressed
-	# Coincidencia exacta: sin ella, Mayús+F contaría también como F.
-	elif event.is_action_pressed("speed_up", false, true):
+	elif event.is_action_pressed("speed_up"):
 		sidebar.step_speed(1)
-	elif event.is_action_pressed("speed_down", false, true):
+	elif event.is_action_pressed("speed_down"):
 		sidebar.step_speed(-1)
 	elif event.is_action_pressed("power_meteor"):
 		_use_power(Powers.Power.METEOR)

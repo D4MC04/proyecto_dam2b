@@ -29,6 +29,21 @@ func stop_building() -> void:
 	_building = false
 	_hide_preview()
 
+## Dónde se pinta la vista previa: en el mundo (null, lo normal) o bajo `parent`, que tiene que llevar la
+## transformación del mundo. El tutorial la sube encima de su oscurecido para que no salga oscurecida.
+func set_preview_parent(parent: Node2D) -> void:
+	var target: Node = parent if parent != null else self
+	if _preview.get_parent() == target:
+		return
+	_preview.reparent(target, false)
+	_preview.reset_physics_interpolation()
+
+func _notification(what: int) -> void:
+	# Si la vista previa está fuera (subida por el tutorial), se va con este nodo.
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_preview) and _preview.get_parent() != self:
+		_preview.visible = false
+		_preview.queue_free()
+
 func _ready() -> void:
 
 	_preview = Node2D.new()
@@ -178,7 +193,8 @@ func _update_preview(mouse_pos: Vector2) -> void:
 	if cell != _last_cell or data != _last_data:
 		_last_cell = cell
 		_last_data = data
-		_preview.global_position = grid.center(cell)
+		# position y no global_position: vale igual en el mundo y subida por el tutorial (set_preview_parent).
+		_preview.position = grid.center(cell)
 		_range.queue_redraw()
 	grid.set_preview_cell(cell)
 	_preview.visible = true
