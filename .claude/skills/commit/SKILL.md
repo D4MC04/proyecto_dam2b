@@ -24,5 +24,5 @@ El panel (`tools/balance/`) lee y escribe los `.tres` y repite cuentas del juego
    - Naves, torretas, niveles, oleadas o tipos de ataque nuevos, y `.tres` movidos, renombrados o con otro formato.
    - Cuentas o constantes del juego que el panel repite: costes, venta, daño, DPS, dinero, separación y tiempos de las oleadas.
 2. Busca esos nombres en `tools/balance/` con Grep y compara con el juego. Un número nuevo que sirva para equilibrar tiene que verse y poder editarse (ejemplo: `max_hit`, el tope por golpe de la Damper, se quedó sin columna).
-3. Si algo falta, sobra o da otro resultado, arréglalo en el panel dentro de esta misma tarea y pasa `node --check` a cada `.js` que toques. Añade a los pasos para probar a mano qué mirar en el panel.
+3. Si algo falta, sobra o da otro resultado, arréglalo en el panel dentro de esta misma tarea y pasa `node --check` a cada `.js` que toques. Añade a los pasos para probar a mano qué mirar en el panel (`/test` lo abre ya con la carpeta de este chat).
 4. Si los cambios no tocan nada de eso (por ejemplo, solo sprites o textos), el panel está bien: sigue.

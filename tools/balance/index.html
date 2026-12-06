@@ -4,19 +4,20 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Panel de balanceo</title>
+	<link rel="icon" href="data:,">
 	<link rel="stylesheet" href="style.css">
 </head>
 <body>
 	<header class="top-bar">
 		<h1>Astro Artillery · Balanceo</h1>
-		<button id="open-button" class="primary">Abrir proyecto</button>
+		<button id="open-button" class="primary" title="Elige la carpeta del juego (con abrir-panel.cmd se carga sola)">Abrir proyecto</button>
 		<button id="reload-button" title="Vuelve a leer los archivos de la carpeta (tras cambiar de rama, por ejemplo)">Recargar</button>
 		<span id="status"></span>
 		<span class="spacer"></span>
 		<button id="discard-button">Descartar</button>
 		<button id="save-button" class="primary">Guardar</button>
 	</header>
-	<p id="unsupported" class="warning" hidden>Este navegador no deja elegir carpetas (File System Access API). Abre el panel en Chrome o Edge.</p>
+	<p id="unsupported" class="warning" hidden>Este navegador no deja elegir carpetas (File System Access API). Abre el panel con doble clic en <code>tools/balance/abrir-panel.cmd</code> (carga solo esta carpeta) o en Chrome o Edge.</p>
 	<nav id="tab-bar" class="tab-bar"></nav>
 	<main id="tab-content"></main>
 

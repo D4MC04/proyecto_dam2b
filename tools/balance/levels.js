@@ -353,7 +353,7 @@ const LevelsTab = (() => {
 			{
 				id: "play",
 				label: "Jugar",
-				title: "Abre el juego (sin editor) ya en este nivel, con los .tres guardados de la carpeta elegida",
+				title: "Abre el juego (sin editor) ya en este nivel, con los .tres guardados de la carpeta cargada",
 				cls: "actions",
 				build: (td, l) => {
 					const arg = levelArg(l.path);

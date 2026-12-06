@@ -1,5 +1,5 @@
 // Pestaña Sprites: torretas (todos sus niveles juntos) y naves, a escala entera y con sus animaciones.
-// Solo se ve: lee los SpriteFrames de los .tres y los PNG de la carpeta elegida; no escribe nada.
+// Solo se ve: lee los SpriteFrames de los .tres y los PNG de la carpeta cargada; no escribe nada.
 "use strict";
 
 const SpritesTab = (() => {
