@@ -44,6 +44,8 @@ const SUBTITLE_COUNT: int = 100
 const SUBTITLE_FONT_SIZE: int = 24
 const SUBTITLE_MIN_FONT_SIZE: int = 12
 const SUBTITLE_MARGIN: float = 24.0
+# El subtítulo que es solo el código del modo fiesta (easter egg) sale en amarillo en vez de cian.
+const SUBTITLE_EGG_COLOR: Color = Color("#ffe082")
 
 @onready var title_block: VBoxContainer = $TitleBlock
 @onready var subtitle: Label = $TitleBlock/Subtitle
@@ -88,9 +90,16 @@ func _ready() -> void:
 
 # Pone un subtítulo al azar y, si no cabe en el ancho de la pantalla, le baja el tamaño de letra.
 func _pick_subtitle() -> void:
-	subtitle.text = SUBTITLE_KEY % randi_range(1, SUBTITLE_COUNT)
+	var index: int = randi_range(1, SUBTITLE_COUNT)
+	# Solo para probar: --subtitle=N fija el subtítulo (ver DevLaunch).
+	var forced: String = DevLaunch.get_arg("subtitle")
+	if forced.is_valid_int():
+		index = clampi(forced.to_int(), 1, SUBTITLE_COUNT)
+	subtitle.text = SUBTITLE_KEY % index
 	var font: Font = subtitle.get_theme_font(&"font")
 	var text: String = tr(subtitle.text).to_upper()
+	if text == AccessCloseUp.CODE_LIGHTS:
+		subtitle.add_theme_color_override(&"font_color", SUBTITLE_EGG_COLOR)
 	var max_width: float = get_viewport_rect().size.x - 2.0 * SUBTITLE_MARGIN
 	var font_size: int = SUBTITLE_FONT_SIZE
 	while font_size > SUBTITLE_MIN_FONT_SIZE and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
