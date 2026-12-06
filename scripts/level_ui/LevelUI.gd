@@ -95,6 +95,7 @@ func _ready() -> void:
 	tutorial_hints.sidebar = sidebar
 	tutorial_hints.info_panel = info_panel
 	tutorial_hints.turret_actions = turret_actions
+	tutorial_hints.game_area = %GameArea
 	sidebar.tutorial_hints = tutorial_hints
 	turret_actions.tutorial_hints = tutorial_hints
 	set_state(UiState.PLAYING)
