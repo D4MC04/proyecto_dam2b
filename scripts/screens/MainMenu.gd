@@ -7,8 +7,9 @@ extends Control
 # de Sectores (que, mientras está cerrada, se pinta en RadarViewport); al pulsarla, la vista se
 # acerca a la mesa y al final aparece encima la mesa de cerca (SectorsCloseUp), con la pantalla de
 # Sectores dentro. La consola de opciones se acerca igual y al final aparece encima de cerca (OptionsCloseUp),
-# donde se tocan. El panel de acceso de junto a la puerta se acerca igual (AccessCloseUp) y tiene códigos
-# secretos.
+# donde se tocan. El monitor de stats y el panel de acceso de junto a la puerta (con códigos secretos) se
+# acercan sin cambiar de pantalla: de cerca se sigue viendo la oficina y StatsCloseUp y AccessCloseUp
+# solo llevan el ratón y el teclado.
 
 enum View { LEFT, CENTER, RIGHT }
 
@@ -30,8 +31,13 @@ const VIEW_SIZE: Vector2 = Vector2(960.0, 540.0)
 const SCREEN_MARGIN: Vector2 = Vector2(40.0, 32.0)
 # Acercamiento a un objeto de la oficina (la mesa del radar, la tablet o la consola de opciones) y alejamiento.
 const ZOOM_TIME: float = 0.7
-# Parte del zoom a un objeto desde la que aparece encima de cerca (la mesa, la consola o la Navedex).
+# Parte del zoom a un objeto desde la que aparece encima de cerca (la consola de opciones o la Navedex).
 const CLOSE_UP_FADE_START: float = 0.85
+# Parte del zoom a la mesa del radar en la que la mesa de la oficina se cambia por la de cerca, que sigue
+# el mismo movimiento hasta el final: el cambio se hace en marcha, así no se nota como un salto.
+const SECTORS_SWAP_AT: float = 0.8
+# Parte del zoom al panel de acceso desde la que se van viendo los rótulos de las teclas.
+const ACCESS_LABELS_FADE_START: float = 0.5
 # Hueco entre la ficha del sector y la pista "ESC para volver" de debajo.
 const SECTORS_HINT_MARGIN: float = 16.0
 # Modo fiesta (código de las luces del panel de acceso): cuánto dura, cuántas vueltas da el tinte al
@@ -281,14 +287,25 @@ func _tween_zoom(target: float, step: Callable) -> void:
 	_zoom_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_zoom_tween.tween_method(step, 1.0 - target, target, ZOOM_TIME)
 	await _zoom_tween.finished
+	# Siempre acaba justo en el final, que es donde se cambia de la oficina a lo de cerca.
+	step.call(target)
 
 # Acerca la oficina y el espacio de detrás: con `amount` 1, el punto `focus` de la vista que se ve
 # (sus objetos ya están en esas coordenadas: la vista girada tiene Views + su vista en 0) queda en
 # `target` (en píxeles del menú) con la escala `final_scale` (distinta en x e y si al acercarse la
 # vista se inclina hacia el objeto). El espacio sigue desplazado con Views, como al girar.
-func _zoom_office(focus: Vector2, final_scale: Vector2, target: Vector2, amount: float) -> void:
+# La escala va en lineal o, con `uniform`, en exponencial: así se acerca al mismo ritmo de principio a
+# fin y no frena de más al final. En los dos casos el zoom es hacia un punto fijo de la pantalla.
+func _zoom_office(focus: Vector2, final_scale: Vector2, target: Vector2, amount: float, uniform: bool = false) -> void:
 	var zoom: Vector2 = Vector2.ONE.lerp(final_scale, amount)
-	var offset: Vector2 = (target - focus * final_scale) * amount
+	# Parte del desplazamiento final que toca con esta escala (en lineal, `amount`).
+	var travel: Vector2 = Vector2.ONE * amount
+	if uniform:
+		zoom = Vector2(pow(final_scale.x, amount), pow(final_scale.y, amount))
+		for axis: int in 2:
+			if not is_equal_approx(final_scale[axis], 1.0):
+				travel[axis] = (zoom[axis] - 1.0) / (final_scale[axis] - 1.0)
+	var offset: Vector2 = (target - focus * final_scale) * travel
 	office.scale = zoom
 	office.position = offset
 	space.scale = zoom
@@ -296,8 +313,8 @@ func _zoom_office(focus: Vector2, final_scale: Vector2, target: Vector2, amount:
 
 # --- Mesa del radar ------------------------------------------------------------------------
 
-# La vista se acerca a la mesa (la oficina tal cual, sin enderezar nada) y al final aparece encima,
-# con un fundido, la mesa de cerca (SectorsCloseUp), que enseña RadarViewport, así que la pantalla de
+# La vista se acerca a la mesa (la oficina tal cual, sin enderezar nada) y hacia el final la mesa de
+# cerca (SectorsCloseUp) la sustituye, en marcha; enseña RadarViewport, así que la pantalla de
 # Sectores ya se ve dentro. Al acabar, la pantalla de Sectores sale de RadarViewport y queda encima de
 # la mesa de cerca, igual (sin salto).
 func _open_sectors() -> void:
@@ -308,23 +325,30 @@ func _open_sectors() -> void:
 	_move_sectors(false)
 	_show_sectors_hint()
 
-# Lo inverso: la pantalla vuelve a RadarViewport (la mesa de cerca la sigue enseñando), la mesa de
-# cerca se funde y la vista se aleja.
+# Lo inverso: la pantalla vuelve a RadarViewport (la mesa de cerca la sigue enseñando) y la vista se
+# aleja; por el camino la mesa de cerca vuelve a ser la de la oficina.
 func _close_sectors() -> void:
 	sectors_esc_hint.hide()
 	_move_sectors(true)
 	_zoom_out(_set_radar_zoom)
 
-# Zoom de 0 a 1: la oficina se acerca tal cual (como a la consola de opciones) hasta que la mesa ocupa
-# justo el sitio de la mesa de cerca. La mesa está tumbada y se ve chafada, así que al acercarse la vista
-# también se inclina hacia ella (se estira más en vertical) y acaba con la forma de la mesa de cerca;
-# desde CLOSE_UP_FADE_START la mesa de cerca aparece encima y la sustituye sin que se vea doble.
+# Zoom de 0 a 1: la oficina se acerca tal cual hasta que la caja de la mesa ocupa justo la de la mesa de
+# cerca. La mesa está tumbada y se ve chafada, así que al acercarse la vista también se inclina hacia ella
+# (se estira más en vertical). La mesa de la oficina (en trapecio) no puede volverse la de cerca (de
+# frente), así que en SECTORS_SWAP_AT se cambia de golpe por ella, sin fundido: la de cerca va pegada a la
+# oficina (con su misma escala y desplazamiento, así que tapa justo la caja de la mesa) y sigue el
+# movimiento hasta acabar en su sitio.
 func _set_radar_zoom(amount: float) -> void:
 	var table: Rect2 = radar_console.get_table_rect()
 	var body: Rect2 = sectors_close_up.get_body_rect()
-	_zoom_office(table.get_center(), body.size / table.size, body.get_center(), amount)
-	sectors_close_up.modulate.a = smoothstep(CLOSE_UP_FADE_START, 1.0, amount)
-	sectors_close_up.visible = amount > CLOSE_UP_FADE_START
+	var final_scale: Vector2 = body.size / table.size
+	_zoom_office(table.position, final_scale, body.position, amount, true)
+	# La de cerca está dibujada en su sitio final: se le aplica la transformación de la oficina sin la del
+	# final (con `amount` 1 queda tal cual).
+	var ratio: Vector2 = office.scale / final_scale
+	sectors_close_up.scale = ratio
+	sectors_close_up.position = office.position - (body.position - table.position * final_scale) * ratio
+	sectors_close_up.visible = amount >= SECTORS_SWAP_AT
 
 # La mesa enseña solo el contenido de Sectores (con un margen), para que se lea mejor.
 func _update_screen_rect() -> void:
@@ -374,25 +398,27 @@ func _set_options_zoom(amount: float) -> void:
 
 # --- Monitor de stats ----------------------------------------------------------------------
 
-# Zoom de 0 a 1: el monitor de la vista izquierda se acerca hasta ocupar el sitio del monitor de cerca
-# (el mismo marco a StatsCloseUp.BODY_SCALE), que aparece encima al final.
+# Zoom de 0 a 1: el monitor de la vista izquierda se acerca, a StatsCloseUp.BODY_SCALE, hasta que su
+# pantalla ocupa la de StatsCloseUp (en píxeles enteros, como de cerca). No cambia de pantalla: lo que se
+# ve de cerca es la oficina acercada, y StatsCloseUp, que no pinta nada, solo aparece al final para el ratón.
 func _set_stats_zoom(amount: float) -> void:
-	var monitor: Rect2 = combat_scoreboard.get_rect()
-	var body: Rect2 = stats_close_up.get_body_rect()
-	_zoom_office(monitor.get_center(), Vector2.ONE * (body.size.y / monitor.size.y), body.get_center(), amount)
-	stats_close_up.modulate.a = smoothstep(CLOSE_UP_FADE_START, 1.0, amount)
-	stats_close_up.visible = amount > CLOSE_UP_FADE_START
+	var screen: Array = OfficeLayout.LEFT.stats.screen
+	_zoom_office(Vector2(screen[0], screen[1]), Vector2.ONE * StatsCloseUp.BODY_SCALE,
+			stats_close_up.get_screen_rect().position, amount, true)
+	stats_close_up.visible = amount >= 1.0
 
 # --- Panel de acceso -----------------------------------------------------------------------
 
-# Zoom de 0 a 1: el panel de acceso de la vista izquierda se acerca hasta ocupar el sitio del panel de
-# cerca (el mismo dibujo a AccessCloseUp.BODY_SCALE), que aparece encima al final.
+# Zoom de 0 a 1: el panel de acceso de la vista izquierda se acerca, a AccessCloseUp.BODY_SCALE, hasta
+# ocupar el sitio de AccessCloseUp. No cambia de pantalla: lo que se ve de cerca es la oficina acercada
+# (AccessPanel pinta la pantallita y las teclas), y AccessCloseUp, que no pinta nada, solo aparece al
+# final para el ratón y el teclado. Los rótulos de las teclas se van viendo al acercarse.
 func _set_access_zoom(amount: float) -> void:
-	var panel: Rect2 = access_panel.get_rect()
-	var body: Rect2 = access_close_up.get_body_rect()
-	_zoom_office(panel.get_center(), Vector2.ONE * (body.size.y / panel.size.y), body.get_center(), amount)
-	access_close_up.modulate.a = smoothstep(CLOSE_UP_FADE_START, 1.0, amount)
-	access_close_up.visible = amount > CLOSE_UP_FADE_START
+	var panel: Array = OfficeLayout.LEFT.access.rect
+	_zoom_office(Vector2(panel[0], panel[1]), Vector2.ONE * AccessCloseUp.BODY_SCALE,
+			access_close_up.get_body_rect().position, amount, true)
+	access_panel.labels_alpha = smoothstep(ACCESS_LABELS_FADE_START, 1.0, amount)
+	access_close_up.visible = amount >= 1.0
 
 # Efecto de cada código, y la pantallita del panel dice cuál ha sido. Las luces se repiten cada vez; el
 # dinero, una sola vez por partida; el logro solo avisa la primera.
