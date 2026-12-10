@@ -8,9 +8,15 @@ class_name ScreenWipe
 
 const SHADER: Shader = preload("res://resources/shaders/screen_wipe.gdshader")
 const LAYER: int = 100
+# Paso máximo de la animación por fotograma. Los primeros fotogramas de la escena nueva tardan mucho
+# (instanciar y dibujar la oficina por primera vez: uno de ~0,27 s y otro de ~0,05 s) y, con el delta
+# real, el destapado se comía casi la mitad en esos dos pasos y se veía cortado.
+const MAX_STEP: float = 1.0 / 30.0
 
 var _rect: ColorRect
 var _material: ShaderMaterial
+# Animación en curso: va en pausa y la avanza _process con el paso limitado.
+var _tween: Tween = null
 
 func _init() -> void:
 	layer = LAYER
@@ -23,6 +29,10 @@ func _init() -> void:
 
 func _ready() -> void:
 	_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _process(delta: float) -> void:
+	if _tween != null and not _tween.custom_step(minf(delta, MAX_STEP)):
+		_tween = null
 
 ## Tapa la pantalla desde `origin` (píxeles lógicos) hacia fuera.
 func cover(origin: Vector2, duration: float) -> void:
@@ -39,7 +49,7 @@ func uncover(origin: Vector2, duration: float) -> void:
 func fade_out(duration: float) -> void:
 	_material.set_shader_parameter(&"progress", 1.0)
 	_material.set_shader_parameter(&"opacity", 1.0)
-	var tween: Tween = create_tween()
+	var tween: Tween = _start_tween()
 	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter(&"opacity", value),
 			1.0, 0.0, duration)
 	await tween.finished
@@ -52,7 +62,13 @@ func _setup(origin: Vector2, reverse_order: bool) -> void:
 
 func _run(from: float, to: float, duration: float) -> void:
 	_material.set_shader_parameter(&"progress", from)
-	var tween: Tween = create_tween()
+	var tween: Tween = _start_tween()
 	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter(&"progress", value),
 			from, to, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tween.finished
+
+# Crea la animación en pausa para que solo la avance _process.
+func _start_tween() -> Tween:
+	_tween = create_tween()
+	_tween.pause()
+	return _tween
