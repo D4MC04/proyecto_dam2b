@@ -42,6 +42,8 @@ const SMALL_MESSAGE_SIZE: int = 16
 const KEY_TEXT_SIZE: int = 32
 # Alto visible de las cifras y letras de Monogram a KEY_TEXT_SIZE (sin el hueco del descendente).
 const KEY_TEXT_CAP_HEIGHT: int = 14
+# Hueco que Monogram deja a la derecha de cada letra a KEY_TEXT_SIZE: cuenta en el ancho pero no se ve.
+const KEY_TEXT_TRAIL: int = 2
 # Borde hundido de la pantallita (en píxeles del panel de la oficina) y verdes de la pantalla.
 const SCREEN_RIM: int = 3
 const SCREEN_BACK: Color = Color("#0a2216")
@@ -274,7 +276,10 @@ func _draw_key(index: int) -> void:
 	@warning_ignore("integer_division")
 	var baseline: int = face.get_center().y + KEY_TEXT_CAP_HEIGHT / 2 + (BODY_SCALE if pressed else 0)
 	var y: int = baseline - int(OfficePaint.FONT.get_ascent(KEY_TEXT_SIZE))
-	OfficePaint.text_centered(self, face.get_center().x, y, KEYS[index], color, KEY_TEXT_SIZE)
+	# En horizontal, igual: por lo que se ve, sin el hueco de detrás de la última letra.
+	var visible_width: int = OfficePaint.text_width(KEYS[index], KEY_TEXT_SIZE) - KEY_TEXT_TRAIL
+	@warning_ignore("integer_division")
+	OfficePaint.text(self, Vector2i(face.get_center().x - visible_width / 2, y), KEYS[index], color, KEY_TEXT_SIZE)
 	if index == _hovered_key:
 		OfficePaint.brackets(self, r, OfficePaint.CYAN_LIGHT, 6, 2)
 
