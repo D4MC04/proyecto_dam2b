@@ -339,6 +339,7 @@ func _build_ship(data: EnemyData) -> void:
 	# La Divisora y la Payload entran por la izquierda y hacen lo suyo al llegar al centro.
 	if data.emp_radius > 0.0 or not data.split_into.is_empty():
 		_ship.progress = 0.0
+		_ship.reset_physics_interpolation()
 		_last_progress = 0.0
 
 func _process(delta: float) -> void:
@@ -427,7 +428,7 @@ func _split(whole: Enemy) -> void:
 			var offset: Vector2 = side * (i - (count - 1) / 2.0)
 			piece.sprite.rotation = sprite_rotation
 			piece.flash()
-			var push: Tween = piece.create_tween()
+			var push: Tween = piece.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 			push.tween_property(piece.sprite, "position", offset * (Spawner.SPLIT_GAP + Spawner.SPLIT_PUSH), Spawner.SPLIT_PUSH_TIME).from(offset * Spawner.SPLIT_GAP)
 			push.tween_property(piece.sprite, "position", Vector2.ZERO, Spawner.SPLIT_RETURN_TIME).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 			_parts.append(piece))

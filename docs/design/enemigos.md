@@ -20,13 +20,13 @@ Recursos en `resources/enemy_data/` (los archivos conservan el nombre de antes; 
 |---|---|---|---|---|---|---|---|---|
 | `dart_rojo` | Dart | 25 | 2,5 (150) | 5 | 5 | 8 | 1 | Enjambre: frágil, rápida, en grupos grandes |
 | `wasp` | Wasp | 50 | 2,08 (125) | 10 | 10 | 9 | 1 | Rápida algo más dura |
-| `streak` | Streak | 50 | 1,75 (105) | 15 | 10 | 8 | 2 | La más rápida; sola o en parejas |
+| `streak` | Streak | 35 | 4,25 (255) | 15 | 10 | 8 | 1 | La más rápida; sola o en parejas |
 | `vanguard` | Vanguard | 150 | 1,5 (90) | 35 | 15 | 12 | 8 | Rápida y dura: la amenaza rápida de los niveles altos |
-| `nave_normal` | Corsair | 100 | 1,67 (100) | 20 | 15 | 12 | 2 | El estándar, la referencia |
-| `nave_agresiva` | Frigate | 125 | 2,08 (125) | 30 | 15 | 12 | 3 | Un Corsair mejorado |
-| `cruiser` | Cruiser | 200 | 1,0 (60) | 40 | 20 | 13 | 4 | Estándar pesado, entre la Frigate y la Ram |
-| `ariete` | Ram | 250 | 0,75 (45) | 45 | 50 | 13 | 5 | Daño enorme a la estación |
-| `acorazado` | Juggernaut | 500 | 0,5 (30) | 70 | 25 | 14 | 4 | El tanque |
+| `nave_normal` | Corsair | 100 | 1,67 (100) | 20 | 15 | 12 | 1 | El estándar, la referencia |
+| `nave_agresiva` | Frigate | 125 | 2,08 (125) | 25 | 20 | 12 | 1 | Un Corsair mejorado |
+| `cruiser` | Cruiser | 150 | 2,5 (150) | 30 | 25 | 13 | 2 | Pesado y tan rápido como un Dart |
+| `ariete` | Ram | 250 | 1,67 (100) | 50 | 50 | 13 | 2 | Daño enorme a la estación |
+| `acorazado` | Juggernaut | 500 | 1,25 (75) | 50 | 35 | 14 | 2 | El tanque |
 | `nodriza` | Mothership | 750 | 0,75 (45) | 130 | 50 | 14 | 8 | Miniboss (ver abajo) |
 | `reparadora` | Mender | 100 | 0,75 (45) | 25 | 5 | 12 | 6 | Se vacía para curar (ver Curación) |
 | `saboteadora` | Payload | 100 | 0,75 (45) | 25 | 25 | 13 | 8 | Bomba: explota al morir (ver Habilidades) |
@@ -120,7 +120,7 @@ Sprites: `assets/sprites/enemies/divisora/` (`divisora_0..2.png` de 32x32, `divi
 
 La Mender se vacía para curar: pasa su propia vida a otra nave con un rayo. Si nadie la toca, se gasta sola y muere (con su botín normal), pero habrá salvado a otra.
 
-- Con `data.heal_rate` > 0 (10 en la Mender), `setup()` le crea un `HealBeam` y en cada `_process` `_update_heal_beam()` busca la curada si no tiene una válida: la nave del grupo `enemies` con menos vida en proporción (`hp / max_hp`) que no sea ella, esté viva, dañada, a `HEAL_RANGE` (64 px) o menos y delante: a menos de `HEAL_CONE` (60°) de hacia donde mira su sprite. La mantiene hasta que muere, se aleja, se le queda fuera del cono o queda llena; entonces busca otra (sin ninguna, el rayo se oculta y no gasta nada). Si la curada ya se ha liberado, se olvida antes de pasarla a `_can_heal()` (tipada).
+- Con `data.heal_rate` > 0 (10 en la Mender), `setup()` le crea un `HealBeam` y en cada `_physics_process` `_update_heal_beam()` busca la curada si no tiene una válida: la nave del grupo `enemies` con menos vida en proporción (`hp / max_hp`) que no sea ella, esté viva, dañada, a `HEAL_RANGE` (64 px) o menos y delante: a menos de `HEAL_CONE` (60°) de hacia donde mira su sprite. La mantiene hasta que muere, se aleja, se le queda fuera del cono o queda llena; entonces busca otra (sin ninguna, el rayo se oculta y no gasta nada). Si la curada ya se ha liberado, se olvida antes de pasarla a `_can_heal()` (tipada).
 - Cada frame le pasa `data.heal_rate * delta` de vida: `heal()` la suma sin pasar de `max_hp` y devuelve lo curado, que es lo que pierde la Mender (`set_health()`). Si llega a 0, `die()`.
 - `set_health(value)`: pone la vida sin golpe ni efectos y actualiza la barra y el dibujo (`_update_drain_frames()`).
 - `show_heal(amount)`: en la curada, al engancharse (solo la onda) y cada `HEAL_PULSE` (1 s) con lo acumulado ("+10"): número con `FloatingText` en verde `#7ee89a`, chispas de `HealEffect` y la onda verde: el shader del Amplificador en las torretas (`amp_scan.gdshader`, ver [torretas.md](torretas.md)) con `#f0fff4` y `#7ee89a`, 0,45 s y estela de 3 filas. No pisa otro material (la disolución del camuflaje).

@@ -56,6 +56,7 @@ custom_minimum_size = Vector2(128, 0)
 layout_mode = 2
 
 [node name="GameArea" type="Control" parent="UI/HBoxContainer" unique_id=359146378]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2

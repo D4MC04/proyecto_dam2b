@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://caiqprecs3737"
-path="res://.godot/imported/rail_laser.png-8904a76eee053583bc3c4b955984f0ce.ctex"
+uid="uid://dnvxth8b28600"
+path="res://.godot/imported/game_icon.png-4a60d5ba34e316a72ca6f5f8a724fe64.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/turrets/rail_fusion/rail_laser.png"
-dest_files=["res://.godot/imported/rail_laser.png-8904a76eee053583bc3c4b955984f0ce.ctex"]
+source_file="res://assets/icon/game_icon.png"
+dest_files=["res://.godot/imported/game_icon.png-4a60d5ba34e316a72ca6f5f8a724fe64.ctex"]
 
 [params]
 

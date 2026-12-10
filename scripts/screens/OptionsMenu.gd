@@ -29,6 +29,11 @@ var _tween: Tween
 @onready var _language_button: Button = %LanguageButton
 
 func _ready() -> void:
+	# Es un juego de ratón: ni botones ni barras toman el foco, así Espacio o Intro no repiten el
+	# último botón pulsado ni las flechas mueven un foco que no se ve.
+	for child: Node in find_children("*", "Control"):
+		if child is BaseButton or child is Slider:
+			(child as Control).focus_mode = Control.FOCUS_NONE
 	for key: StringName in _sliders:
 		var slider: Slider = _sliders[key]
 		slider.set_value_no_signal(Settings.get_value(key))

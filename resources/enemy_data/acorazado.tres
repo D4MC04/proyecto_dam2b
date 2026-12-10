@@ -8,9 +8,9 @@
 script = ExtResource("1_data")
 name = "ENEMY_ACORAZADO_NAME"
 hp = 500.0
-speed = 30
-reward = 70
-base_damage = 25
+speed = 75
+reward = 50
+base_damage = 35
 sprite_frames = ExtResource("3_frames")
 collision_shape = ExtResource("2_shape")
 rotate_sprite = true

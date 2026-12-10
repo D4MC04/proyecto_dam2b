@@ -20,7 +20,6 @@ sprite_frames = ExtResource("5")
 attack_range = ExtResource("2")
 muzzle_offset = Vector2(0, -14)
 cannon = ExtResource("7")
-turn_speed = 140.0
 focus_beam = ExtResource("3")
 amp_effect = ExtResource("amp")
 description = "TURRET_DISINTEGRATOR_FUSION_DESC"

@@ -5,7 +5,11 @@
 // Todo va en filas de píxeles del mundo (base y cañón, que gira, comparten la línea) y sin antialiasing.
 // Respeta el tinte (modulate) de apagado por EMP y de calor: el holograma se oscurece con él y la parte
 // sólida lo conserva.
+// Transparencia del conjunto: se pinta dentro de un grupo de canvas (Turret.play_build() lo enciende en la
+// torreta) y sin mezclar (blend_disabled), en premultiplicado como el resto del grupo. Así cada píxel es
+// el de la capa de arriba (el cañón tapa la placa) y la transparencia se aplica al componer el grupo.
 shader_type canvas_item;
+render_mode blend_disabled;
 
 // 0 = línea bajo la torreta, 1 = línea por encima de ella (con la estela ya fuera).
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
@@ -103,4 +107,5 @@ void fragment() {
 
 		COLOR = vec4(tone, COLOR.a * alpha);
 	}
+	COLOR.rgb *= COLOR.a;
 }

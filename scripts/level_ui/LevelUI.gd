@@ -21,8 +21,7 @@ const NORMAL_SPEED: float = 1.0
 const FAST_SPEED: float = 2.0
 const FASTEST_SPEED: float = 4.0
 const SPEEDS: Array[float] = [NORMAL_SPEED, FAST_SPEED, FASTEST_SPEED]
-# Viñeta roja de vida baja: se enciende por debajo de esta fracción y late entre estas intensidades.
-const LOW_HEALTH_FRACTION: float = 0.25
+# Viñeta roja de vida baja: se enciende con Sidebar.is_station_in_danger() y late entre estas intensidades.
 const VIGNETTE_MIN_INTENSITY: float = 0.25
 const VIGNETTE_MAX_INTENSITY: float = 0.8
 const VIGNETTE_PULSE_TIME: float = 0.5
@@ -96,6 +95,7 @@ func _ready() -> void:
 	tutorial_hints.sidebar = sidebar
 	tutorial_hints.info_panel = info_panel
 	tutorial_hints.turret_actions = turret_actions
+	tutorial_hints.game_area = %GameArea
 	sidebar.tutorial_hints = tutorial_hints
 	turret_actions.tutorial_hints = tutorial_hints
 	set_state(UiState.PLAYING)
@@ -183,7 +183,7 @@ func setup_powers(powers: Powers) -> void:
 
 # Enciende la viñeta si la vida está por debajo del umbral y la apaga si no (solo jugando).
 func _update_low_health_vignette(current: int, maximum: int) -> void:
-	_set_vignette(_ui_state == UiState.PLAYING and current > 0 and float(current) / maximum < LOW_HEALTH_FRACTION)
+	_set_vignette(_ui_state == UiState.PLAYING and current > 0 and Sidebar.is_station_in_danger(current, maximum))
 
 func _set_vignette(active: bool) -> void:
 	low_health_vignette.visible = active
@@ -332,7 +332,7 @@ func set_state(new_state: UiState) -> void:
 	# La derrota y la victoria devuelven la velocidad a ×1; la pausa la conserva para volver a ella.
 	if new_state == UiState.LOST or new_state == UiState.WON:
 		_set_speed(NORMAL_SPEED)
-	Engine.time_scale = _speed if new_state == UiState.PLAYING else NORMAL_SPEED
+	GameSpeed.apply(_speed if new_state == UiState.PLAYING else NORMAL_SPEED)
 	# Con cualquier pantalla abierta (o en camino, durante la cámara lenta o el respiro) no se puede
 	# seleccionar torreta.
 	sidebar.set_selection_locked(new_state != UiState.PLAYING)
@@ -348,7 +348,7 @@ func set_state(new_state: UiState) -> void:
 		_screen_delay = create_tween().set_ignore_time_scale().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		if new_state == UiState.LOST:
 			# Cámara lenta: el juego se frena hasta casi pararse.
-			_screen_delay.tween_method(func(time_scale: float) -> void: Engine.time_scale = time_scale,
+			_screen_delay.tween_method(GameSpeed.apply,
 					1.0, SLOW_MOTION_MIN_SCALE, SLOW_MOTION_RAMP_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			_screen_delay.tween_interval(SLOW_MOTION_HOLD_TIME)
 		else:
@@ -357,7 +357,7 @@ func set_state(new_state: UiState) -> void:
 		var screen: OverlayScreen = _screens_by_state[new_state]
 		_screen_delay.tween_callback(func() -> void:
 			_screen_delay = null
-			Engine.time_scale = 1.0
+			GameSpeed.apply(NORMAL_SPEED)
 			get_tree().paused = true
 			_show_screen(screen))
 		return
@@ -406,10 +406,9 @@ func _handle_shortcut(event: InputEvent) -> bool:
 		sidebar.press_next_wave()
 	elif event.is_action_pressed("toggle_auto"):
 		sidebar.auto_wave_button.button_pressed = not sidebar.auto_wave_button.button_pressed
-	# Coincidencia exacta: sin ella, Mayús+F contaría también como F.
-	elif event.is_action_pressed("speed_up", false, true):
+	elif event.is_action_pressed("speed_up"):
 		sidebar.step_speed(1)
-	elif event.is_action_pressed("speed_down", false, true):
+	elif event.is_action_pressed("speed_down"):
 		sidebar.step_speed(-1)
 	elif event.is_action_pressed("power_meteor"):
 		_use_power(Powers.Power.METEOR)

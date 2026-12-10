@@ -13,6 +13,9 @@ const TITLE_Y: float = 168.0
 const TITLE_RISE: float = 16.0
 const TITLE_FADE_TIME: float = 0.35
 const INTRO_FADE_TIME: float = 0.6
+# Paso máximo del fundido de entrada por fotograma: los primeros fotogramas al abrir el juego tardan
+# mucho (0,1-0,3 s) y, con el delta real, el fundido saltaba casi entero en dos pasos.
+const INTRO_MAX_STEP: float = 1.0 / 30.0
 # Parpadeo de "PULSA CUALQUIER TECLA" (ciclo y parte encendida) y parpadeo rápido al pulsar.
 const BLINK_PERIOD: float = 1.0
 const BLINK_ON: float = 0.6
@@ -37,8 +40,18 @@ const UNCOVER_TIME: float = 0.6
 # Partida nueva (aún sin nivel de emergencia): más pausa en negro y fundido en vez de destapado, para entrar al espacio de la llamada.
 const NEW_GAME_HOLD_TIME: float = 1.5
 const NEW_GAME_FADE_TIME: float = 1.2
+# Subtítulo al azar bajo el título: claves TITLE_SUBTITLE_001 ... en translations/textos.csv.
+# Si alguno no cabe en el ancho (menos el margen), se baja la letra hasta el mínimo.
+const SUBTITLE_KEY: String = "TITLE_SUBTITLE_%03d"
+const SUBTITLE_COUNT: int = 100
+const SUBTITLE_FONT_SIZE: int = 24
+const SUBTITLE_MIN_FONT_SIZE: int = 12
+const SUBTITLE_MARGIN: float = 24.0
+# El subtítulo que es solo el código del modo fiesta (easter egg) sale en amarillo en vez de cian.
+const SUBTITLE_EGG_COLOR: Color = Color("#ffe082")
 
 @onready var title_block: VBoxContainer = $TitleBlock
+@onready var subtitle: Label = $TitleBlock/Subtitle
 @onready var press_key_label: Label = $PressKeyLabel
 @onready var slots_screen: Control = $SlotsScreen
 @onready var slots_panel: OverlayFrame = %SlotsPanel
@@ -57,6 +70,8 @@ var _delete_buttons: Array[Button] = []
 # Hijo de cada hueco de la lista: se mueve libre del contenedor para la entrada deslizada.
 var _rows: Array[Control] = []
 var _pending_delete: int = 0
+# Fundido de entrada: va en pausa y se avanza a mano en _process con el delta limitado.
+var _intro_tween: Tween = null
 
 func _ready() -> void:
 	# Solo para probar (en depuración): con argumentos de prueba (ver DevLaunch) se va directo a la
@@ -64,6 +79,7 @@ func _ready() -> void:
 	if DevLaunch.is_active():
 		_open_scene.call_deferred(DevLaunch.make_start_scene(MAIN_MENU, GAME))
 		return
+	_pick_subtitle()
 	_build_slots()
 	_fix_danger_pressed(%ConfirmDeleteButton)
 	$ConfirmLayer/Dim.gui_input.connect(_on_dim_gui_input)
@@ -73,11 +89,32 @@ func _ready() -> void:
 	_set_title_y(TITLE_Y)
 	title_block.modulate.a = 0.0
 	press_key_label.modulate.a = 0.0
-	var tween: Tween = create_tween()
-	tween.tween_property(title_block, "modulate:a", 1.0, INTRO_FADE_TIME)
-	tween.tween_property(press_key_label, "modulate:a", 1.0, FADE_TIME)
+	_intro_tween = create_tween()
+	_intro_tween.tween_property(title_block, "modulate:a", 1.0, INTRO_FADE_TIME)
+	_intro_tween.tween_property(press_key_label, "modulate:a", 1.0, FADE_TIME)
+	_intro_tween.pause()
+
+# Pone un subtítulo al azar y, si no cabe en el ancho de la pantalla, le baja el tamaño de letra.
+func _pick_subtitle() -> void:
+	var index: int = randi_range(1, SUBTITLE_COUNT)
+	# Solo para probar: --subtitle=N fija el subtítulo (ver DevLaunch).
+	var forced: String = DevLaunch.get_arg("subtitle")
+	if forced.is_valid_int():
+		index = clampi(forced.to_int(), 1, SUBTITLE_COUNT)
+	subtitle.text = SUBTITLE_KEY % index
+	var font: Font = subtitle.get_theme_font(&"font")
+	var text: String = tr(subtitle.text).to_upper()
+	if text == AccessCloseUp.CODE_LIGHTS:
+		subtitle.add_theme_color_override(&"font_color", SUBTITLE_EGG_COLOR)
+	var max_width: float = get_viewport_rect().size.x - 2.0 * SUBTITLE_MARGIN
+	var font_size: int = SUBTITLE_FONT_SIZE
+	while font_size > SUBTITLE_MIN_FONT_SIZE and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
+		font_size -= 1
+	subtitle.add_theme_font_size_override(&"font_size", font_size)
 
 func _process(delta: float) -> void:
+	if _intro_tween != null and not _intro_tween.custom_step(minf(delta, INTRO_MAX_STEP)):
+		_intro_tween = null
 	if _blinking:
 		_blink_time += delta
 		press_key_label.visible = fmod(_blink_time, BLINK_PERIOD) < BLINK_ON
@@ -90,7 +127,7 @@ func _input(event: InputEvent) -> void:
 			if event.is_action_pressed(&"ui_cancel"):
 				get_viewport().set_input_as_handled()
 				get_tree().quit()
-			elif _is_any_press(event):
+			elif ContinueInput.is_pressed(event):
 				get_viewport().set_input_as_handled()
 				_show_slots()
 		Phase.SLOTS:
@@ -101,16 +138,6 @@ func _input(event: InputEvent) -> void:
 			if event.is_action_pressed(&"ui_cancel"):
 				get_viewport().set_input_as_handled()
 				_close_confirm()
-
-# Cualquier tecla, clic (sin la rueda) o botón de mando.
-func _is_any_press(event: InputEvent) -> bool:
-	if event is InputEventKey:
-		return event.pressed and not event.echo
-	if event is InputEventMouseButton:
-		return event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
-	if event is InputEventJoypadButton:
-		return event.pressed
-	return false
 
 func _build_slots() -> void:
 	for slot: int in range(1, GameState.SLOT_COUNT + 1):
@@ -251,7 +278,9 @@ func _close_confirm() -> void:
 
 # Clic fuera de la caja de confirmación: como cancelar.
 func _on_dim_gui_input(event: InputEvent) -> void:
-	if _phase == Phase.CONFIRM and event is InputEventMouseButton and event.pressed:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	# La rueda no cuenta como clic.
+	if _phase == Phase.CONFIRM and click != null and click.pressed and click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 		_close_confirm()
 
 func _on_confirm_delete_pressed() -> void:

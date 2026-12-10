@@ -4,6 +4,8 @@ class_name Bullet
 # Distancia (px) entre bocanadas de humo (BulletData.smoke_frames) y lo que quedan por detrás de la bala.
 const SMOKE_STEP: float = 6.0
 const SMOKE_BACK: float = 14.0
+# Segundos que vuela como mucho.
+const LIFE_TIME: float = 5.0
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -15,13 +17,15 @@ var target: Enemy
 var direction: Vector2
 # Enemigos ya golpeados (con perforación no se daña dos veces al mismo).
 var _hit: Array[Enemy] = []
+# Enemigos que ha tocado en el último paso de física, sin golpear todavía (ver _resolve_hits).
+var _touched: Array[Enemy] = []
+var _life_left: float = LIFE_TIME
 # Si aplica el frenado de BulletData (en una salva solo la primera bala).
 var slows: bool = true
 var _smoke_distance: float = 0.0
 
 func _ready() -> void:
 	area_entered.connect(_on_area_entered)
-	get_tree().create_timer(5.0).timeout.connect(queue_free)
 
 func setup(bullet_data: BulletData, new_target: Enemy) -> void:
 	data = bullet_data
@@ -39,6 +43,8 @@ func setup(bullet_data: BulletData, new_target: Enemy) -> void:
 	if data.trail_frames:
 		_add_trail()
 	_aim()
+	# Recién colocada en la boca del cañón.
+	reset_physics_interpolation()
 
 # Estela pegada a la cola de la bala; como hija del sprite hereda su giro y su escala.
 func _add_trail() -> void:
@@ -56,7 +62,13 @@ func _aim() -> void:
 	direction = (target.global_position - global_position).normalized()
 	rotation = direction.angle()
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	_resolve_hits()
+	_life_left -= delta
+	if _life_left <= 0.0:
+		queue_free()
+	if is_queued_for_deletion():
+		return
 	if is_instance_valid(target):
 		_aim()
 	global_position += direction * data.speed * delta
@@ -84,7 +96,20 @@ func _play_hit_sound() -> void:
 
 func _on_area_entered(area: Area2D) -> void:
 	var enemy: Node = area.get_parent()
-	if enemy is Enemy and not _hit.has(enemy):
+	if enemy is Enemy and not _hit.has(enemy) and not _touched.has(enemy):
+		_touched.append(enemy)
+
+# La física avisa de las naves que toca a la vez en cualquier orden: se golpean por orden de salida, y sin
+# perforación solo la primera.
+func _resolve_hits() -> void:
+	if _touched.is_empty():
+		return
+	var touched: Array = _touched.filter(func(enemy: Variant) -> bool: return is_instance_valid(enemy))
+	touched.sort_custom(Enemy.spawned_before)
+	_touched.clear()
+	for enemy: Enemy in touched:
+		if is_queued_for_deletion():
+			return
 		_hit.append(enemy)
 		# Con la torreta amplificada la explosión es más grande (y su impacto también).
 		var splash_scale: float = 1.0

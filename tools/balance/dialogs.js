@@ -1,22 +1,28 @@
-// Pestaña Diálogos: textos de translations/textos.csv (keys,es,en) agrupados por diálogo, es y en lado a lado.
+// Pestañas Diálogos y Textos: textos de translations/textos.csv (keys,es,en) agrupados, es y en lado a lado.
+// Las dos salen de la misma fábrica (createTextsTab): leen y guardan igual y cada una tiene sus grupos.
 // Guardar cambia solo las filas editadas: el resto del archivo se queda byte a byte igual.
 "use strict";
 
-const DialogsTab = (() => {
+function createTextsTab(config) {
 	const CSV_PATH = "translations/textos.csv";
 	const LANGS = ["es", "en"];
-	// Cada diálogo, en el orden en que se enseñan. Lo que no encaja en ninguno va a "el resto de claves".
-	const GROUPS = [
-		{ id: "intro", label: "Llamada de NOVA (INTRO_CALL_*)", test: (k) => k.startsWith("INTRO_CALL_") },
-		{ id: "station", label: "Tutorial: estación (TUTORIAL_STATION*)", test: (k) => k.startsWith("TUTORIAL_STATION") },
-		{ id: "upgrade", label: "Tutorial: mejora (TUTORIAL_UPGRADE_*)", test: (k) => k.startsWith("TUTORIAL_UPGRADE_") },
-		{ id: "powers", label: "Tutorial: poderes (TUTORIAL_POWERS_*)", test: (k) => k.startsWith("TUTORIAL_POWERS_") },
-		{ id: "tutorial", label: "Tutorial del nivel de emergencia (TUTORIAL_*)", test: (k) => k.startsWith("TUTORIAL_") },
-		{ id: "office", label: "Tutorial de la oficina (OFFICE_TUTORIAL_*)", test: (k) => k.startsWith("OFFICE_TUTORIAL_") },
-	];
-	// Una línea es "bastante más larga" si pasa de LONG_FACTOR veces la media de las demás de su diálogo.
-	const LONG_FACTOR = 1.5;
-	const LONG_MIN = 60;
+	// Los grupos de cada pestaña, en el orden en que se enseñan. Lo que no
+	// encaja en ninguno va a "el resto de claves".
+	const GROUPS = config.groups;
+	// Marcas de los textos de NOVA, como en scripts/DialogText.gd: salto de página y pausa (sigue en la misma página).
+	const PAGE_BREAK = "|";
+	const PAUSE = "*";
+	// Recuadro de cada diálogo: el MessageLabel de su escena, del que se leen el ancho, el tamaño de letra
+	// y las líneas que se ven, para partir las líneas como el juego.
+	const BOXES = config.boxes || {};
+	const DEFAULT_BOX = { width: 418, fontSize: 24, maxLines: 2 };
+	// La fuente es la del tema del juego (default_font).
+	const THEME_PATH = "assets/ui/menu_theme.tres";
+	const FONT_FAMILY = "AstroDialogFont";
+	// Si no se puede cargar la fuente, cada carácter mide esto por tamaño de letra (Monogram es de ancho fijo).
+	const FALLBACK_CHAR_WIDTH = 0.375;
+	// La vista previa se pinta a este tamaño (el nativo de la fuente pixel), con el ancho a la misma escala.
+	const PREVIEW_FONT_SIZE = 16;
 
 	let header = [];
 	let rows = []; // {key, cells: {es, en}} en el orden del archivo
@@ -25,6 +31,9 @@ const DialogsTab = (() => {
 	let query = "";
 	let showAll = false;
 	let savedNotice = false;
+	let boxes = {}; // id de BOXES -> {width, fontSize, maxLines}
+	let fontFace = null;
+	let measureCtx = null;
 	const widgets = []; // {row, lang, group, area, counter, cell}
 
 	// --- CSV con posiciones: cada celda recuerda su trozo exacto del texto ---
@@ -117,6 +126,65 @@ const DialogsTab = (() => {
 			}
 			rows.push({ key, cells });
 		}
+		await loadBoxes();
+		if (Object.keys(BOXES).length > 0) {
+			await loadFont();
+		}
+	}
+
+	// Lee de cada escena el MessageLabel de su recuadro; si no está, vale el recuadro de siempre.
+	async function loadBoxes() {
+		boxes = {};
+		const scenes = {};
+		for (const [id, box] of Object.entries(BOXES)) {
+			try {
+				if (!(box.scene in scenes)) {
+					scenes[box.scene] = await Project.readText(box.scene);
+				}
+				boxes[id] = parseLabel(scenes[box.scene], box.parent);
+			} catch (e) {
+				console.warn(`Diálogos: no puedo leer ${box.scene}, uso el recuadro de siempre.`, e);
+				boxes[id] = { ...DEFAULT_BOX };
+			}
+		}
+	}
+
+	function parseLabel(src, parent) {
+		const head = `[node name="MessageLabel" type="Label" parent="${parent}"]`;
+		const start = src.indexOf(head);
+		if (start < 0) {
+			return { ...DEFAULT_BOX };
+		}
+		const end = src.indexOf("\n[", start + head.length);
+		const block = src.slice(start, end < 0 ? src.length : end);
+		const number = (re, fallback) => {
+			const m = re.exec(block);
+			return m ? parseFloat(m[1]) : fallback;
+		};
+		return {
+			width: number(/^custom_minimum_size = Vector2\(([\d.]+),/m, DEFAULT_BOX.width),
+			fontSize: number(/^theme_override_font_sizes\/font_size = (\d+)/m, DEFAULT_BOX.fontSize),
+			maxLines: number(/^max_lines_visible = (\d+)/m, DEFAULT_BOX.maxLines),
+		};
+	}
+
+	// Carga la fuente del tema del juego para medir y para la vista previa.
+	async function loadFont() {
+		if (fontFace) {
+			document.fonts.delete(fontFace);
+			fontFace = null;
+		}
+		try {
+			const theme = await Project.readText(THEME_PATH);
+			const id = /^default_font = ExtResource\("([^"]+)"\)/m.exec(theme)[1];
+			const path = new RegExp(`^\\[ext_resource [^\\n]*path="res://([^"]+)" id="${id}"`, "m").exec(theme)[1];
+			const face = new FontFace(FONT_FAMILY, await (await Project.readBlob(path)).arrayBuffer());
+			await face.load();
+			document.fonts.add(face);
+			fontFace = face;
+		} catch (e) {
+			console.warn("Diálogos: sin la fuente del juego, mido por caracteres.", e);
+		}
 	}
 
 	// --- Referencias editables (una por clave e idioma) ---
@@ -131,6 +199,12 @@ const DialogsTab = (() => {
 			read: () => row.cells[lang],
 			write: (src, value) => replaceCell(src, row.key, column, value),
 		};
+	}
+
+	// Referencia editable al texto de una clave, para otras pestañas (null si la clave no está en el CSV).
+	function textRef(key, lang) {
+		const row = rows.find((r) => r.key === key);
+		return row ? refFor(row, lang) : null;
 	}
 
 	// --- Agrupar ---
@@ -156,21 +230,77 @@ const DialogsTab = (() => {
 		return [...groups, others];
 	}
 
-	// Caracteres de un texto; si lleva "|" (páginas del tutorial) cuenta también la página más larga.
-	function measure(value) {
-		const pages = value.split("|");
-		return { total: value.length, longest: Math.max(...pages.map((p) => p.length)), pages: pages.length };
+	// --- Páginas como las enseña el juego ---
+
+	function textWidth(text, fontSize) {
+		if (!fontFace) {
+			return text.length * fontSize * FALLBACK_CHAR_WIDTH;
+		}
+		measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
+		measureCtx.font = `${fontSize}px ${FONT_FAMILY}`;
+		return measureCtx.measureText(text).width;
 	}
 
-	// ¿Es la línea bastante más larga que la media de las demás de su diálogo?
-	function isLong(group, row, lang) {
-		const mine = measure(Project.value(refFor(row, lang))).longest;
-		const others = group.rows.filter((r) => r !== row).map((r) => measure(Project.value(refFor(r, lang))).longest);
-		if (group.extra || others.length < 2 || mine < LONG_MIN) {
-			return false;
+	// Páginas de un texto como las arma DialogText.gd: los trozos entre pausas, sin espacios a los lados,
+	// van unidos por un espacio; `pauses` dice dónde acaba cada trozo que lleva pausa detrás.
+	function splitPages(value) {
+		const pages = [];
+		for (const pageText of value.split(PAGE_BREAK)) {
+			const parts = pageText.split(PAUSE).map((p) => p.trim()).filter((p) => p !== "");
+			if (parts.length === 0) {
+				continue;
+			}
+			const pauses = [];
+			let length = -1;
+			for (const part of parts.slice(0, -1)) {
+				length += part.length + 1;
+				pauses.push(length);
+			}
+			pages.push({ text: parts.join(" "), pauses });
 		}
-		const mean = others.reduce((a, b) => a + b, 0) / others.length;
-		return mine > mean * LONG_FACTOR;
+		return pages;
+	}
+
+	// Líneas como las parte el Label del juego: por los saltos de línea y por los espacios, tantas palabras
+	// como quepan en el ancho contando el espacio de detrás (Godot lo cuenta: si con él no cabe, la palabra
+	// baja). Una palabra que no cabe sola va sola. Cada línea sabe dónde empieza en el texto de la página.
+	function wrap(text, box) {
+		const lines = [];
+		let pos = 0;
+		for (const paragraph of text.split("\n")) {
+			const words = paragraph.split(" ");
+			let current = null;
+			let start = pos;
+			words.forEach((word, i) => {
+				const joined = current === null ? word : `${current} ${word}`;
+				const needed = i < words.length - 1 ? `${joined} ` : joined;
+				if (current === null) {
+					current = word;
+					start = pos;
+				} else if (textWidth(needed, box.fontSize) <= box.width) {
+					current = joined;
+				} else {
+					lines.push({ text: current, start });
+					current = word;
+					start = pos;
+				}
+				pos += word.length + 1;
+			});
+			lines.push({ text: current, start });
+		}
+		return lines;
+	}
+
+	// Páginas de un texto en el recuadro `box`, con sus líneas; `over` si no caben en él.
+	function layoutPages(value, box) {
+		return splitPages(value).map((page) => {
+			const lines = wrap(page.text, box);
+			return { ...page, lines, over: lines.length > box.maxLines };
+		});
+	}
+
+	function boxFor(group) {
+		return group.box ? boxes[group.box] || DEFAULT_BOX : null;
 	}
 
 	// --- Pintar ---
@@ -184,10 +314,76 @@ const DialogsTab = (() => {
 		return row.key.toLowerCase().includes(q) || value("es").includes(q) || value("en").includes(q);
 	}
 
+	// Contador bajo cada texto: caracteres, páginas y pausas, y aviso si alguna página no cabe.
 	function counterText(group, row, lang) {
-		const m = measure(Project.value(refFor(row, lang)));
-		const base = m.pages > 1 ? `${m.total} car. · página más larga ${m.longest}` : `${m.total} car.`;
-		return isLong(group, row, lang) ? `${base} ⚠ larga` : base;
+		const value = Project.value(refFor(row, lang));
+		const box = boxFor(group);
+		if (!box) {
+			return `${value.length} car.`;
+		}
+		const pages = layoutPages(value, box);
+		const pauses = pages.reduce((n, p) => n + p.pauses.length, 0);
+		const parts = [`${value.length} car.`, pages.length === 1 ? "1 página" : `${pages.length} páginas`];
+		if (pauses > 0) {
+			parts.push(pauses === 1 ? "1 pausa" : `${pauses} pausas`);
+		}
+		const over = pages.map((p, i) => (p.over ? i + 1 : 0)).filter((n) => n > 0);
+		let text = parts.join(" · ");
+		if (over.length > 0) {
+			text += ` ⚠ no cabe en el recuadro: ${over.length === 1 ? "página" : "páginas"} ${over.join(", ")} (más de ${box.maxLines} líneas)`;
+		}
+		return text;
+	}
+
+	// Cómo queda en el recuadro del juego: una caja por página con sus líneas; la pausa, una flecha ámbar
+	// donde NOVA para; en rojo, las líneas que ya no se ven.
+	function buildPreview(group, value) {
+		const box = boxFor(group);
+		const preview = document.createElement("div");
+		preview.className = "dialog-preview";
+		if (!box) {
+			return preview;
+		}
+		const scale = PREVIEW_FONT_SIZE / box.fontSize;
+		layoutPages(value, box).forEach((page, i) => {
+			const pageRow = document.createElement("div");
+			pageRow.className = "dialog-page-row";
+			const number = document.createElement("span");
+			number.className = "dialog-page-number";
+			number.textContent = `${i + 1}`;
+			number.title = `Página ${i + 1}`;
+			const pageEl = document.createElement("div");
+			pageEl.className = "dialog-page";
+			pageEl.classList.toggle("over", page.over);
+			pageEl.style.width = `${Math.round(box.width * scale)}px`;
+			pageEl.style.minHeight = `${box.maxLines * PREVIEW_FONT_SIZE}px`;
+			pageEl.style.fontFamily = fontFace ? FONT_FAMILY : "monospace";
+			pageEl.style.fontSize = `${PREVIEW_FONT_SIZE}px`;
+			page.lines.forEach((line, n) => {
+				const lineEl = document.createElement("div");
+				lineEl.className = "dialog-line";
+				lineEl.classList.toggle("over", n >= box.maxLines);
+				let from = 0;
+				for (const at of page.pauses) {
+					const offset = at - line.start;
+					if (offset < 0 || offset > line.text.length) {
+						continue;
+					}
+					lineEl.append(line.text.slice(from, offset));
+					const mark = document.createElement("span");
+					mark.className = "dialog-pause";
+					mark.textContent = "▼";
+					mark.title = "Pausa: NOVA para aquí con la flecha y, tras el clic, sigue en la misma página";
+					lineEl.append(mark);
+					from = offset;
+				}
+				lineEl.append(line.text.slice(from));
+				pageEl.appendChild(lineEl);
+			});
+			pageRow.append(number, pageEl);
+			preview.appendChild(pageRow);
+		});
+		return preview;
 	}
 
 	function buildToolbar() {
@@ -219,10 +415,10 @@ const DialogsTab = (() => {
 		container.innerHTML = "";
 		const note = document.createElement("p");
 		note.className = "dialogs-notice";
-		note.id = "dialogs-notice";
+		note.id = `${config.id}-notice`;
 		const hint = document.createElement("p");
 		hint.className = "hint-line";
-		hint.textContent = "El juego lee los .translation que Godot genera al importar textos.csv: tras guardar hay que reimportar (ver docs/CLAUDE-CODE.md). El recuadro del diálogo es fijo: una línea marcada ⚠ es bastante más larga que las demás de su diálogo. «|» separa páginas.";
+		hint.textContent = config.hint(PAGE_BREAK, PAUSE);
 		bodyEl = document.createElement("div");
 		container.append(note, hint, buildToolbar(), bodyEl);
 		renderBody();
@@ -277,12 +473,13 @@ const DialogsTab = (() => {
 			area.title = `${row.key} (${lang})`;
 			const counter = document.createElement("div");
 			counter.className = "dialog-counter";
-			cell.append(area, counter);
+			const preview = document.createElement("div");
+			cell.append(area, counter, preview);
 			wrap.appendChild(cell);
 			area.addEventListener("input", () => {
 				Project.setValue(refFor(row, lang), area.value);
 			});
-			const widget = { row, lang, group, area, counter, cell };
+			const widget = { row, lang, group, area, counter, preview, cell };
 			widgets.push(widget);
 			paintWidget(widget);
 		}
@@ -295,6 +492,9 @@ const DialogsTab = (() => {
 		const text = counterText(w.group, w.row, w.lang);
 		w.counter.textContent = text;
 		w.counter.classList.toggle("long", text.includes("⚠"));
+		const preview = buildPreview(w.group, Project.value(r));
+		w.preview.replaceWith(preview);
+		w.preview = preview;
 		// Tras descartar, el textarea vuelve al valor original (sin pisar lo que se está escribiendo).
 		if (document.activeElement !== w.area && w.area.value !== Project.value(r)) {
 			w.area.value = Project.value(r);
@@ -309,7 +509,7 @@ const DialogsTab = (() => {
 	}
 
 	function updateNotice() {
-		const el = document.getElementById("dialogs-notice");
+		const el = document.getElementById(`${config.id}-notice`);
 		if (!el) {
 			return;
 		}
@@ -334,9 +534,48 @@ const DialogsTab = (() => {
 		}
 	}
 
-	return { id: "dialogs", label: "Diálogos", load, render, refresh, onSaved, replaceCell, scanCsv };
-})();
+	return { id: config.id, label: config.label, load, render, refresh, onSaved, replaceCell, scanCsv, textRef, splitPages, wrap };
+}
+
+const RELOAD_HINT = "El juego lee los .translation que Godot genera al importar textos.csv: tras guardar hay que reimportar (ver docs/CLAUDE-CODE.md).";
+
+// Diálogos de NOVA (llamada y tutoriales), con su vista previa en el recuadro del juego.
+const DialogsTab = createTextsTab({
+	id: "dialogs",
+	label: "Diálogos",
+	groups: [
+		{ id: "intro", label: "Llamada de NOVA (INTRO_CALL)", box: "intro", test: (k) => k.startsWith("INTRO_CALL") },
+		{ id: "station", label: "Tutorial: estación (TUTORIAL_STATION*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_STATION") },
+		{ id: "upgrade", label: "Tutorial: mejora (TUTORIAL_UPGRADE_*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_UPGRADE_") },
+		{ id: "powers", label: "Tutorial: poderes (TUTORIAL_POWERS_*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_POWERS_") },
+		{ id: "tutorial", label: "Tutorial del nivel de emergencia (TUTORIAL_*)", box: "tutorial", test: (k) => k.startsWith("TUTORIAL_") && k !== "TUTORIAL_SKIP" },
+		{ id: "office", label: "Tutorial de la oficina (OFFICE_TUTORIAL_*)", box: "office", test: (k) => k.startsWith("OFFICE_TUTORIAL_") },
+	],
+	boxes: {
+		intro: { scene: "scenes/MainMenu.tscn", parent: "IntroDialog/Box/Margin/Row/Column" },
+		tutorial: { scene: "scenes/level_ui/TutorialHints.tscn", parent: "Box/Margin/Row/Column" },
+		office: { scene: "scenes/MainMenu.tscn", parent: "OfficeTutorial/Box/Margin/Row/Column" },
+	},
+	hint: (pageBreak, pause) => `Marcas: «${pageBreak}» salto de página (tras el clic, borra y empieza otra); «${pause}» pausa (NOVA para con la flecha y, tras el clic, sigue en la misma página). Solo cortan las marcas: debajo de cada texto se ve cómo queda en el recuadro del juego, página a página, y ⚠ avisa si una página no cabe. ${RELOAD_HINT}`,
+});
+
+// Textos descriptivos del juego (fichas de torretas y naves, habilidades, logros, sectores, subtítulos del título). Sin recuadro
+// que medir: solo el contador de caracteres. Los textos de interfaz y los diálogos de NOVA no entran.
+const TextsTab = createTextsTab({
+	id: "texts",
+	label: "Textos",
+	groups: [
+		{ id: "turrets", label: "Torretas (TURRET_*_NAME / _DESC)", test: (k) => /^TURRET_.+_(NAME|DESC)$/.test(k) },
+		{ id: "enemies", label: "Naves (ENEMY_*_NAME / _DESC)", test: (k) => /^ENEMY_.+_(NAME|DESC)$/.test(k) },
+		{ id: "abilities", label: "Habilidades de las naves (ABILITY_*)", test: (k) => k.startsWith("ABILITY_") },
+		{ id: "achievements", label: "Logros (ACH_*)", test: (k) => k.startsWith("ACH_") },
+		{ id: "sectors", label: "Sectores (SECTOR_*_NAME)", test: (k) => /^SECTOR_.+_NAME$/.test(k) },
+		{ id: "subtitles", label: "Subtítulos del título (TITLE_SUBTITLE_*)", test: (k) => k.startsWith("TITLE_SUBTITLE_") },
+	],
+	hint: () => `Nombres y descripciones del juego, en español e inglés. Los textos de interfaz (botones, cabeceras, HUD…) y los diálogos de NOVA no salen aquí: los de NOVA están en Diálogos y el resto, en «Todos los textos». ${RELOAD_HINT}`,
+});
 
 if (typeof module !== "undefined") {
 	module.exports = DialogsTab;
+	module.exports.TextsTab = TextsTab;
 }

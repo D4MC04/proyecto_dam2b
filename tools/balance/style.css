@@ -96,10 +96,10 @@ button.primary {
 	color: var(--text);
 }
 
-/* El estado va en la barra, a la derecha de «Recargar», con la misma separación que entre el título y «Abrir proyecto» (12px de margen + 8px de hueco). */
+/* El estado va a la derecha de la barra, justo a la izquierda de «Recargar», con la misma separación que entre el título y «Abrir proyecto» (12px de margen + 8px de hueco). */
 #status {
 	min-width: 0;
-	margin: 0 0 0 12px;
+	margin: 0 12px 0 0;
 	overflow: hidden;
 	color: var(--muted);
 	white-space: nowrap;
@@ -293,6 +293,11 @@ button.primary {
 	-moz-appearance: textfield;
 }
 
+.balance-table input[type="text"] {
+	width: 150px;
+	text-align: left;
+}
+
 .balance-table input::-webkit-inner-spin-button,
 .balance-table input::-webkit-outer-spin-button {
 	-webkit-appearance: none;
@@ -480,6 +485,53 @@ button.small {
 
 .dialog-counter.long {
 	color: #ff6b6b;
+}
+
+/* Vista previa de un texto en el recuadro del juego: una caja por página, con sus colores. */
+.dialog-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.dialog-page-row {
+	display: flex;
+	gap: 6px;
+	align-items: flex-start;
+}
+
+.dialog-page-number {
+	min-width: 12px;
+	font-size: 11px;
+	color: var(--muted);
+	text-align: right;
+}
+
+.dialog-page {
+	padding: 3px 6px;
+	border: 1px solid #1c7496;
+	background: #0e1626;
+	color: #cce6ff;
+	line-height: 1;
+	white-space: pre;
+	box-sizing: content-box;
+}
+
+.dialog-page.over {
+	border-color: var(--error);
+}
+
+.dialog-line.over {
+	color: var(--error);
+}
+
+.dialog-pause {
+	margin: 0 2px;
+	font-family: sans-serif;
+	font-size: 9px;
+	color: #ecb23c;
+	vertical-align: middle;
 }
 
 /* Botón Jugar de la pestaña Niveles */

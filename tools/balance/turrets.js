@@ -28,6 +28,8 @@ const TurretsTab = (() => {
 
 	let rows = [];
 	let table = null;
+	let aimTable = null;
+	const TURRET_AIM = "resources/turret_aim.tres";
 
 	async function load() {
 		rows = [];
@@ -103,8 +105,19 @@ const TurretsTab = (() => {
 		}
 	}
 
+	// Clave de traducción del nombre (TURRET_<x>_NAME).
+	function nameKey(row) {
+		return Project.rawValue(row.node, "name");
+	}
+
+	// Ref editable del nombre en un idioma: la fila de textos.csv, la misma que edita la pestaña Diálogos.
+	function nameRef(row, lang) {
+		return DialogsTab.textRef(nameKey(row), lang);
+	}
+
 	function rowName(row) {
-		return Project.translate(Project.rawValue(row.node, "name"));
+		const r = nameRef(row, "es");
+		return r ? Project.value(r) : Project.translate(nameKey(row));
 	}
 
 	function turretValue(row, key) {
@@ -187,9 +200,19 @@ const TurretsTab = (() => {
 				id: "name",
 				label: "Torreta",
 				sticky: true,
+				title: "Nombre en español: fila TURRET_<x>_NAME de textos.csv (al guardar hay que reimportar el CSV)",
+				ref: (row) => nameRef(row, "es"),
 				get: rowName,
 				format: (v) => v,
-				cellTitle: (row) => row.path,
+				cellTitle: (row) => `${row.path} · ${nameKey(row)}`,
+			},
+			{
+				id: "name_en",
+				label: "Name (en)",
+				title: "Nombre en inglés: fila TURRET_<x>_NAME de textos.csv (al guardar hay que reimportar el CSV)",
+				ref: (row) => nameRef(row, "en"),
+				get: (row) => nameKey(row),
+				format: (v) => v,
 			},
 			{ id: "level", label: "Nv", title: "Nivel de la torreta: 1 es la de la tienda; cada una tiene de 1 a 3", get: (row) => row.level },
 			{
@@ -214,6 +237,8 @@ const TurretsTab = (() => {
 			},
 			turretColumn("attack_cooldown", "Cooldown", "Torreta", "attack_cooldown (s)"),
 			turretColumn("salvo_count", "Salva", "Torreta", "salvo_count: balas por disparo"),
+			turretColumn("salvo_delay", "T. salva", "Torreta", "salvo_delay (s) entre las balas de una salva"),
+			turretColumn("spin_up_time", "Arranque", "Torreta", "spin_up_time (s) que tardan los tubos en girar lo bastante para disparar (0 = sin tubos)"),
 			{
 				id: "range",
 				label: "Alcance",
@@ -224,7 +249,6 @@ const TurretsTab = (() => {
 				cellTitle: (row) => (row.shape ? row.shape.path : ""),
 			},
 			turretColumn("min_range", "Mín.", "Torreta", "min_range (px): con más de 0, el alcance es un anillo"),
-			turretColumn("turn_speed", "Giro", "Torreta", "turn_speed (°/s); 0 = no gira"),
 			{
 				id: "damage",
 				label: "Daño",
@@ -254,10 +278,12 @@ const TurretsTab = (() => {
 			attackColumn("orbit", "ring_count", "Anillos", "Órbita", "ring_count: anillos por los que giran las cargas (el alcance es el radio del círculo que los rodea: al subirlo se estiran)"),
 			attackColumn("orbit", "orbs_per_ring", "Por anillo", "Órbita", "orbs_per_ring: cargas que caben en cada anillo (una nueva cada cooldown, al anillo con menos)"),
 			attackColumn("orbit", "orbit_speed", "Vel. giro", "Órbita", "orbit_speed (°/s): velocidad de las cargas"),
+			attackColumn("orbit", "hit_radius", "Choque", "Órbita", "hit_radius (px) entre el centro de una carga y el de la nave a la que choca"),
 			turretColumn("overheat_shots", "Disparos", "Sobrecalentamiento", "overheat_shots: disparos hasta pararse (0 = no se calienta)"),
+			turretColumn("warmup_shots", "Calentamiento", "Sobrecalentamiento", "warmup_shots: disparos hasta llegar a la cadencia mínima (0 o más que Disparos = Disparos)"),
 			turretColumn("overheat_min_cooldown", "Cad. mín.", "Sobrecalentamiento", "overheat_min_cooldown (s): cooldown a tope"),
-			turretColumn("overheat_time", "Rampa", "Sobrecalentamiento", "overheat_time (s)"),
-			turretColumn("overheat_cool_time", "Parada", "Sobrecalentamiento", "overheat_cool_time (s)"),
+			turretColumn("overheat_time", "Parada", "Sobrecalentamiento", "overheat_time (s) parada al sobrecalentarse"),
+			turretColumn("overheat_cool_time", "Enfriado", "Sobrecalentamiento", "overheat_cool_time (s) en perder todo el calor sin objetivo"),
 			turretColumn("money_amount", "Dinero", "Apoyo", "money_amount (€ cada attack_cooldown s): Minero"),
 			turretColumn("amplifier_level", "Nv. amp.", "Apoyo", "amplifier_level: Amplificador"),
 			{
@@ -295,11 +321,34 @@ const TurretsTab = (() => {
 		];
 	}
 
+	// Valor único de giro del cañón (turret_aim.tres): una tabla de una fila encima de la de torretas.
+	function aimColumns() {
+		return [
+			{
+				id: "turn_speed",
+				label: "Giro del cañón (°/s)",
+				group: "Todas las torretas con cañón",
+				title: "turn_speed de turret_aim.tres (°/s): la misma velocidad de giro para todas las torretas que giran el cañón",
+				ref: () => {
+					const n = Project.node(TURRET_AIM, null);
+					return n ? Project.ref(n, "turn_speed") : null;
+				},
+			},
+		];
+	}
+
 	function render(container) {
-		table = BalanceTable.create(container, columns(), rows);
+		const aimBox = document.createElement("div");
+		const turretsBox = document.createElement("div");
+		container.replaceChildren(aimBox, turretsBox);
+		aimTable = BalanceTable.create(aimBox, aimColumns(), [{}]);
+		table = BalanceTable.create(turretsBox, columns(), rows);
 	}
 
 	function refresh() {
+		if (aimTable) {
+			aimTable.refresh();
+		}
 		if (table) {
 			table.refresh();
 		}
