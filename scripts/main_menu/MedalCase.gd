@@ -5,16 +5,17 @@ extends OfficeObject
 # parte de right_static.png. Aquí se ponen las medallas (una por logro de GameState.ACHIEVEMENTS, en
 # filas de 4, 3 y 4 centradas y escalonadas medio paso), los reflejos del cristal encima y un
 # destello de vez en cuando en las conseguidas. Cada medalla conseguida sale en el metal de su fase
-# (AchievementTint): el disco, la anilla, el pasador y el símbolo; la cinta guarda su color. Las que faltan dejan el alfiler y una marca tenue. Solo
-# las medallas se pueden mirar: con el ratón encima de una, los corchetes la marcan y una ficha
-# junto a ella da su nombre, fase y descripción. En el resto de la vitrina no hay corchetes.
+# (AchievementTint): el disco, la anilla, el pasador, la cinta y el símbolo. Las que faltan dejan el
+# alfiler y una marca tenue. Solo las medallas se pueden mirar: con el ratón encima de una, el cursor
+# es la mano, los corchetes la marcan y una ficha junto a ella da su nombre, fase y descripción. En el
+# resto de la vitrina no hay corchetes y el cursor es la flecha.
 
 const MEDAL_DIR: String = "res://assets/sprites/office/medal_"
 const GLASS: Texture2D = preload("res://assets/sprites/office/case_glass.png")
 const EMPTY: Texture2D = preload("res://assets/sprites/office/medal_empty.png")
-# Filas de la medalla (de la primera a la anterior a la segunda) con la cinta, que no cambia de color
-# con la fase. Salen de build_medal() en gen_right.py.
-const RIBBON_ROWS: Vector2i = Vector2i(7, 25)
+# Filas de la medalla (de la primera a la anterior a la segunda) con la cinta, que pasa al metal de la
+# fase también desde el verde (AchievementTint.tint). Salen de build_medal() en gen_right.py.
+const RIBBON_ROWS: Vector2i = Vector2i(7, 26)
 # Cada cuánto (en segundos) destella una medalla y cuánto dura el destello.
 const SPARKLE_PERIOD: float = 3.0
 const SPARKLE_TIME: float = 0.36
@@ -35,7 +36,8 @@ var _hovered_medal: int = -1
 
 func _ready() -> void:
 	super()
-	# La vitrina no es un botón: sin corchetes propios (los dibuja cada medalla) ni mano al pasar.
+	# La vitrina no es un botón: sin corchetes propios (los dibuja cada medalla) y con la mano solo
+	# encima de una medalla (_gui_input).
 	show_brackets = false
 	mouse_default_cursor_shape = Control.CURSOR_ARROW
 	for id: String in GameState.ACHIEVEMENTS:
@@ -44,6 +46,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	_hovered_medal = _medal_at(get_local_mouse_position()) if hovered else -1
+
+# El cursor se cambia al mover el ratón, antes de que el viewport lo lea para este movimiento.
+func _gui_input(event: InputEvent) -> void:
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion:
+		var over_medal: bool = _medal_at(motion.position) >= 0
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if over_medal else Control.CURSOR_ARROW
+	super(event)
 
 func _draw_object() -> void:
 	var ids: Array = GameState.ACHIEVEMENTS.keys()
