@@ -128,7 +128,7 @@ func _ready() -> void:
 		cell.add_child(lock)
 		_locks.append(lock)
 	_build_ability_card()
-	_open_tab(TAB_ENEMIES)
+	_open_tab(TAB_TURRETS)
 	visibility_changed.connect(_on_visibility_changed)
 
 func _process(_delta: float) -> void:
