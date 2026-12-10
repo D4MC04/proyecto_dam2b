@@ -8,6 +8,7 @@
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/disintegrator_level3_cannon.tres" id="7"]
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Desintegrator/IncrementalRay.wav" id="snd"]
 [ext_resource type="Resource" path="res://resources/amp_effects/disintegrator.tres" id="amp"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/disintegrator_level3_transform.tres" id="transform"]
 
 [resource]
 script = ExtResource("1")
@@ -21,5 +22,6 @@ muzzle_offset = Vector2(0, -14)
 cannon = ExtResource("7")
 focus_beam = ExtResource("3")
 amp_effect = ExtResource("amp")
+upgrade_frames = ExtResource("transform")
 description = "TURRET_DISINTEGRATOR_LEVEL3_DESC"
 metadata/_custom_type_script = "uid://dmo7ci57slbqu"
