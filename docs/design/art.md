@@ -238,6 +238,7 @@ Estilo propio (torretas, enemigos nuevos, estación, tileset de espacio). Cada s
 - `torretas/canon_plasma_un_canon/`: el Cañón de plasma de un solo cañón grueso (antes del cambio a dos cañones), con su generador de entonces (`make_cannon_turrets_antiguo.py`).
 - `iconos/icono_canon_plasma/` y `iconos/icono_corsair/`: bocetos descartados del icono del juego (el Cañón de plasma de nivel 1 y el Corsair, a 32 px el sprite del juego y a 16 px un dibujo propio), con sus láminas. Salen de `scripts/tools/make_icon.py` (bocetos 2 y 3).
 - `torretas/lanza_dorada_bocetos_r1/` y `torretas/lanza_dorada_bocetos_r2/`: bocetos descartados del nivel 3 cuádruple (cuatro lanzas con aguja, dos pares con reactor, corona y depósitos; dos baterías y centro ancho), con láminas, GIF y el script que los dibuja.
+- `fondos/paletas/`: las 3 paletas elegidas de los fondos (Turquesa, Violeta y Granate) para el inicio, la oficina y los niveles, con los dos planetas nuevos del inicio (gigante de hielo y mundo rocoso), sus láminas, el generador de los bocetos (`make_bg_variants.gd`), el recoloreado de los niveles (`recolor_levels.py`) y las escenas de prueba con las teclas 1 2 3. Pendientes de implementar en el ticket `fondos-paletas`.
 
 ## Fuente
 

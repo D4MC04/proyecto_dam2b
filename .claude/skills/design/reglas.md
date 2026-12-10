@@ -53,6 +53,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Centrado óptico: un icono o sprite asimétrico se centra por su peso, no por su caja; si hace falta, se recorta a lo que pinta antes de centrarlo.
 - Las cajas de una misma fila miden el mismo alto y llenan el ancho que queda; un `Label` con caja necesita `size_flags_vertical = 3` o se encoge al alto del texto. Ejemplo: el centro de `< ×2 >` en la barra.
 - Nada cambia de tamaño ni de sitio al cambiar el contenido (textos, páginas, valores): se reserva el sitio del caso más grande.
+- Los planetas y cuerpos grandes de un fondo no tocan el borde de la pantalla: margen de 24 px, anillos incluidos (ni cortados por el borde ni pegados a él). Dentro de un marco, como la ventana de la oficina, la esfera va centrada en el hueco y los anillos sí pueden salirse. Ejemplo: los planetas del inicio y de la oficina en las paletas de los fondos.
 
 ### Animación
 - Una torreta o una nave, se enseñe donde se enseñe (UI, menús, fichas, hologramas, vistas previas), va con su animación de reposo en bucle (torreta: base y cañón; nave: el motor de `up`), nunca un frame suelto. Se usa `IdlePreview` (o sus estáticas `idle_animation`/`play_idle` en sprites o dibujos sueltos). Ejemplo: el escáner de la ficha y las celdas de oleadas enseñaban un frame quieto.
@@ -98,3 +99,4 @@ Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos 
 - Para destacar algo de una nave, una ficha junto a su texto antes que marcas encima del dibujo, y la nave se enseña volando en horizontal sobre un trozo de mapa: en la vitrina de la Navedex eligió la ficha ámbar de la habilidad y quitó la mirilla.
 - En una ficha o vitrina, lo que se enseña se ve a la escala de un nivel y su ataque especial ocurre a la vista, al centro y con su efecto sobre algo: en la Navedex las naves se probaron a ×2 y ×3 (demasiado cerca) y quedaron a ×1, las normales de tres en tres; y la Payload explota en medio apagando dos torretas (antes lo hacía fuera de la pantalla).
 - Un nivel 3 con silueta propia, no el nivel 2 con piezas cambiadas: para el nivel 3 del Desintegrador rechazó tres bocetos por parecerse demasiado al Aniquilador y eligió un reactor en X (el Reactor).
+- Un fondo con un solo cuerpo protagonista: al gigante de hielo del inicio se le quitó la luna que llevaba al lado.
