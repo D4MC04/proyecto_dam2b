@@ -16,7 +16,7 @@ const INTRO_FADE_TIME: float = 0.6
 # Paso máximo del fundido de entrada por fotograma: los primeros fotogramas al abrir el juego tardan
 # mucho (0,1-0,3 s) y, con el delta real, el fundido saltaba casi entero en dos pasos.
 const INTRO_MAX_STEP: float = 1.0 / 30.0
-# Parpadeo de "PULSA CUALQUIER TECLA" (ciclo y parte encendida) y parpadeo rápido al pulsar.
+# Parpadeo de "HAZ CLIC O PULSA ENTER" (ciclo y parte encendida) y parpadeo rápido al pulsar.
 const BLINK_PERIOD: float = 1.0
 const BLINK_ON: float = 0.6
 const ACK_BLINKS: int = 6
@@ -36,7 +36,8 @@ const ENTER_FLASHES: int = 3
 const ENTER_FLASH_TIME: float = 0.07
 const COVER_TIME: float = 0.7
 const HOLD_TIME: float = 0.15
-const UNCOVER_TIME: float = 0.6
+# Mismo tiempo que el tapado, para que los dos vayan al mismo ritmo.
+const UNCOVER_TIME: float = COVER_TIME
 # Partida nueva (aún sin nivel de emergencia): más pausa en negro y fundido en vez de destapado, para entrar al espacio de la llamada.
 const NEW_GAME_HOLD_TIME: float = 1.5
 const NEW_GAME_FADE_TIME: float = 1.2
