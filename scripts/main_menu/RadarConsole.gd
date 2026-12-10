@@ -31,13 +31,13 @@ func hover_quad() -> PackedVector2Array:
 	return _outline
 
 ## Caja de la mesa entera (su contorno), en coordenadas de la vista: MainMenu se acerca a ella.
-## Los puntos de `table_out` son píxeles, así que la caja llega hasta el borde del último.
-func get_table_rect() -> Rect2:
+## En `table_out` la x de la derecha ya es la del borde, pero la y de abajo es la de la última fila.
+static func get_table_rect() -> Rect2:
 	var points: Array = OfficeLayout.CENTER.table_out
 	var rect: Rect2 = Rect2(Vector2(points[0][0], points[0][1]), Vector2.ZERO)
 	for point: Array in points:
 		rect = rect.expand(Vector2(point[0], point[1]))
-	return rect.grow_individual(0.0, 0.0, 1.0, 1.0)
+	return rect.grow_side(SIDE_BOTTOM, 1.0)
 
 ## Lo que enseña la pantalla (la pantalla de Sectores): qué parte (en UV).
 func set_screen_texture(texture: Texture2D, crop: Rect2) -> void:

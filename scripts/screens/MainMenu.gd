@@ -33,9 +33,9 @@ const SCREEN_MARGIN: Vector2 = Vector2(40.0, 32.0)
 const ZOOM_TIME: float = 0.7
 # Parte del zoom a un objeto desde la que aparece encima de cerca (la consola de opciones o la Navedex).
 const CLOSE_UP_FADE_START: float = 0.85
-# Parte del zoom a la mesa del radar en la que la mesa de la oficina se cambia por la de cerca, que sigue
-# el mismo movimiento hasta el final: el cambio se hace en marcha, así no se nota como un salto.
-const SECTORS_SWAP_AT: float = 0.8
+# Parte del zoom a la mesa del radar en la que la mesa de la oficina se cambia por la de cerca (que
+# entonces tiene su misma forma) y desde la que esta se endereza hasta verse de frente al final.
+const SECTORS_SWAP_AT: float = 0.25
 # Parte del zoom al panel de acceso desde la que se van viendo los rótulos de las teclas.
 const ACCESS_LABELS_FADE_START: float = 0.5
 # Hueco entre la ficha del sector y la pista "ESC para volver" de debajo.
@@ -105,6 +105,7 @@ func _ready() -> void:
 	_update_edges()
 	stats_close_up.painter = combat_scoreboard.painter
 	access_panel.close_up = access_close_up
+	sectors_close_up.lights = $Office/Views/CenterView/Lights
 	var quit_button: Button = %QuitButton
 	quit_button.add_theme_stylebox_override(&"hover_pressed", quit_button.get_theme_stylebox(&"hover"))
 	quit_button.add_theme_color_override(&"font_hover_pressed_color", quit_button.get_theme_color(&"font_hover_color"))
@@ -334,20 +335,22 @@ func _close_sectors() -> void:
 
 # Zoom de 0 a 1: la oficina se acerca tal cual hasta que la caja de la mesa ocupa justo la de la mesa de
 # cerca. La mesa está tumbada y se ve chafada, así que al acercarse la vista también se inclina hacia ella
-# (se estira más en vertical). La mesa de la oficina (en trapecio) no puede volverse la de cerca (de
-# frente), así que en SECTORS_SWAP_AT se cambia de golpe por ella, sin fundido: la de cerca va pegada a la
-# oficina (con su misma escala y desplazamiento, así que tapa justo la caja de la mesa) y sigue el
-# movimiento hasta acabar en su sitio.
+# (se estira más en vertical). La mesa de la oficina va en trapecio y con su canto delante; para que se
+# vea girar hacia ella, en SECTORS_SWAP_AT la sustituye la de cerca dibujada con esa misma forma
+# (`tilt` 1), que desde ahí se endereza (`tilt` a 0) hasta verse de frente al acabar. La de cerca va pegada
+# a la oficina: con su misma escala y desplazamiento, así que acompaña el movimiento.
 func _set_radar_zoom(amount: float) -> void:
-	var table: Rect2 = radar_console.get_table_rect()
+	var table: Rect2 = RadarConsole.get_table_rect()
 	var body: Rect2 = sectors_close_up.get_body_rect()
 	var final_scale: Vector2 = body.size / table.size
+	var final_offset: Vector2 = body.position - table.position * final_scale
 	_zoom_office(table.position, final_scale, body.position, amount, true)
+	sectors_close_up.set_tilt(1.0 - smoothstep(SECTORS_SWAP_AT, 1.0, amount), final_scale, final_offset)
 	# La de cerca está dibujada en su sitio final: se le aplica la transformación de la oficina sin la del
 	# final (con `amount` 1 queda tal cual).
 	var ratio: Vector2 = office.scale / final_scale
 	sectors_close_up.scale = ratio
-	sectors_close_up.position = office.position - (body.position - table.position * final_scale) * ratio
+	sectors_close_up.position = office.position - final_offset * ratio
 	sectors_close_up.visible = amount >= SECTORS_SWAP_AT
 
 # La mesa enseña solo el contenido de Sectores (con un margen), para que se lea mejor.
