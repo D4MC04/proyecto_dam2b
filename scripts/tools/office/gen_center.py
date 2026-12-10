@@ -490,7 +490,11 @@ def build_tablet(ys, xs, lit=0, file="tablet.png"):
     bty0, bty1 = y1 - 21, y1 - 8
     bx = bx0 + (bx1 - bx0 - 3 * TAB_BUTTON_W - 2 * TAB_BUTTON_GAP) // 2
     for i in range(3):
-        bm = plane_rect(ys, xs, bx, bty0, bx + TAB_BUTTON_W, bty1)
+        # Rectos (sin seguir la inclinación): en 13 filas la inclinación es un solo salto de 1 px a
+        # media altura, que se lee como un quiebro. Van donde cae su centro en el plano.
+        ymid = (bty0 + bty1) / 2
+        bxa = rnd(to_screen(bx, ymid))
+        bm = (xs >= bxa) & (xs < rnd(to_screen(bx + TAB_BUTTON_W, ymid))) & (ys >= bty0) & (ys < bty1)
         if i == lit:
             bevel(full, bm, [OUT, (C3, C2, C1)], body=C2)
         else:
