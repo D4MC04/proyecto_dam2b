@@ -16,6 +16,8 @@ class_name DevLaunch
 #                      resources/turret_data/ sin .tres; x,y = casilla del mapa). P. ej. turret@9,8;rail@1,28
 #   --retry            con --level: «Rendirse» vuelve a empezar en la misma oleada, con el mismo dinero y torretas.
 #   --subtitle=N       la pantalla de título enseña el subtítulo N (TITLE_SUBTITLE_00N) en vez de uno al azar.
+#   --medals           todos los logros conseguidos, en bronce, plata y oro por turnos (los de una sola
+#                      fase, en oro), para ver la vitrina de la oficina con todos los metales.
 # No se carga ninguna ranura, así que no se guarda nada.
 
 const EMERGENCY: String = "emergency"
@@ -52,11 +54,22 @@ static func make_start_scene(main_menu: PackedScene, game_scene: PackedScene) ->
 	GameState.tutorial_done = not emergency
 	GameState.tutorial_won = true
 	GameState.office_tutorial_done = not (office_tutorial or emergency)
+	if get_arg("medals") != "":
+		_give_all_medals()
 	if level == null:
 		return main_menu.instantiate()
 	var game: Game = game_scene.instantiate()
 	game.level_data = level
 	return game
+
+# --medals: cada logro en una fase, por turnos bronce, plata y oro; los que solo tienen oro, en oro.
+static func _give_all_medals() -> void:
+	var cycle: Array[int] = [GameState.PHASE_BRONZE, GameState.PHASE_SILVER, GameState.PHASE_GOLD]
+	var ids: Array = GameState.ACHIEVEMENTS.keys()
+	for i: int in ids.size():
+		var id: String = ids[i]
+		var multi: bool = GameState.phase_count(id) > 1
+		GameState.achievement_phases[id] = cycle[i % cycle.size()] if multi else GameState.PHASE_GOLD
 
 ## Nivel pedido con --level, o null si no hay o no existe.
 static func get_level() -> LevelData:
