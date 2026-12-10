@@ -5,7 +5,8 @@ shader_type canvas_item;
 // textura de RadarViewport, recortada a su contenido con `crop`) estirada a todo el trapecio. Va en
 // un ColorRect del tamaño de la caja del trapecio y pinta el fondo en píxeles enteros; fuera del
 // trapecio, transparente. La coloca RadarConsole con los datos de OfficeLayout (y la endereza con el
-// zoom de Sectores). La mesa de cerca (SectorsCloseUp) lo usa también, sin trapecio.
+// zoom de Sectores). La mesa de cerca (SectorsCloseUp) lo usa también, con un trapecio que se
+// endereza con el zoom.
 
 uniform vec2 rect_size;
 // Extremos del trapecio, en píxeles del ColorRect: arriba (izquierda, derecha) y abajo.

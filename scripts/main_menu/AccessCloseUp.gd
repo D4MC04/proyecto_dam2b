@@ -2,21 +2,20 @@ class_name AccessCloseUp
 extends Control
 
 # Panel de acceso de cerca: el de junto a la puerta de la oficina (vista izquierda), aumentado.
-# MainMenu se acerca al panel (AccessPanel) y, al final del zoom, aparece este encima, en el mismo
-# sitio: el marco es el trozo de left_static.png a BODY_SCALE. Las 12 teclas se pulsan con el ratón (y
+# MainMenu acerca la oficina al panel (AccessPanel) a BODY_SCALE, y lo que se ve de cerca es ese mismo
+# panel: este nodo no pinta nada, aparece encima al final del zoom solo para el ratón y el teclado, y
+# AccessPanel pinta su pantallita (draw_screen) y sus teclas (draw_keys). Las 12 teclas se pulsan con el ratón (y
 # los números, Retroceso e Intro con el teclado); los dígitos salen en la pantallita (como mucho
 # CODE_LENGTH), con un pitido por tecla. Al aceptar, un código de CODES da "ACCESO CONCEDIDO" en verde
 # y emite code_accepted (MainMenu hace su efecto y, con show_result, dice cuál ha sido, que sale
 # después en la pantallita); otro, "DENEGADO" en rojo parpadeando, y se borra.
-# Escape (lo lleva MainMenu) o un clic fuera del panel emiten back_pressed. La pantallita del panel de
-# la oficina (AccessPanel) pinta lo mismo (draw_screen) a escala 1 / BODY_SCALE, así que lo tecleado y
-# los mensajes siguen ahí al alejarse y el zoom encaja sin saltos.
+# Escape (lo lleva MainMenu) o un clic fuera del panel emiten back_pressed. Lo tecleado y los mensajes
+# siguen en la pantallita al alejarse.
 
 signal back_pressed
 ## Se ha aceptado un código de CODES (cada vez, aunque ya se hubiera usado).
 signal code_accepted(code: String)
 
-const ROOM: Texture2D = preload("res://assets/sprites/office/left_static.png")
 const VIEW_SIZE: Vector2i = Vector2i(960, 540)
 ## Aumento del panel de la oficina: el zoom de MainMenu acaba con él a este tamaño.
 const BODY_SCALE: int = 4
@@ -60,7 +59,6 @@ var _panel: Rect2i
 var _body: Rect2i
 var _screen: Rect2i
 var _keys: Array[Rect2i] = []
-var _frame: AtlasTexture = AtlasTexture.new()
 var _entered: String = ""
 # Mensaje que se ve ("" ninguno), si es el de denegado y cuánto le queda.
 var _message: String = ""
@@ -76,11 +74,8 @@ var _beep_player: AudioStreamPlayer = AudioStreamPlayer.new()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var access: Dictionary = OfficeLayout.LEFT.access
 	_panel = _rect(access.rect)
-	_frame.atlas = ROOM
-	_frame.region = Rect2(_panel)
 	var body_size: Vector2i = _panel.size * BODY_SCALE
 	@warning_ignore("integer_division")
 	_body = Rect2i((VIEW_SIZE - body_size) / 2, body_size)
@@ -112,14 +107,12 @@ func _process(delta: float) -> void:
 		elif _message_left <= 0.0:
 			_message = ""
 			_entered = ""
-	if is_visible_in_tree():
-		queue_redraw()
 
 # Teclado: números (también los del teclado numérico), Retroceso borra e Intro acepta. Solo con el
-# panel ya del todo encima (no a mitad del zoom).
+# panel de cerca encima (al acabar el zoom).
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if not is_visible_in_tree() or modulate.a < 1.0 or not key.pressed or key.echo:
+	if not is_visible_in_tree() or not key.pressed or key.echo:
 		return
 	var index: int = -1
 	var digit: String = char(key.unicode) if key.unicode > 0 else ""
@@ -197,20 +190,9 @@ func _beep(tone: Vector2) -> void:
 	_beep_player.stream = wav
 	_beep_player.play()
 
-func _draw() -> void:
-	draw_texture_rect(_frame, Rect2(_body), false)
-	# Pilotos de abajo, encendidos (en la oficina los pinta OfficeLights encima del PNG).
-	for led: Dictionary in OfficeLayout.LEFT.leds:
-		var r: Rect2i = Rect2i(led.x, led.y, led.w, led.h)
-		if _panel.encloses(r):
-			OfficePaint.rect(self, _to_body(r), OfficeLights._palette(led.c))
-	draw_screen(self, Vector2(_screen.position), 1.0)
-	for i: int in _keys.size():
-		_draw_key(i)
-
 ## Pantallita: fondo verde con líneas (roja al parpadear "DENEGADO") y lo tecleado o el mensaje. Se
-## pinta en `item` con la esquina de arriba en `origin` y a escala `scale` (1 de cerca; AccessPanel la
-## pinta de lejos a 1 / BODY_SCALE).
+## pinta en `item` con la esquina de arriba en `origin` y a escala `scale` (AccessPanel la pinta a
+## 1 / BODY_SCALE, así que de cerca queda a escala 1).
 func draw_screen(item: CanvasItem, origin: Vector2, scale: float) -> void:
 	item.draw_set_transform(origin, 0.0, Vector2.ONE * scale)
 	var screen: Rect2i = Rect2i(Vector2i.ZERO, _screen.size)
@@ -259,18 +241,28 @@ func _wrap(value: String, size: int) -> PackedStringArray:
 			lines.append(word)
 	return lines
 
+## Teclas: sus rótulos y, con el panel de cerca encima, la tecla hundida y los corchetes de la que tiene el
+## ratón. Se pinta en `item` con la esquina del panel en `origin`, a escala `scale` (como draw_screen) y
+## con los rótulos a opacidad `labels_alpha` (de lejos no se ven).
+func draw_keys(item: CanvasItem, origin: Vector2, scale: float, labels_alpha: float) -> void:
+	item.draw_set_transform(origin - Vector2(_body.position) * scale, 0.0, Vector2.ONE * scale)
+	for i: int in _keys.size():
+		_draw_key(item, i, labels_alpha)
+	item.draw_set_transform(Vector2.ZERO)
+
 # Tecla: su rótulo encima del PNG; pulsada se ve hundida (más oscura y el rótulo un poco más abajo).
-func _draw_key(index: int) -> void:
+func _draw_key(item: CanvasItem, index: int, labels_alpha: float) -> void:
 	var r: Rect2i = _keys[index]
 	var face: Rect2i = r.grow(-BODY_SCALE)
 	var pressed: bool = index == _pressed_key and _pressed_left > 0.0
 	if pressed:
-		OfficePaint.rect(self, face, Color(OfficePaint.OUTLINE, 0.45))
+		OfficePaint.rect(item, face, Color(OfficePaint.OUTLINE, 0.45))
 	var color: Color = OfficePaint.METAL_SHINE
 	if index == KEY_CLEAR:
 		color = OfficePaint.AMBER
 	elif index == KEY_ACCEPT:
 		color = OfficePaint.GREEN_LIGHT
+	color.a *= labels_alpha
 	# Centrado por lo que se ve de las cifras (de la línea base hacia arriba), no por el alto de la
 	# línea, que cuenta el descendente y las dejaba caídas hacia abajo.
 	@warning_ignore("integer_division")
@@ -279,9 +271,9 @@ func _draw_key(index: int) -> void:
 	# En horizontal, igual: por lo que se ve, sin el hueco de detrás de la última letra.
 	var visible_width: int = OfficePaint.text_width(KEYS[index], KEY_TEXT_SIZE) - KEY_TEXT_TRAIL
 	@warning_ignore("integer_division")
-	OfficePaint.text(self, Vector2i(face.get_center().x - visible_width / 2, y), KEYS[index], color, KEY_TEXT_SIZE)
+	OfficePaint.text(item, Vector2i(face.get_center().x - visible_width / 2, y), KEYS[index], color, KEY_TEXT_SIZE)
 	if index == _hovered_key:
-		OfficePaint.brackets(self, r, OfficePaint.CYAN_LIGHT, 6, 2)
+		OfficePaint.brackets(item, r, OfficePaint.CYAN_LIGHT, 6, 2)
 
 # Rectángulo de la vista de la oficina, aumentado al sitio que le toca en el panel de cerca.
 func _to_body(r: Rect2i) -> Rect2i:
