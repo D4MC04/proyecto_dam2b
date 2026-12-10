@@ -3,8 +3,8 @@ extends Control
 
 # Giro de la silla con el ratón, sin flechas: cada borde de la pantalla con una vista detrás tiene un
 # brillo cian muy tenue que late; al acercar el ratón se aviva, y si se deja en los últimos EDGE_ZONE
-# px durante DWELL_TIME se enciende del todo y gira. Para volver a girar hay que sacar el ratón de
-# esa zona, así no se encadenan giros. Sin paneles, zoom ni salto (can_turn) no pinta nada.
+# px durante DWELL_TIME gira (mientras carga, el brillo se queda igual). Para volver a girar hay que
+# sacar el ratón de esa zona, así no se encadenan giros. Sin paneles, zoom ni salto (can_turn) no pinta nada.
 # No está escalado con la oficina: pinta en píxeles de la pantalla y no recibe el ratón.
 
 signal turn_requested(step: int)
@@ -63,7 +63,7 @@ func _draw() -> void:
 # Brillo que sale del borde hacia dentro, con caída cuadrática.
 func _draw_glow(side: int) -> void:
 	var pulse: float = 0.05 + 0.03 * sin(_time * 2.5)
-	var strength: float = maxf(pulse, maxf(_proximity[side] * 0.35, _charge[side] * 0.8))
+	var strength: float = maxf(pulse, _proximity[side] * 0.35)
 	for i: int in GLOW_WIDTH:
 		var glow: Color = OfficePaint.CYAN
 		glow.a = strength * pow(1.0 - float(i) / GLOW_WIDTH, 2.0)
