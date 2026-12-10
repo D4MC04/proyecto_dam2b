@@ -156,23 +156,6 @@ def build_corridor(plane):
 ACCESS = (456, 230, 52, 112)
 
 
-# Pista de un código del panel, rayada en la pared debajo de él: casi del color de la pared, para que
-# solo la vea quien mire de cerca.
-SCRATCH = (462, 354)
-SCRATCH_TEXT = "1337"
-DIGITS = {"1": [".x", "xx", ".x", ".x", ".x"], "3": ["xxx", "..x", ".xx", "..x", "xxx"],
-          "7": ["xxx", "..x", ".x.", ".x.", ".x."]}
-
-
-def build_scratch(cv):
-    x, y = SCRATCH
-    for ch in SCRATCH_TEXT:
-        # Raya clara con su sombra debajo, como grabada a punta de navaja.
-        cv.template(DIGITS[ch], {"x": D1}, x, y + 1)
-        cv.template(DIGITS[ch], {"x": D4}, x, y)
-        x += len(DIGITS[ch][0]) + 1
-
-
 def build_access(cv):
     """Pantallita y teclado, sin lector de palma. Devuelve sus posiciones para el panel de cerca."""
     x, y, w, h = ACCESS
@@ -258,7 +241,6 @@ def main():
     build_skirting_ends(cv)
     bar = build_bar(cv)
     access = build_access(cv)
-    build_scratch(cv)
     screen = build_stats(cv)
     cv.save("left_static.png")
     build_leaves(plane)

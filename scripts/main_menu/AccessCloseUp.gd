@@ -40,6 +40,8 @@ const MESSAGE_SIZE: int = 32
 # Si un mensaje no cabe a MESSAGE_SIZE, se escribe más pequeño.
 const SMALL_MESSAGE_SIZE: int = 16
 const KEY_TEXT_SIZE: int = 32
+# Alto visible de las cifras y letras de Monogram a KEY_TEXT_SIZE (sin el hueco del descendente).
+const KEY_TEXT_CAP_HEIGHT: int = 14
 # Borde hundido de la pantallita (en píxeles del panel de la oficina) y verdes de la pantalla.
 const SCREEN_RIM: int = 3
 const SCREEN_BACK: Color = Color("#0a2216")
@@ -267,9 +269,11 @@ func _draw_key(index: int) -> void:
 		color = OfficePaint.AMBER
 	elif index == KEY_ACCEPT:
 		color = OfficePaint.GREEN_LIGHT
-	var label_height: int = int(OfficePaint.FONT.get_height(KEY_TEXT_SIZE))
+	# Centrado por lo que se ve de las cifras (de la línea base hacia arriba), no por el alto de la
+	# línea, que cuenta el descendente y las dejaba caídas hacia abajo.
 	@warning_ignore("integer_division")
-	var y: int = face.get_center().y - label_height / 2 + (BODY_SCALE if pressed else 0)
+	var baseline: int = face.get_center().y + KEY_TEXT_CAP_HEIGHT / 2 + (BODY_SCALE if pressed else 0)
+	var y: int = baseline - int(OfficePaint.FONT.get_ascent(KEY_TEXT_SIZE))
 	OfficePaint.text_centered(self, face.get_center().x, y, KEYS[index], color, KEY_TEXT_SIZE)
 	if index == _hovered_key:
 		OfficePaint.brackets(self, r, OfficePaint.CYAN_LIGHT, 6, 2)

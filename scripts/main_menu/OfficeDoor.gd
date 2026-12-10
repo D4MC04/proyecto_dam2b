@@ -18,6 +18,10 @@ const OPEN_TIME: float = 0.35
 const SPILL_LEVEL: float = 6.0
 const BAYER: Array[int] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 const PULSE_HEIGHT: int = 24
+# Velocidad (px/s) del tramo de luz de la barra de estado, en reposo y con la puerta activa, y su largo.
+const BAR_SPEED: float = 40.0
+const BAR_LIT_SPEED: float = 120.0
+const BAR_RUN_LENGTH: int = 24
 
 @onready var plane: TextureRect = $Plane
 @onready var leaf_left: TextureRect = $Plane/LeafLeft
@@ -33,6 +37,9 @@ var _open: float = 0.0
 var _leaving: bool = false
 var _opened: bool = false
 var _door: Dictionary
+# Posición del tramo de luz de la barra: se acumula cada fotograma para que al cambiar de velocidad
+# acelere o frene desde donde está, sin saltar.
+var _bar_run: float = 0.0
 
 func _ready() -> void:
 	super()
@@ -51,6 +58,8 @@ func _process(delta: float) -> void:
 	seam.visible = slide == 0
 	var lit: bool = hovered or held or _open > 0.0
 	frame_glow.visible = lit
+	var bar_length: float = float(_door.bar[2] + BAR_RUN_LENGTH)
+	_bar_run = fmod(_bar_run + delta * (BAR_LIT_SPEED if lit else BAR_SPEED), bar_length)
 	access_light.visible = lit
 	lights.queue_redraw()
 	# Al salir se queda entreabierta: `opened` se emite una sola vez.
@@ -79,9 +88,9 @@ func _draw_lights() -> void:
 	var bar: Array = _door.bar
 	var lit: bool = hovered or held or _open > 0.0
 	OfficePaint.rect(lights, Rect2i(bar[0], bar[1], bar[2], bar[3]), OfficePaint.GREEN_DARK if lit else OfficePaint.SCREEN_LINE)
-	var run: int = int(fmod(time * (120.0 if lit else 40.0), bar[2] + 24.0)) - 24
+	var run: int = int(_bar_run) - BAR_RUN_LENGTH
 	var a: int = maxi(0, run)
-	var b: int = mini(bar[2], run + 24)
+	var b: int = mini(bar[2], run + BAR_RUN_LENGTH)
 	if b > a:
 		OfficePaint.rect(lights, Rect2i(bar[0] + a, bar[1], b - a, bar[3]), OfficePaint.GREEN if lit else OfficePaint.CYAN_DARK)
 
