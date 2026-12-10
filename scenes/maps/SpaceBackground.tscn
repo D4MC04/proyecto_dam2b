@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" uid="uid://c3ahi3tll51rr" path="res://assets/sprites/backgrounds/espacio/estrellas_7.png" id="10_kgcc8"]
 [ext_resource type="Texture2D" uid="uid://8u0oxfwb5s16" path="res://assets/sprites/backgrounds/espacio/cometa.png" id="11_mssvt"]
 [ext_resource type="Script" uid="uid://fkqc2s1bei5f" path="res://scripts/level/Comet.gd" id="12_re1t7"]
+[ext_resource type="Script" path="res://scripts/level/SpaceBackground.gd" id="13_palette"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_jgrmf"]
 animations = [{
@@ -46,6 +47,7 @@ animations = [{
 }]
 
 [node name="SpaceBackground" type="Node2D" unique_id=1072552545]
+script = ExtResource("13_palette")
 
 [node name="Nebula" type="Parallax2D" parent="." unique_id=1252630419]
 repeat_size = Vector2(640, 0)
