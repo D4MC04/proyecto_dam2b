@@ -65,7 +65,7 @@ TURRET_DISINTEGRATOR_NAME,Disintegrator,Disintegrator
 TURRET_DISINTEGRATOR_DESC,Haz continuo que hace más daño cuanto más tiempo sigue al mismo enemigo.,Continuous beam that deals more damage the longer it stays on the same enemy.
 TURRET_DISINTEGRATOR_FUSION_NAME,Aniquilador,Annihilator
 TURRET_DISINTEGRATOR_FUSION_DESC,Haz continuo que alcanza su máxima potencia en la mitad de tiempo. Fusión de dos Disintegrator.,Continuous beam that reaches full power in half the time. Fusion of two Disintegrators.
-TURRET_DISINTEGRATOR_LEVEL3_NAME,Aniquilador III,Annihilator III
+TURRET_DISINTEGRATOR_LEVEL3_NAME,Reactor,Reactor
 TURRET_DISINTEGRATOR_LEVEL3_DESC,Haz continuo que alcanza su máxima potencia en la mitad de tiempo. Fusión de dos Disintegrator.,Continuous beam that reaches full power in half the time. Fusion of two Disintegrators.
 TURRET_MINER_NAME,Minero,Miner
 TURRET_MINER_DESC,No dispara: durante las oleadas perfora asteroides y saca oro.,Doesn't shoot: during waves it drills asteroids and digs up gold.
