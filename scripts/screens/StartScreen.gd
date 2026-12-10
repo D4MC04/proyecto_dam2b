@@ -43,7 +43,7 @@ const NEW_GAME_FADE_TIME: float = 1.2
 # Subtítulo al azar bajo el título: claves TITLE_SUBTITLE_001 ... en translations/textos.csv.
 # Si alguno no cabe en el ancho (menos el margen), se baja la letra hasta el mínimo.
 const SUBTITLE_KEY: String = "TITLE_SUBTITLE_%03d"
-const SUBTITLE_COUNT: int = 100
+const SUBTITLE_COUNT: int = 102
 const SUBTITLE_FONT_SIZE: int = 24
 const SUBTITLE_MIN_FONT_SIZE: int = 12
 const SUBTITLE_MARGIN: float = 24.0
