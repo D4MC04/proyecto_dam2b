@@ -330,6 +330,8 @@ Familias de roca (`rocks`), del atlas de rocas: `grey`, `brown` y `dark` (1x1, 2
 
 - `Nebula`: `Parallax2D` con desplazamiento automático de -3 px/s y la textura `fondo_nebulosa_tall.png` (640x544, repetida solo en horizontal).
 - `GiantPlanet`: planeta de 224x224 abajo a la derecha, cortado por el borde inferior.
+
+**Paleta por sector:** `scripts/level/SpaceBackground.gd` (raíz de la escena) cambia con `set_palette(palette)` la textura de `Nebula` y la de `GiantPlanet` a las de una de las 3 paletas de los fondos (ver [art.md](art.md) › "Paletas de los fondos"); las estrellas y el cometa son iguales en todas. `Level.setup` llama a `Map.set_background_palette(BackgroundPalette.for_level(data))` después de centrar el mapa. La paleta va por el número de sector, de tres en tres: 1, 4 y 7 Violeta; 2, 5 y 8 Turquesa; 3, 6 y 9 Granate (`BackgroundPalette.SECTOR_ORDER`, con el índice en `GameData.levels`). El nivel de emergencia y los mapas que no pasan por `Level.setup` (los de la Navedex) se quedan con las texturas de la escena, que son las Violeta.
 - `Stars`: `Parallax2D` a -6 px/s, repetida en los dos ejes (640x272), con un `AnimatedSprite2D` (`Twinkle`) de 8 frames.
 - `Comet`: `scripts/level/Comet.gd`, sprite que espera entre 6 y 15 s, aparece a la izquierda a una altura al azar de la mitad de arriba (hasta 270 px), cruza los 704 px con velocidad (150, 22) px/s y vuelve a esperar. Su temporizador se detiene con la pausa.
 

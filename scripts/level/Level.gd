@@ -63,6 +63,7 @@ func setup(data: LevelData) -> void:
 	add_child(map)
 	move_child(map, 0)
 	_center_map()
+	map.set_background_palette(BackgroundPalette.for_level(data))
 	grid.setup(map.logic_map)
 	spawner.setup(map.get_paths(), data.waves)
 	base = map.get_node("SpaceStation")

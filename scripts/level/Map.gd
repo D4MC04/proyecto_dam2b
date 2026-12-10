@@ -33,3 +33,9 @@ func place_background(area_rect: Rect2) -> void:
 	if background == null:
 		return
 	background.global_position = area_rect.position
+
+## Pone el fondo (si lo hay) en la paleta dada (ver BackgroundPalette).
+func set_background_palette(palette: BackgroundPalette.Palette) -> void:
+	var background: SpaceBackground = get_node_or_null("Background") as SpaceBackground
+	if background != null:
+		background.set_palette(palette)

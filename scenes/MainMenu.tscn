@@ -83,13 +83,16 @@ color = Color(0, 0, 0, 1)
 
 [node name="Space" type="Node2D" parent="."]
 
-[node name="MenuBackground" parent="Space" unique_id=1933183231 instance=ExtResource("24_background")]
+[node name="MenuBackground" parent="Space" unique_id=1933183231 node_paths=PackedStringArray("planet", "vignette") instance=ExtResource("24_background")]
+planet = NodePath("../RingedPlanet")
+vignette = NodePath("../Vignette")
+in_office = true
 
 [node name="StarField" type="Node2D" parent="Space" unique_id=933333249]
 script = ExtResource("2_stars")
 
 [node name="RingedPlanet" type="Sprite2D" parent="Space" unique_id=1013456220]
-position = Vector2(820, 138)
+position = Vector2(829, 141)
 texture = ExtResource("27_planet")
 
 [node name="Planets" type="Node2D" parent="Space" unique_id=1569682466]

@@ -29,13 +29,15 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 1)
 
-[node name="MenuBackground" parent="." unique_id=482400365 instance=ExtResource("3_background")]
+[node name="MenuBackground" parent="." unique_id=482400365 node_paths=PackedStringArray("planet", "vignette") instance=ExtResource("3_background")]
+planet = NodePath("../RingedPlanet")
+vignette = NodePath("../Vignette")
 
 [node name="StarField" type="Node2D" parent="." unique_id=1921095719]
 script = ExtResource("4_stars")
 
 [node name="RingedPlanet" type="Sprite2D" parent="." unique_id=376350328]
-position = Vector2(820, 446)
+position = Vector2(794, 424)
 texture = ExtResource("5_planet")
 
 [node name="Vignette" type="Sprite2D" parent="." unique_id=1795151933]
