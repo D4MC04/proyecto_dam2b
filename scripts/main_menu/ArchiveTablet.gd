@@ -11,23 +11,20 @@ extends OfficeObject
 
 const TABLET: Texture2D = preload("res://assets/sprites/office/tablet.png")
 const TABLET_TURRETS: Texture2D = preload("res://assets/sprites/office/tablet_turrets.png")
-# Nave que pasa por delante de las torretas en la vitrina.
-const PASSING_SHIP: SpriteFrames = preload("res://resources/sprite_frames/nave_normal.tres")
 const SELECTED_FILL: Color = Color("#13414f")
 # Cuánto sube la tablet con el ratón encima y lo deprisa que llega.
 const LIFT: int = 8
 const LIFT_SPEED: float = 12.0
 const SHADOW: Color = Color(0, 0, 0, 0.45)
 # Maqueta de la pantalla (en píxeles de la pantalla de frente), la Navedex a un tercio: margen,
-# celdas del carrusel, alto de las filas de stats y de las pestañas de versión, alto de la vitrina de
-# las torretas y medio alto del pasillo libre de la vitrina.
+# celdas del carrusel, alto de las filas de stats y de las pestañas de versión y alto de la vitrina de
+# las torretas.
 const MARGIN: int = 4
 const CELL: int = 13
 const CELL_GAP: int = 1
 const ROW: int = 5
 const VERSION_TAB: int = 7
 const TURRET_SHOWCASE: int = 30
-const LANE_HALF: int = 7
 # Ancho de una letra del nombre (24 px) y de la descripción (16 px) de la Navedex, a un tercio.
 const NAME_CHAR: float = 3.0
 const TEXT_CHAR: float = 2.0
@@ -54,6 +51,10 @@ var _stats: Array[StatEntry] = []
 var _bar_from: Dictionary[String, float] = {}
 var _bar_now: Dictionary[String, float] = {}
 var _bar_since: float = 0.0
+# Vitrina: el mini nivel de la Navedex (mapa real y torreta real, quieto) a un tercio, y de qué es
+# ([lo enseñado, si se conoce, tamaño]).
+var _map: Image
+var _map_key: Array = []
 var _lift: float = 0.0
 var _tablet: Dictionary
 var _screen: Dictionary
@@ -77,7 +78,9 @@ func get_lifted_rect() -> Rect2:
 ## Sprite a un tercio: cada bloque de 3x3 toma el color que más se repite en él (sin mezclar colores),
 ## o transparente si casi no hay sprite.
 static func make_mini(texture: Texture2D) -> Image:
-	var image: Image = texture.get_image()
+	return _shrink(texture.get_image())
+
+static func _shrink(image: Image) -> Image:
 	if image.is_compressed():
 		image.decompress()
 	image.convert(Image.FORMAT_RGBA8)
@@ -298,43 +301,19 @@ func _draw_stat(origin: Vector2i, row: Rect2i, ratio: float, index: int, entry: 
 # elegida en su roca, con una nave que pasa por debajo (o el candado, sin naves, si no se conoce).
 func _draw_showcase(origin: Vector2i, box: Rect2i, data: InspectableData, known: bool, turret: bool) -> void:
 	_quad_rect(box, OfficePaint.SCREEN, origin)
-	var inner: Rect2i = box.grow(-1)
-	@warning_ignore("integer_division")
-	var lane: int = inner.position.y + (inner.size.y * 2 / 3 if turret else inner.size.y / 2)
-	@warning_ignore("integer_division")
-	var post: Vector2i = Vector2i(inner.position.x + inner.size.x / 2, inner.position.y + inner.size.y / 3)
-	# Mapa fijo (misma semilla cada vez): estrellas y rocas redondas en dos franjas, dejando libre el
-	# pasillo por donde pasan las naves (y, en las torretas, el sitio de la torreta).
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 7
-	for i: int in 30:
-		var star: Vector2i = inner.position + Vector2i(rng.randi_range(0, inner.size.x - 1), rng.randi_range(0, inner.size.y - 1))
-		_quad_rect(Rect2i(star, Vector2i.ONE), OfficePaint.SCREEN_LINE if i % 3 else OfficePaint.CYAN_DARK, origin)
-	for i: int in 26:
-		var radius: int = rng.randi_range(1, 4)
-		var cx: int = inner.position.x + rng.randi_range(-2, inner.size.x + 1)
-		var free: int = LANE_HALF + radius
-		var cy: int = rng.randi_range(inner.position.y - 2, lane - free) if i % 2 else rng.randi_range(lane + free, inner.end.y + 1)
-		if turret and Vector2i(cx, cy).distance_to(post) < 9 + radius:
-			continue
-		_draw_rock(origin, Vector2i(cx, cy), radius, inner)
-	if turret:
-		_draw_rock(origin, post, 6, inner)
-		if known:
-			for layer: SpriteFrames in data.get_inspect_frames():
-				var mini: Image = _mini_frame(layer, false)
-				_draw_image(origin, mini, post - mini.get_size() / 2, inner)
-		else:
-			_draw_image(origin, _lock, post - _lock.get_size() / 2, inner)
-	var ship_frames: Array[SpriteFrames] = [PASSING_SHIP]
+	var key: Array = [data, known, box.size]
+	if key != _map_key:
+		_capture_map(key)
+	if _map != null:
+		_draw_image(origin, _map, box.position, box, true, false)
 	if not turret:
-		ship_frames = data.get_inspect_frames()
-	if not (turret and not known) and not ship_frames.is_empty():
-		var ship: Image = _mini_frame(ship_frames[0], true)
+		# La nave elegida cruza el pasillo (a media altura, como en la Navedex) de izquierda a derecha.
+		var inner: Rect2i = box.grow(-1)
+		var ship: Image = _mini_frame(data.get_inspect_frames()[0], true)
 		var lap: float = float(inner.size.x + ship.get_width()) / SHIP_SPEED
 		var x: int = inner.position.x - ship.get_width() + roundi(fmod(time, lap) * SHIP_SPEED)
 		@warning_ignore("integer_division")
-		_draw_image(origin, ship, Vector2i(x, lane - ship.get_height() / 2), inner, known or turret)
+		_draw_image(origin, ship, Vector2i(x, inner.get_center().y - ship.get_height() / 2), inner, known)
 	# Borde y escuadras.
 	for edge: Rect2i in [Rect2i(box.position.x, box.position.y, box.size.x, 1), Rect2i(box.position.x, box.end.y - 1, box.size.x, 1),
 			Rect2i(box.position.x, box.position.y, 1, box.size.y), Rect2i(box.end.x - 1, box.position.y, 1, box.size.y)]:
@@ -345,17 +324,31 @@ func _draw_showcase(origin: Vector2i, box: Rect2i, data: InspectableData, known:
 		_quad_rect(Rect2i(corner.x, box.end.y - 1 if bottom else box.position.y, 3, 1), OfficePaint.CYAN, origin)
 		_quad_rect(Rect2i(box.end.x - 1 if right else box.position.x, corner.y, 1, 3), OfficePaint.CYAN, origin)
 
-# Roca redonda de radio `radius`: cuerpo gris con luz arriba a la izquierda, recortada a `clip`.
-func _draw_rock(origin: Vector2i, center: Vector2i, radius: int, clip: Rect2i) -> void:
-	for dy: int in range(-radius, radius + 1):
-		var half: int = floori(sqrt(float(radius * radius - dy * dy)) + 0.3)
-		var row: Rect2i = Rect2i(center.x - half, center.y + dy, 2 * half + 1, 1).intersection(clip)
-		_quad_rect(row, OfficePaint.METAL_DARK, origin)
-		if dy < 0 or radius == 1:
-			_quad_rect(Rect2i(row.position, Vector2i(maxi(row.size.x - half - 1, 1), 1)).intersection(clip), OfficePaint.METAL, origin)
+# Saca una foto del mini nivel de la Navedex (el mismo NavedexShowcase, al triple del hueco de la
+# tablet, parado y sin naves) y la pasa a un tercio en _map. Tarda unos fotogramas en pintarse.
+func _capture_map(key: Array) -> void:
+	_map_key = key
+	var size: Vector2i = (key[2] as Vector2i) * MINI
+	var viewport: SubViewport = SubViewport.new()
+	viewport.size = size
+	viewport.process_mode = Node.PROCESS_MODE_DISABLED
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	var showcase: NavedexShowcase = NavedexShowcase.new()
+	showcase.size = Vector2(size)
+	viewport.add_child(showcase)
+	add_child(viewport)
+	showcase.show_data(key[0], key[1])
+	# Las naves de la vitrina se quitan: en la foto se quedarían congeladas.
+	for node: Node in showcase.find_children("*", "", true, false):
+		if node is Enemy:
+			(node as Enemy).hide()
+	for i: int in 3:
+		await RenderingServer.frame_post_draw
+	if _map_key == key:
+		_map = _shrink(viewport.get_texture().get_image())
+	viewport.queue_free()
 
-# Carrusel: flechas y 5 celdas con lo de cada una (silueta si no se ha visto, candado si es una
-# torreta no conocida); la del medio, la elegida, en cian y animada.
 func _draw_carousel(origin: Vector2i, y: int) -> void:
 	var cells: Array[InspectableData] = navedex.get_carousel()
 	var width: int = cells.size() * CELL + (cells.size() - 1) * CELL_GAP + 10
@@ -385,12 +378,17 @@ func _draw_carousel(origin: Vector2i, y: int) -> void:
 
 # Imagen en miniatura píxel a píxel (sigue el trapecio como lo demás), recortada a `clip`; en
 # silueta negra si `colored` es false.
-func _draw_image(origin: Vector2i, image: Image, at: Vector2i, clip: Rect2i, colored: bool = true) -> void:
+# `straight`: la imagen va recta, con el ancho de la fila de su centro, para que las naves y torretas no
+# se tuerzan con un escalón (el mapa de la vitrina sí sigue la inclinación, como el resto de la pantalla).
+func _draw_image(origin: Vector2i, image: Image, at: Vector2i, clip: Rect2i, colored: bool = true, straight: bool = true) -> void:
+	@warning_ignore("integer_division")
+	var center_row: int = at.y + image.get_height() / 2 if straight else -1
 	for y: int in image.get_height():
 		for x: int in image.get_width():
 			var pixel: Color = image.get_pixel(x, y)
 			if pixel.a > 0.0 and clip.has_point(at + Vector2i(x, y)):
-				_quad_rect(Rect2i(at.x + x, at.y + y, 1, 1), pixel if colored else Color.BLACK, origin)
+				OfficePaint.quad_rect(self, _screen, _source, Rect2i(at.x + x, at.y + y, 1, 1), pixel if colored else Color.BLACK,
+						origin, center_row)
 
 # Los corchetes siguen el contorno inclinado de la bandeja.
 func hover_quad() -> PackedVector2Array:
