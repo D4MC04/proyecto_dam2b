@@ -21,9 +21,12 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var time: float = 0.0
 var warp_progress: float = 0.0  # 0 = quietas, 1 = líneas al máximo
 var warping: bool = false
+# Punto de fuga del salto: las líneas salen de aquí hacia fuera. Por defecto, el centro de la pantalla.
+var warp_center: Vector2
 
 func _ready() -> void:
 	viewport_size = get_viewport_rect().size
+	warp_center = viewport_size / 2.0
 	rng.randomize()
 	for layer: Dictionary in LAYERS:
 		var sparkle: bool = layer.get("sparkle", false)
@@ -52,7 +55,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var center: Vector2 = viewport_size / 2.0
+	var center: Vector2 = warp_center
 	for star: Dictionary in stars:
 		var alpha: float = star["brightness"]
 		var size: float = star["size"]

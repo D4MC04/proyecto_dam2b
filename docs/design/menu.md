@@ -14,7 +14,7 @@
 
 Mientras dura una animación, `InputBlocker` (un `Control` a pantalla completa) para el ratón y se ignoran las teclas. Las posiciones animadas (título y tarjetas) se redondean a píxeles enteros.
 
-Volver de un nivel (`Game._quit_to_menu`) va directo a `MainMenu`, sin pasar por aquí.
+Volver de un nivel (`Game._quit_to_menu`) va directo a `MainMenu`, sin pasar por aquí (con el mismo barrido, ver "Vuelta de un nivel").
 
 ### SlotCard
 
@@ -31,7 +31,7 @@ El botón de borrar es un `Button` de 36x36 con la variación `DangerButton`, ce
 
 ### ScreenWipe
 
-`scripts/main_menu/ScreenWipe.gd` (clase `ScreenWipe`, `CanvasLayer` en la capa 100) con el shader `resources/shaders/screen_wipe.gdshader` sobre un `ColorRect` a pantalla completa que para el ratón. Se añade a la raíz del árbol, no a la escena, para sobrevivir al cambio de escena.
+`scripts/main_menu/ScreenWipe.gd` (clase `ScreenWipe`, `CanvasLayer` en la capa 100; lo usan la entrada a la oficina desde el inicio, la vuelta al inicio y la vuelta de un nivel) con el shader `resources/shaders/screen_wipe.gdshader` sobre un `ColorRect` a pantalla completa que para el ratón. Se añade a la raíz del árbol, no a la escena, para sobrevivir al cambio de escena.
 
 - `fade_out(duration)`: con la pantalla ya tapada, la destapa con un fundido de la opacidad del shader (`opacity`, porque el shader sobrescribe `COLOR` y `modulate` no vale; sin tramado) y se libera. Lo usa la entrada a una partida nueva.
 - `cover(origin, duration)`: tapa la pantalla en celdas de 4x4 px que avanzan desde `origin` hacia fuera. Cada celda se tapa según su distancia a `origin` (80 %) y una matriz de Bayer 4x4 (20 %), así que el frente sale tramado. Las celdas tapadas son `#060b14`; el frente, `#40e0f0` con su borde exterior en `#befaff`.
@@ -116,7 +116,7 @@ Tres vistas de 960x540: izquierda (puerta y stats), centro (ventanal y centro de
 - Cada objeto abre su panel (menos la tablet, la mesa del radar, las opciones, el monitor de stats y el panel de acceso, que usan el zoom) con `_open_panel(panel)`: `PanelDim` y el panel aparecen con un fundido de 0,25 s, con la oficina quieta detrás. "Volver" de cualquier panel (o `back_pressed` de `Navedex`, `OptionsCloseUp`, `StatsCloseUp` y `AccessCloseUp`) llama a `_close_panel()`, el fundido inverso. Con un panel abierto no se gira.
 - **Escape** (`ui_cancel`): con "¿Volver al inicio?" abierto lo cierra; con un panel abierto, lo cierra; en la oficina abre "¿Volver al inicio?" (igual que pulsar la puerta `ExitDoor`). Con el tutorial de la oficina en marcha, Escape no hace nada (lo coge `OfficeTutorial._input` antes). "Salir" vuelve a la pantalla de inicio (sin esperar a la puerta) y "Cancelar" lo cierra.
 - La puerta se entreabre y después se vuelve a la pantalla de inicio. Ambas salidas usan un `ScreenWipe` que tapa (0,7 s) y destapa (0,6 s) desde el centro de la pantalla, cambiando a `StartScreen` a mano; `MainMenu` carga `StartScreen` con `load` porque un `preload` sería circular.
-- Al volver de un nivel (ganado, perdido o saliendo) el menú abre siempre en la oficina, sin la selección de nivel abierta.
+- Al volver de un nivel (ganado, perdido o saliendo) el menú abre siempre en la oficina, sin la selección de nivel abierta, destapándose del barrido (ver "Vuelta de un nivel").
 - `_refresh_sectors()` (al abrir el menú, al pulsar la mesa de Sectores y con `GameState.progress_reset`) vuelve a leer el progreso en el radar y la ficha.
 - Clic en un contacto del radar = seleccionarlo (`sector_selected` → la ficha lo enseña). Para jugar: el botón DESPLEGAR / REPETIR de la ficha (`deploy_pressed`) o doble clic en el contacto (`sector_launched`); los dos llaman a `_open_level`.
 - `_open_level(data)` instancia `scenes/Game.tscn`, le asigna `level_data` y la pone como escena actual.
@@ -190,7 +190,11 @@ Todos son `Node2D` que dibujan o crean sprites por código, con posiciones y tie
 
 ## Salto al hiperespacio
 
-`MainMenu._open_level` (una sola vez, ignora más pulsaciones; desde DESPLEGAR / REPETIR o doble clic en el radar) llama a `_hyperspace_jump()`: `Space/StarField.warp(0.5)` (las estrellas se estiran por el ventanal) y un `ColorRect` blanco que cubre el menú en 0,1 s; después carga el nivel. Las explosiones del nivel (lo más lento de la carga) se generan en otros hilos desde el principio del salto (`ExplosionCache.start_warm_up`); si no han acabado con el warp, el destello espera a que acaben, para no quedarse en blanco quieto. Solo desde el menú ("Siguiente sector" no hace el salto).
+`MainMenu._open_level` (una sola vez, ignora más pulsaciones y no se puede durante un zoom; desde DESPLEGAR / REPETIR o doble clic en el radar). Si Sectores está abierto, primero lo cierra solo (`_leave_sectors()`: el zoom inverso de la mesa, `ZOOM_TIME`, sin soltar el panel, así que `PanelDim` sigue parando el ratón), para que el salto se vea por el ventanal. Después llama a `_hyperspace_jump()`: `Space/StarField.warp(0.5)` (las estrellas se estiran en líneas desde `warp_center`, el centro del ventanal grande, `WINDOW_CENTER` (480, 141); sin la oficina, en el nivel de emergencia, desde el centro de la pantalla) y un `ColorRect` blanco que cubre el menú en 0,1 s; después carga el nivel, que entra con un fundido desde blanco. Mientras, `_jumping` bloquea Escape, el giro y los objetos. Las explosiones del nivel (lo más lento de la carga) se generan en otros hilos desde el principio del salto (`ExplosionCache.start_warm_up`); si no han acabado con el warp, el destello espera a que acaben, para no quedarse en blanco quieto. Solo desde el menú ("Siguiente sector" no hace el salto).
+
+## Vuelta de un nivel
+
+Rendirse (o "Saltar" en el nivel de emergencia) desde la pausa, y "Oficina" de la victoria y de la derrota, llevan a `Game._quit_to_menu` (ver [flujo.md](flujo.md)), que congela el nivel, lo cambia por una foto y lo tapa con un `ScreenWipe` desde el centro (0,7 s). `MainMenu` llega con ese barrido en `arrival_wipe` y en `_ready`, antes de nada, `_arrive()` lo destapa desde el centro (`ARRIVE_UNCOVER_TIME`, 0,6 s), como al entrar desde la pantalla de inicio. Espera antes `ARRIVE_SLOW_FRAMES` (2) fotogramas, los dos primeros de la oficina, que son lentos (~0,2 y ~0,08 s): así pasan tapados y no se comen el principio del destapado. Mientras, `_jumping` bloquea el menú. El tutorial de la oficina (al volver del nivel de emergencia) empieza después del destapado.
 
 ## Navedex
 

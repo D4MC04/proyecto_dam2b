@@ -1,4 +1,5 @@
 extends Control
+class_name MainMenu
 
 # Menú principal: la oficina del comandante. Tres vistas (izquierda, centro y derecha) que se
 # cambian girando la silla con el ratón en los bordes (TurnEdges) o las teclas; cada objeto de la oficina
@@ -21,6 +22,12 @@ const START_COVER_TIME: float = 0.7
 const START_UNCOVER_TIME: float = 0.6
 const WARP_TIME: float = 0.5
 const FLASH_TIME: float = 0.1
+# Centro del ventanal grande de la vista central: punto de fuga del salto al hiperespacio.
+const WINDOW_CENTER: Vector2 = Vector2(480.0, 141.0)
+# Vuelta de un nivel: el barrido que tapó el nivel se destapa desde el centro, después de los primeros
+# fotogramas de la oficina, que son lentos.
+const ARRIVE_UNCOVER_TIME: float = 0.6
+const ARRIVE_SLOW_FRAMES: int = 2
 # Segundos que se ve el espacio (mientras lo destapa con un fundido la pantalla de inicio) antes de la llamada de socorro.
 const EMERGENCY_DELAY: float = 1.6
 # Giro de la silla: duración del paso a la vista de al lado y ancho de cada vista.
@@ -76,6 +83,10 @@ const CODE_BONUS_MONEY: int = 100
 @onready var quit_confirm: Control = $QuitConfirm
 @onready var intro_dialog: IntroDialog = $IntroDialog
 @onready var office_tutorial: OfficeTutorial = $OfficeTutorial
+@onready var star_field: Node2D = $Space/StarField
+
+## Se llega de un nivel con la pantalla tapada por este barrido: la oficina lo destapa al abrirse.
+var arrival_wipe: ScreenWipe = null
 
 var _view: View = View.CENTER
 var _turn_tween: Tween
@@ -130,8 +141,11 @@ func _ready() -> void:
 		turn_edges.hide()
 		await get_tree().create_timer(EMERGENCY_DELAY).timeout
 		open_emergency()
+		return
+	# Al volver de un nivel, primero se destapa la oficina.
+	await _arrive()
 	# La primera vez en la oficina después del nivel de emergencia, NOVA la enseña.
-	elif not GameState.office_tutorial_done:
+	if not GameState.office_tutorial_done:
 		office_tutorial.start(GameState.tutorial_won, radar_console, options_console)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -544,11 +558,14 @@ func open_emergency() -> void:
 	_open_level(GameData.emergency_level)
 
 func _open_level(data: LevelData) -> void:
-	if _jumping:
+	if _jumping or _zooming:
 		return
 	_jumping = true
 	# Las explosiones del nivel (lo más lento de cargar) se generan en otros hilos mientras dura el salto.
 	ExplosionCache.start_warm_up(GameState.available_turrets(data))
+	# Desde Sectores, primero se cierra la mesa para que el salto se vea por el ventanal.
+	if _panel == level_selection_panel:
+		await _leave_sectors()
 	await _hyperspace_jump()
 	var game: Game = preload("res://scenes/Game.tscn").instantiate()
 	game.level_data = data
@@ -558,14 +575,27 @@ func _open_level(data: LevelData) -> void:
 	tree.current_scene.queue_free()
 	tree.current_scene = game
 
-# Estrellas en líneas y destello blanco que cubre el menú antes de cargar el nivel.
+# El zoom inverso de la mesa del radar, sin soltar el panel: PanelDim sigue tapando la oficina al ratón
+# hasta que se cambia de escena.
+func _leave_sectors() -> void:
+	sectors_esc_hint.hide()
+	_move_sectors(true)
+	_zoom_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_zoom_tween.tween_method(_set_radar_zoom, 1.0, 0.0, ZOOM_TIME)
+	await _zoom_tween.finished
+	_set_radar_zoom(0.0)
+
+# Estrellas en líneas desde el ventanal y destello blanco que cubre el menú antes de cargar el nivel.
+# Sin la oficina (el nivel de emergencia, que solo enseña el espacio) las líneas salen del centro de la
+# pantalla.
 func _hyperspace_jump() -> void:
 	var flash: ColorRect = ColorRect.new()
 	flash.color = Color(1, 1, 1, 0)
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(flash)
-	await $Space/StarField.warp(WARP_TIME)
+	star_field.warp_center = WINDOW_CENTER if office.visible else VIEW_SIZE / 2.0
+	await star_field.warp(WARP_TIME)
 	# Si aún queda por generar, se espera con las estrellas a la vista y no con la pantalla en blanco.
 	while not ExplosionCache.is_warm_up_done():
 		await get_tree().process_frame
@@ -573,3 +603,17 @@ func _hyperspace_jump() -> void:
 	var tween: Tween = create_tween()
 	tween.tween_property(flash, "color:a", 1.0, FLASH_TIME)
 	await tween.finished
+
+# --- Vuelta de un nivel --------------------------------------------------------------------
+
+# Al llegar de un nivel la pantalla está tapada por el barrido: se destapa y mientras no responde nada.
+func _arrive() -> void:
+	if arrival_wipe == null:
+		return
+	_jumping = true
+	# Los dos primeros fotogramas de la oficina son lentos (~0,2 s y ~0,08 s): pasan aún tapados.
+	for i: int in ARRIVE_SLOW_FRAMES:
+		await get_tree().process_frame
+	await arrival_wipe.uncover(get_viewport_rect().size / 2.0, ARRIVE_UNCOVER_TIME)
+	arrival_wipe = null
+	_jumping = false
