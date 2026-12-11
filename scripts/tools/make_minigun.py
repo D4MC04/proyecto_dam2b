@@ -172,8 +172,7 @@ def light_slot(g: Grid, frame: int) -> None:
 	last = SLOT_CAP + 1
 	top = SLOT_TOP[last]
 	g.put(last, top + 3, 'O')
-	g.put(last, top + 4, '2')
-	for k in range(1, 4):
+	for k in range(1, 6):
 		g.put(SLOT_CAP, top + k, 'O')
 
 
