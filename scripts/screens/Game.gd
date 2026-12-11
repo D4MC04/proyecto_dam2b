@@ -2,6 +2,8 @@ extends Node
 class_name Game
 
 const ENTER_FADE_TIME: float = 0.2
+# Vuelta a la oficina: el barrido tapa desde el centro, como al salir de la pantalla de inicio.
+const MENU_COVER_TIME: float = 0.7
 const MAIN_MENU_PATH: String = "res://scenes/MainMenu.tscn"
 
 @export var level_data: LevelData
@@ -125,13 +127,45 @@ func _restart_level() -> void:
 	await _fade_white(1.0, 0.0, layer)
 
 # Salir del nivel de emergencia (ganado, perdido, desde la pausa o con "Saltar") lo da por hecho: no se repite.
-# Se vuelve siempre a la oficina, del nivel de emergencia y de cualquier sector.
+# Se vuelve siempre a la oficina, del nivel de emergencia y de cualquier sector. El nivel se congela (que no
+# se pierda ni se gane mientras se tapa) y se cambia por una foto suya, que cuesta mucho menos de dibujar:
+# así el barrido va fluido. El barrido la tapa desde el centro y la oficina lo destapa al llegar. No se
+# pausa el árbol: en pausa Settings baja los fps y el barrido iría a saltos.
 func _quit_to_menu() -> void:
+	if _transitioning:
+		return
+	_transitioning = true
 	if _is_emergency:
 		GameState.complete_tutorial(_emergency_won)
-	var menu: Node = load(MAIN_MENU_PATH).instantiate()
+	level.process_mode = Node.PROCESS_MODE_DISABLED
+	await _freeze_to_snapshot()
+	var wipe: ScreenWipe = ScreenWipe.new()
 	var tree: SceneTree = get_tree()
+	tree.root.add_child(wipe)
+	await wipe.cover(get_viewport().get_visible_rect().size / 2.0, MENU_COVER_TIME)
+	var menu: MainMenu = load(MAIN_MENU_PATH).instantiate()
+	menu.arrival_wipe = wipe
 	var old_scene: Node = tree.current_scene
+	tree.root.remove_child(old_scene)
+	old_scene.queue_free()
 	tree.root.add_child(menu)
 	tree.current_scene = menu
-	old_scene.queue_free()
+
+# Espera a que se dibuje el nivel sin la pantalla de pausa, victoria o derrota, lo fotografía y lo
+# quita: desde aquí se ve la foto (en la capa de debajo del barrido), que cuesta mucho menos de dibujar.
+func _freeze_to_snapshot() -> void:
+	await RenderingServer.frame_post_draw
+	var viewport: Viewport = get_viewport()
+	var shot: TextureRect = TextureRect.new()
+	shot.texture = ImageTexture.create_from_image(viewport.get_texture().get_image())
+	shot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shot.mouse_filter = Control.MOUSE_FILTER_STOP
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = ScreenWipe.LAYER - 1
+	# La foto es de la ventana entera, en píxeles de pantalla: se deshace el escalado de la ventana.
+	layer.transform = viewport.get_final_transform().affine_inverse()
+	layer.add_child(shot)
+	add_child(layer)
+	for node: Node in [level, ui]:
+		remove_child(node)
+		node.queue_free()

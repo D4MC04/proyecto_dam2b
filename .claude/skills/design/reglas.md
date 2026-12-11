@@ -65,6 +65,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Los efectos que marcan un daño en área (explosiones) duran poco y llegan enseguida a su tamaño: si la bola de fuego sigue en pantalla después del daño, se ven naves cruzándola sin recibir nada. Ejemplo: la explosión del Lanzacohetes dura 0,32 s y se forma en 0,1 s.
 - Golpes pequeños (1 px de retroceso, un destello) antes que sacudidas o explosiones grandes, salvo que sea el momento fuerte (morir, el meteorito).
 - Los cambios de energía (cargar, descargarse, enfriarse) son progresivos: muchos frames con los colores mezclados, y el mismo movimiento (ondas de plasma) en todas las fases. Ejemplo: la carga del Rail con 4 colores a saltos y el brillo solo al final se vio mal.
+- Una transición o animación de pantalla no pausa el árbol para congelar lo de detrás: en pausa `Settings` baja a 30 fps y va a saltos. Se congela solo lo que haga falta (`process_mode`) y, si lo de detrás cuesta de dibujar, se cambia por una foto suya. Ejemplo: la vuelta de un nivel a la oficina.
 - Un disparo que sale de un cañón es, sin contar el halo, al menos tan ancho como la parte del cañón que se ve con energía. Ejemplo: el haz del Rail.
 
 ### Construcción
@@ -99,4 +100,5 @@ Tendencias del usuario al elegir entre bocetos, con el ejemplo. Si una sale dos 
 - Para destacar algo de una nave, una ficha junto a su texto antes que marcas encima del dibujo, y la nave se enseña volando en horizontal sobre un trozo de mapa: en la vitrina de la Navedex eligió la ficha ámbar de la habilidad y quitó la mirilla.
 - En una ficha o vitrina, lo que se enseña se ve a la escala de un nivel y su ataque especial ocurre a la vista, al centro y con su efecto sobre algo: en la Navedex las naves se probaron a ×2 y ×3 (demasiado cerca) y quedaron a ×1, las normales de tres en tres; y la Payload explota en medio apagando dos torretas (antes lo hacía fuera de la pantalla).
 - Un nivel 3 con silueta propia, no el nivel 2 con piezas cambiadas: para el nivel 3 del Desintegrador rechazó tres bocetos por parecerse demasiado al Aniquilador y eligió un reactor en X (el Reactor).
+- Para pasar de una pantalla a otra, lo que ya conoce el jugador antes que un efecto nuevo: entre la oficina y los niveles eligió cerrar Sectores para ver el salto de siempre por el ventanal y volver con el barrido del inicio, frente a un hiperespacio de ida y vuelta (la vista entrando en el ventanal) y a un barrido desde los botones.
 - Un fondo con un solo cuerpo protagonista: al gigante de hielo del inicio se le quitó la luna que llevaba al lado.
