@@ -68,6 +68,9 @@ var _powers: Powers
 var _screen_delay: Tween
 # Velocidad elegida en la barra (×1, ×2 o ×4); vuelve a ×1 al perder, ganar, reiniciar o salir.
 var _speed: float = NORMAL_SPEED
+# El tutorial del nivel de emergencia ha congelado el juego (a mitad de la oleada 1, hasta que se pone
+# el tercer cañón): jugando, la velocidad es 0 hasta que lo suelte.
+var _frozen: bool = false
 # Latido de la viñeta; null si está apagada.
 var _vignette_pulse: Tween
 # Poderes desbloqueados en este nivel: los únicos que se ven y se pueden usar.
@@ -98,6 +101,7 @@ func _ready() -> void:
 	tutorial_hints.game_area = %GameArea
 	sidebar.tutorial_hints = tutorial_hints
 	turret_actions.tutorial_hints = tutorial_hints
+	tutorial_hints.freeze_requested.connect(_on_freeze_requested)
 	set_state(UiState.PLAYING)
 
 # El contador de FPS solo se ve (y solo se actualiza) con la opción show_fps activada.
@@ -145,6 +149,7 @@ func setup(state: LevelState, turrets: Array[TurretData], level_number: int, sec
 	turret_actions.show_for(state.sellable_turret, state.money)
 	# El tutorial del nivel de emergencia lo arranca después start_emergency, y el de los poderes, start_powers_tutorial.
 	tutorial_hints.stop()
+	_frozen = false
 	_set_unlocked_powers(GameState.unlocked_powers(level_number))
 	pause_menu.set_option_text(OverlayScreen.Option.QUIT, QUIT_TEXT)
 
@@ -304,6 +309,11 @@ func _on_speed_change_requested(speed: float) -> void:
 	if _ui_state == UiState.PLAYING:
 		set_state(UiState.PLAYING)
 
+func _on_freeze_requested(frozen: bool) -> void:
+	_frozen = frozen
+	if _ui_state == UiState.PLAYING:
+		set_state(UiState.PLAYING)
+
 func _set_speed(speed: float) -> void:
 	_speed = speed
 	sidebar.show_speed(speed)
@@ -332,7 +342,7 @@ func set_state(new_state: UiState) -> void:
 	# La derrota y la victoria devuelven la velocidad a ×1; la pausa la conserva para volver a ella.
 	if new_state == UiState.LOST or new_state == UiState.WON:
 		_set_speed(NORMAL_SPEED)
-	GameSpeed.apply(_speed if new_state == UiState.PLAYING else NORMAL_SPEED)
+	GameSpeed.apply((0.0 if _frozen else _speed) if new_state == UiState.PLAYING else NORMAL_SPEED)
 	# Con cualquier pantalla abierta (o en camino, durante la cámara lenta o el respiro) no se puede
 	# seleccionar torreta.
 	sidebar.set_selection_locked(new_state != UiState.PLAYING)
@@ -434,6 +444,8 @@ func _on_option_chosen(option: OverlayScreen.Option) -> void:
 
 # Quita la pausa y la pantalla antes de avisar a Game.
 func _request_action(action: Action) -> void:
+	# Reiniciar o salir suelta también la congelación del tutorial: si no, la oficina seguiría a velocidad 0.
+	_frozen = false
 	_set_speed(NORMAL_SPEED)
 	set_state(UiState.PLAYING)
 	action_requested.emit(action)

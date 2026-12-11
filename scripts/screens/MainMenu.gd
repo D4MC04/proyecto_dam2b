@@ -84,6 +84,7 @@ const CODE_BONUS_MONEY: int = 100
 @onready var intro_dialog: IntroDialog = $IntroDialog
 @onready var office_tutorial: OfficeTutorial = $OfficeTutorial
 @onready var star_field: Node2D = $Space/StarField
+@onready var menu_background: MenuBackground = $Space/MenuBackground
 
 ## Se llega de un nivel con la pantalla tapada por este barrido: la oficina lo destapa al abrirse.
 var arrival_wipe: ScreenWipe = null
@@ -139,6 +140,8 @@ func _ready() -> void:
 	if not GameState.tutorial_done:
 		$Office.hide()
 		turn_edges.hide()
+		# Sin la oficina, el planeta va donde en la pantalla de inicio (no en la ventana).
+		menu_background.in_office = false
 		await get_tree().create_timer(EMERGENCY_DELAY).timeout
 		open_emergency()
 		return

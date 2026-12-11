@@ -113,6 +113,10 @@ func has_finished_spawning() -> bool:
 func is_clear() -> bool:
 	return not _spawning and _alive.is_empty() and _pending_splits == 0
 
+## Naves de la oleada que siguen en el mapa.
+func get_alive() -> Array[Enemy]:
+	return _alive.keys()
+
 func get_alive_count() -> int:
 	return _alive.size()
 

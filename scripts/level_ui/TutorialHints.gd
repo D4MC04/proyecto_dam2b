@@ -3,11 +3,16 @@ class_name TutorialHints
 ## Tutorial del nivel de emergencia (la estación atacada a la que se llega antes que a la oficina):
 ## NOVA, desde la sala de control, da instrucciones en un recuadro abajo del área de juego. Cuando
 ## pide algo, oscurece la pantalla menos lo que hay que tocar (y su recuadro), solo deja hacer eso y
-## no se va hasta que se hace. Entre peticiones se juega libre. Va en tiempo real: el ×2 no lo acelera.
+## no se va hasta que se hace. Entre peticiones se juega libre. Va en tiempo real: el ×2 no lo acelera
+## y sigue andando con el juego congelado (a mitad de la oleada 1, mientras pide el cuarto cañón).
 ## También lleva el mini tutorial de los poderes (start_powers), que sale en el primer sector con alguno.
 
-enum Step { STATION, STATION_BASE, STATION_HEALTH, PREPARE, PLACE_TURRETS, OPEN_WAVES, INSPECT_ENEMY,
-		ENEMY_INFO, START_WAVE, FIRST_WAVE, UPGRADE_PICK, UPGRADE_PRESS, DONE, FREE, POWERS_INTRO, POWERS_USE }
+## Pide congelar el juego (true) o seguir (false); LevelUI lo aplica sobre la velocidad de la partida.
+signal freeze_requested(frozen: bool)
+
+enum Step { STATION, STATION_BASE, STATION_HEALTH, PREPARE, CREDITS, PICK_TURRET, TURRET_INFO, PLACE_TURRETS,
+		OPEN_WAVES, INSPECT_ENEMY, ENEMY_INFO, START_WAVE, FIRST_WAVE, MID_WAVE_BUILD, SPEED, SECOND_WAVE,
+		UPGRADE_PICK, UPGRADE_PRESS, DONE, FREE, POWERS_INTRO, POWERS_USE }
 # Acciones del jugador que el tutorial puede bloquear; cada sitio donde entran pregunta con allows().
 enum Action { SELECT_TURRET, BUILD, RELEASE_TURRET, SELECT_PLACED, TAB_TURRETS, TAB_WAVES, NEXT_WAVE, WAVE_ARROWS,
 		TOGGLE_AUTO, TOGGLE_SPEED, UPGRADE, SELL, POWER_METEOR, POWER_FREEZE, POWER_ORBITAL }
@@ -15,52 +20,62 @@ enum Action { SELECT_TURRET, BUILD, RELEASE_TURRET, SELECT_PLACED, TAB_TURRETS, 
 # Pasos en los que NOVA pide algo o enseña algo: se oscurece todo menos lo señalado y solo valen las
 # acciones de ALLOWED_ACTIONS (un paso sin entrada no deja ninguna). En los demás todo es libre.
 const FOCUS_STEPS: Array[Step] = [Step.STATION, Step.STATION_BASE, Step.STATION_HEALTH, Step.PREPARE,
-		Step.PLACE_TURRETS, Step.OPEN_WAVES, Step.INSPECT_ENEMY, Step.ENEMY_INFO, Step.START_WAVE, Step.UPGRADE_PICK,
-		Step.UPGRADE_PRESS, Step.POWERS_INTRO, Step.POWERS_USE]
+		Step.CREDITS, Step.PICK_TURRET, Step.TURRET_INFO, Step.PLACE_TURRETS, Step.OPEN_WAVES, Step.INSPECT_ENEMY,
+		Step.ENEMY_INFO, Step.START_WAVE, Step.MID_WAVE_BUILD, Step.SPEED, Step.UPGRADE_PICK, Step.UPGRADE_PRESS,
+		Step.POWERS_INTRO, Step.POWERS_USE]
 const ALLOWED_ACTIONS: Dictionary[Step, Array] = {
+	Step.PICK_TURRET: [Action.SELECT_TURRET, Action.TAB_TURRETS],
 	Step.PLACE_TURRETS: [Action.SELECT_TURRET, Action.BUILD, Action.RELEASE_TURRET, Action.TAB_TURRETS],
 	Step.OPEN_WAVES: [Action.TAB_WAVES],
 	Step.START_WAVE: [Action.NEXT_WAVE],
+	Step.MID_WAVE_BUILD: [Action.SELECT_TURRET, Action.BUILD, Action.RELEASE_TURRET, Action.TAB_TURRETS],
+	Step.SPEED: [Action.TOGGLE_SPEED],
 	Step.UPGRADE_PICK: [Action.SELECT_PLACED, Action.RELEASE_TURRET],
 	Step.UPGRADE_PRESS: [Action.SELECT_PLACED, Action.RELEASE_TURRET, Action.UPGRADE],
 }
 # Pasos sin recuadro: el jugador juega libre hasta que pase algo.
-const HIDDEN_STEPS: Array[Step] = [Step.FIRST_WAVE, Step.FREE]
+const HIDDEN_STEPS: Array[Step] = [Step.FIRST_WAVE, Step.SECOND_WAVE, Step.FREE]
 
 const TEXTS: Dictionary[Step, String] = {
 	Step.STATION: "TUTORIAL_STATION",
 	Step.STATION_BASE: "TUTORIAL_STATION_BASE",
 	Step.STATION_HEALTH: "TUTORIAL_STATION_HEALTH",
 	Step.PREPARE: "TUTORIAL_PREPARE",
+	Step.CREDITS: "TUTORIAL_CREDITS",
+	Step.PICK_TURRET: "TUTORIAL_PICK_TURRET",
+	Step.TURRET_INFO: "TUTORIAL_TURRET_INFO",
 	Step.PLACE_TURRETS: "TUTORIAL_PLACE_TURRETS",
 	Step.OPEN_WAVES: "TUTORIAL_OPEN_WAVES",
 	Step.INSPECT_ENEMY: "TUTORIAL_INSPECT_ENEMY",
 	Step.ENEMY_INFO: "TUTORIAL_ENEMY_INFO",
 	Step.START_WAVE: "TUTORIAL_START_WAVE",
+	Step.MID_WAVE_BUILD: "TUTORIAL_MID_WAVE_BUILD",
+	Step.SPEED: "TUTORIAL_SPEED",
 	Step.UPGRADE_PICK: "TUTORIAL_UPGRADE_PICK",
 	Step.UPGRADE_PRESS: "TUTORIAL_UPGRADE_PRESS",
 	Step.DONE: "TUTORIAL_DONE",
 	Step.POWERS_INTRO: "TUTORIAL_POWERS_INTRO",
 	Step.POWERS_USE: "TUTORIAL_POWERS_USE",
 }
-# Texto de UPGRADE_PICK cuando NOVA tiene que poner el dinero que falta para la mejora.
-const UPGRADE_GIFT_TEXT: String = "TUTORIAL_UPGRADE_GIFT"
 # Pasos que no esperan una acción del juego: se pasan con un clic en cualquier sitio (o Intro/Espacio).
 const INFO_STEPS: Array[Step] = [Step.STATION, Step.STATION_BASE, Step.STATION_HEALTH, Step.PREPARE,
-		Step.ENEMY_INFO, Step.DONE, Step.POWERS_INTRO, Step.POWERS_USE]
+		Step.CREDITS, Step.TURRET_INFO, Step.ENEMY_INFO, Step.SPEED, Step.DONE, Step.POWERS_INTRO, Step.POWERS_USE]
 # Pasos que piden hacer algo y aun así dejan hacerlo mientras NOVA habla: lo que se pide sigue
 # directamente a lo que acaba de hacer el jugador (al elegir una torreta, Mejorar).
 const NO_WAIT_STEPS: Array[Step] = [Step.UPGRADE_PRESS]
 # Pasos que señalan desde la primera página (los demás, desde la última): lo señalado es lo que el
-# jugador acaba de abrir (la ficha de la nave que ha pulsado).
-const HIGHLIGHT_NOW_STEPS: Array[Step] = [Step.ENEMY_INFO]
+# jugador acaba de abrir (la ficha de la torreta o de la nave que ha pulsado).
+const HIGHLIGHT_NOW_STEPS: Array[Step] = [Step.TURRET_INFO, Step.ENEMY_INFO]
 # Paso al que lleva pasar cada mensaje informativo.
 const NEXT_AFTER_OK: Dictionary[Step, Step] = {
 	Step.STATION: Step.STATION_BASE,
 	Step.STATION_BASE: Step.STATION_HEALTH,
 	Step.STATION_HEALTH: Step.PREPARE,
-	Step.PREPARE: Step.PLACE_TURRETS,
+	Step.PREPARE: Step.CREDITS,
+	Step.CREDITS: Step.PICK_TURRET,
+	Step.TURRET_INFO: Step.PLACE_TURRETS,
 	Step.ENEMY_INFO: Step.START_WAVE,
+	Step.SPEED: Step.SECOND_WAVE,
 	Step.DONE: Step.FREE,
 	Step.POWERS_INTRO: Step.POWERS_USE,
 	Step.POWERS_USE: Step.FREE,
@@ -70,6 +85,11 @@ const AUTO_CLOSE_STEPS: Array[Step] = [Step.DONE]
 const AUTO_CLOSE_TIME: float = 5.0
 # Segundos por carácter del texto que va apareciendo, como si hablara.
 const TYPE_TIME_PER_CHAR: float = 0.02
+# Créditos de la oleada 1 a los que NOVA congela el juego y pide el cuarto cañón: lo que cuesta, que
+# es lo que dan las naves de antes de la mini oleada que se colaría (ver docs/design/niveles.md).
+const MID_WAVE_MONEY: int = 100
+# Huecos que se llenan al principio, por orden del camino; el siguiente se pide a mitad de la oleada 1.
+const FIRST_SLOTS: int = 3
 
 # Oscurecido de los pasos con foco: negro a esta opacidad, que entra y sale en DIM_FADE_TIME.
 const DIM_ALPHA: float = 0.6
@@ -100,12 +120,18 @@ var game_area: Control
 
 var _step: TutorialHints.Step = Step.FREE
 var _active: bool = false
+# En el nivel de emergencia no se vende nada (ni jugando libre): así el dinero y las torretas son
+# siempre los que el tutorial espera.
+var _no_selling: bool = false
 var _level: Level
+# Casillas de torreta ordenadas por dónde las encuentra el camino (la primera, la que recibe antes a las naves).
+var _path_slots: Array[Vector2i] = []
 var _typing: Tween
 var _dim_tween: Tween
 var _dim_alpha: float = 0.0
 # Segundos reales desde que empezó el tutorial: mueven el parpadeo y la flecha.
 var _time: float = 0.0
+var _last_ticks: int = 0
 # La flecha de "sigue" toca (página escrita y algo que pasar); se ve si además se ve el recuadro.
 var _arrow_wanted: bool = false
 # Mensaje actual, partido por sus pausas y saltos de página (ver DialogText).
@@ -150,14 +176,18 @@ func _ready() -> void:
 ## Empieza el tutorial con el nivel de emergencia recién montado. Las señales del nivel anterior se van con él.
 func start(level: Level) -> void:
 	_level = level
+	_path_slots = _slots_by_path()
 	var state: LevelState = level.game_state
 	state.turret_placed.connect(_on_turret_placed)
+	state.selected_turret_changed.connect(_on_selected_turret_changed)
 	state.inspected_changed.connect(_on_inspected_changed)
 	state.sellable_turret_changed.connect(_on_sellable_turret_changed)
 	state.upgrade_requested.connect(_on_upgrade_requested)
+	state.money_changed.connect(_on_money_changed)
 	level.spawner.wave_started.connect(_on_wave_started.unbind(2))
 	level.spawner.wave_cleared.connect(_on_wave_cleared)
 	_set_active(true)
+	_no_selling = true
 	_show_step(Step.STATION)
 
 ## Mini tutorial de los poderes: NOVA los presenta con foco en sus botones y luego se juega libre.
@@ -175,13 +205,29 @@ func stop() -> void:
 func is_running() -> bool:
 	return _active and _step in FOCUS_STEPS
 
-## Si el paso actual deja hacer `action`. Sin tutorial en marcha o fuera de los pasos con foco todo vale.
-## En un paso con foco no se deja nada hasta que NOVA acaba de hablar (salvo en NO_WAIT_STEPS); lo
-## señalado, en cambio, se ve desde que empieza la última página.
+## Si el paso actual deja hacer `action`. Sin tutorial en marcha o fuera de los pasos con foco todo vale
+## (menos vender, en todo el nivel de emergencia). En un paso con foco no se deja nada hasta que NOVA acaba
+## de hablar (salvo en NO_WAIT_STEPS); lo señalado, en cambio, se ve desde que empieza la última página.
 func allows(action: Action) -> bool:
+	if action == Action.SELL and _no_selling:
+		return false
 	if not _active or _step not in FOCUS_STEPS:
 		return true
 	return not _waiting_for_talk() and action in ALLOWED_ACTIONS.get(_step, [])
+
+## Como allows(), para construir en o seleccionar la torreta de `cell`: en los pasos que piden un hueco o
+## una torreta concretos, solo vale ese.
+func allows_at(action: Action, cell: Vector2i) -> bool:
+	if not allows(action):
+		return false
+	if not _active:
+		return true
+	match _step:
+		Step.PLACE_TURRETS, Step.MID_WAVE_BUILD:
+			return action != Action.BUILD or cell in _target_slots()
+		Step.UPGRADE_PICK, Step.UPGRADE_PRESS:
+			return action != Action.SELECT_PLACED or cell == _path_slots[0]
+	return true
 
 # NOVA aún escribe o le queda algo que decir (tras una pausa o en otra página).
 func _is_talking() -> bool:
@@ -197,7 +243,10 @@ func _refresh_children() -> void:
 	continue_arrow.visible = box.visible and _arrow_wanted
 
 func _set_active(active: bool) -> void:
+	if _step == Step.MID_WAVE_BUILD:
+		freeze_requested.emit(false)
 	_active = active
+	_no_selling = false
 	_step = Step.FREE
 	_arrow_wanted = false
 	_refresh_children()
@@ -206,6 +255,7 @@ func _set_active(active: bool) -> void:
 	_spots.clear()
 	_sync_material_layers()
 	_sync_preview()
+	_last_ticks = Time.get_ticks_usec()
 	set_process(active)
 	set_process_input(active)
 	queue_redraw()
@@ -258,17 +308,28 @@ func _advance_from(from: Step, next: Step) -> void:
 	if _active and _step == from:
 		_show_step(next)
 
-# El paso de colocar acaba cuando no queda ninguna casilla libre (el dinero da justo para las 3).
+# Elegir el Cañón de plasma de la tienda abre su ficha: NOVA la explica antes de pedir colocarlo.
+func _on_selected_turret_changed(data: TurretData) -> void:
+	if data != null:
+		_advance_from(Step.PICK_TURRET, Step.TURRET_INFO)
+
+# Colocar acaba cuando están los huecos pedidos: los primeros (FIRST_SLOTS) al principio y el
+# siguiente a mitad de la oleada 1 (entonces el juego sigue).
 func _on_turret_placed() -> void:
-	if _active and _step == Step.PLACE_TURRETS and _free_slots().is_empty():
-		_level.game_state.selected_turret = null
+	if not _active or _step not in [Step.PLACE_TURRETS, Step.MID_WAVE_BUILD] or not _target_slots().is_empty():
+		return
+	_level.game_state.selected_turret = null
+	if _step == Step.PLACE_TURRETS:
 		_show_step(Step.OPEN_WAVES)
+	else:
+		freeze_requested.emit(false)
+		_show_step(Step.FIRST_WAVE)
 
 func _on_inspected_changed(data: Resource) -> void:
 	if data is EnemyData:
 		_advance_from(Step.INSPECT_ENEMY, Step.ENEMY_INFO)
 
-# Elegir una torreta del mapa lleva a pulsar Mejorar; soltarla (clic en el vacío o en la interfaz)
+# Elegir la torreta del mapa lleva a pulsar Mejorar; soltarla (clic en el vacío o en la interfaz)
 # vuelve a pedir que se elija.
 func _on_sellable_turret_changed(turret: Turret) -> void:
 	if turret != null:
@@ -278,34 +339,43 @@ func _on_sellable_turret_changed(turret: Turret) -> void:
 
 # BuildManager mejora antes (se conectó antes a la señal), así que la torreta ya está mejorada.
 func _on_upgrade_requested() -> void:
-	if _active and _step == Step.UPGRADE_PRESS and _upgraded_turret() != null:
+	if not _active or _step != Step.UPGRADE_PRESS:
+		return
+	var first: Turret = _level.grid.turrets.get(_path_slots[0])
+	if is_instance_valid(first) and first.data not in _level.turrets:
 		_show_step(Step.DONE)
+
+# A mitad de la oleada 1, con el dinero justo para el cuarto cañón (las naves de delante ya han
+# caído y la mini oleada que se colaría aún no ha llegado a él), NOVA congela el juego y lo pide.
+func _on_money_changed(amount: int) -> void:
+	if _active and _step == Step.FIRST_WAVE and amount >= MID_WAVE_MONEY and not _target_slots().is_empty():
+		freeze_requested.emit(true)
+		_show_step(Step.MID_WAVE_BUILD)
 
 # Lanzar la oleada 1 deja jugar libre hasta que acaba.
 func _on_wave_started() -> void:
-	if _active and _step < Step.FIRST_WAVE:
-		_show_step(Step.FIRST_WAVE)
+	_advance_from(Step.START_WAVE, Step.FIRST_WAVE)
 
-# Al acabar la oleada 1 se pide mejorar una torreta (si ya se mejoró alguna jugando, solo queda la
-# despedida). Si no llega el dinero, NOVA pone lo que falta.
+# Al acabar la oleada 1 NOVA enseña la velocidad y, al acabar la 2, pide mejorar el primer cañón.
 func _on_wave_cleared(index: int) -> void:
-	if not _active or index != 0 or _step != Step.FIRST_WAVE:
+	if not _active:
 		return
-	# Con AUTO la oleada 2 llegaría en plena explicación: se apaga.
+	var next: Step = Step.FREE
+	if index == 0 and _step == Step.FIRST_WAVE:
+		next = Step.SPEED
+	elif index == 1 and _step == Step.SECOND_WAVE:
+		next = Step.UPGRADE_PICK
+	else:
+		return
+	# Con AUTO la oleada siguiente llegaría en plena explicación: se apaga.
 	_level.spawner.auto_waves = false
-	if _upgraded_turret() != null:
-		_show_step(Step.DONE)
-		return
-	_show_step(Step.UPGRADE_PICK)
-	var missing: int = _upgrade_cost() - _level.game_state.money
-	if missing > 0:
-		_level.game_state.add_money(missing)
-		_say(tr(UPGRADE_GIFT_TEXT))
+	_show_step(next)
 
 # Un clic en cualquier sitio (o Intro/Espacio) pasa los mensajes: el primero acaba de escribir lo que
 # toca y el siguiente sigue tras la pausa, pasa de página o, al final de un mensaje informativo, de paso. Se lo come,
 # para que no construya ni pulse nada. En los pasos que piden hacer algo, en cuanto NOVA acaba (o
-# siempre, en NO_WAIT_STEPS) el clic va al juego. El botón de saltar sigue respondiendo.
+# siempre, en NO_WAIT_STEPS) el clic va al juego. Lo señalado de un informativo que se puede tocar (la
+# velocidad) también recibe sus clics, sin pasar el mensaje.
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not box.visible:
 		return
@@ -313,6 +383,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if not ContinueInput.is_pressed(event):
 		return
+	if _step in ALLOWED_ACTIONS and event is InputEventMouseButton and not _waiting_for_talk():
+		for hole: Hole in _holes:
+			if hole.rect.has_point(get_local_mouse_position()):
+				return
 	get_viewport().set_input_as_handled()
 	if message_label.visible_ratio < 1.0:
 		_typing.kill()
@@ -327,9 +401,11 @@ func _advance_info() -> void:
 	if NEXT_AFTER_OK.has(_step):
 		_show_step(NEXT_AFTER_OK[_step])
 
-func _process(delta: float) -> void:
-	# delta sigue Engine.time_scale: se deshace para que el ×2 no acelere el parpadeo ni la flecha.
-	_time += delta / maxf(Engine.time_scale, 0.01)
+func _process(_delta: float) -> void:
+	# En tiempo real (ni el ×2 ni el juego congelado cambian el parpadeo ni la flecha).
+	var ticks: int = Time.get_ticks_usec()
+	_time += (ticks - _last_ticks) / 1000000.0
+	_last_ticks = ticks
 	# Abrir la pestaña Oleadas no emite nada: se mira aquí.
 	if _step == Step.OPEN_WAVES and not _waiting_for_talk() and sidebar.waves_page.visible:
 		_show_step(Step.INSPECT_ENEMY)
@@ -349,13 +425,21 @@ func _process(delta: float) -> void:
 func _blink_on() -> bool:
 	return fmod(_time, HIGHLIGHT_BLINK_TIME * 2.0) < HIGHLIGHT_BLINK_TIME
 
-# Casillas de torreta libres del mapa.
-func _free_slots() -> Array[Vector2i]:
-	var free: Array[Vector2i] = []
-	for cell: Vector2i in _level.grid.slot_cells:
-		if _level.grid.can_build(cell):
-			free.append(cell)
-	return free
+# Casillas de torreta ordenadas por el punto del camino que les queda más cerca.
+func _slots_by_path() -> Array[Vector2i]:
+	var path: Path2D = _level.map.get_paths()[0]
+	var cells: Array[Vector2i] = []
+	cells.assign(_level.grid.slot_cells.keys())
+	var offset: Callable = func(cell: Vector2i) -> float:
+		return path.curve.get_closest_offset(path.to_local(_level.grid.center(cell)))
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return offset.call(a) < offset.call(b))
+	return cells
+
+# Huecos libres que pide el paso actual: los primeros del camino al principio y el siguiente a
+# mitad de la oleada 1.
+func _target_slots() -> Array[Vector2i]:
+	var wanted: Array[Vector2i] = _path_slots.slice(0, FIRST_SLOTS) if _step == Step.PLACE_TURRETS else _path_slots.slice(FIRST_SLOTS, FIRST_SLOTS + 1)
+	return wanted.filter(func(cell: Vector2i) -> bool: return _level.grid.can_build(cell))
 
 # Torretas colocadas en el mapa.
 func _placed_turrets() -> Array[Turret]:
@@ -365,37 +449,30 @@ func _placed_turrets() -> Array[Turret]:
 			placed.append(turret)
 	return placed
 
-# Una torreta ya mejorada (que no es de nivel 1, las de la tienda), o null.
-func _upgraded_turret() -> Turret:
-	for turret: Turret in _placed_turrets():
-		if turret.data not in _level.turrets:
-			return turret
-	return null
-
-# Lo que cuesta mejorar la torreta del nivel de emergencia.
-func _upgrade_cost() -> int:
-	var data: TurretData = _level.turrets[0]
-	return data.fusion.cost if data.fusion != null else 0
-
 # Huecos de la interfaz del paso actual, en coordenadas de este control.
 func _focus_holes() -> Array[Hole]:
 	var holes: Array[Hole] = []
 	match _step:
 		Step.STATION_HEALTH:
 			holes.append(_control_hole(sidebar.station_header, true))
-		Step.PLACE_TURRETS:
+		Step.CREDITS:
 			holes.append(_control_hole(sidebar.credits_header, true))
-			holes.append(_control_hole(sidebar.turret_buttons.get_child(0)
-					if sidebar.turrets_page.visible else sidebar.turrets_tab, true))
+		Step.PICK_TURRET, Step.PLACE_TURRETS, Step.MID_WAVE_BUILD:
+			# Con el cañón ya elegido lo que se pide es el hueco; si se suelta, vuelve a señalarse el botón.
+			if _level.game_state.selected_turret == null:
+				holes.append(_control_hole(sidebar.turret_buttons.get_child(0)
+						if sidebar.turrets_page.visible else sidebar.turrets_tab, true))
+		Step.TURRET_INFO, Step.ENEMY_INFO:
+			# Un panel entero no se enmarca: basta con que no se oscurezca.
+			holes.append(_control_hole(info_panel, false))
 		Step.OPEN_WAVES:
 			holes.append(_control_hole(sidebar.waves_tab, true))
 		Step.INSPECT_ENEMY:
 			holes.append(_control_hole(sidebar.get_viewed_wave_block(), true))
-		Step.ENEMY_INFO:
-			# Un panel entero no se enmarca: basta con que no se oscurezca.
-			holes.append(_control_hole(info_panel, false))
 		Step.START_WAVE:
 			holes.append(_control_hole(sidebar.next_wave_button, true))
+		Step.SPEED:
+			holes.append(_controls_hole([sidebar.speed_down_arrow, sidebar.speed_label, sidebar.speed_up_arrow]))
 		Step.UPGRADE_PRESS:
 			if turret_actions.visible:
 				holes.append(_control_hole(turret_actions.upgrade_button, true))
@@ -412,10 +489,10 @@ func _focus_spotlights() -> Array[Spotlight]:
 	match _step:
 		Step.STATION_BASE:
 			_add_sprite_spotlight(spots, _level.base)
-		Step.PLACE_TURRETS:
-			for cell: Vector2i in _free_slots():
+		Step.PLACE_TURRETS, Step.MID_WAVE_BUILD:
+			for cell: Vector2i in _target_slots():
 				_add_slot_spotlight(spots, cell)
-			# Las ya colocadas siguen a la vista hasta que estén las 3, sin borde: ya no hay que tocarlas.
+			# Las ya colocadas siguen a la vista, sin borde: ya no hay que tocarlas.
 			for turret: Turret in _placed_turrets():
 				var slot: Spotlight = _add_slot_spotlight(spots, _level.grid.cell(turret.global_position))
 				slot.outlined = false
@@ -423,10 +500,17 @@ func _focus_spotlights() -> Array[Spotlight]:
 					var spot: Spotlight = _add_sprite_spotlight(spots, sprite)
 					if spot != null:
 						spot.outlined = false
+			# Con el juego congelado, también las naves que vienen (sin borde): son las que se colarían.
+			if _step == Step.MID_WAVE_BUILD:
+				for enemy: Enemy in _level.spawner.get_alive():
+					var spot: Spotlight = _add_sprite_spotlight(spots, enemy.sprite)
+					if spot != null:
+						spot.outlined = false
 		Step.UPGRADE_PICK:
-			for turret: Turret in _placed_turrets():
-				_add_slot_spotlight(spots, _level.grid.cell(turret.global_position))
-				_add_turret_spotlight(spots, turret, true)
+			var first: Turret = _level.grid.turrets.get(_path_slots[0])
+			if is_instance_valid(first):
+				_add_slot_spotlight(spots, _path_slots[0])
+				_add_turret_spotlight(spots, first, true)
 		Step.UPGRADE_PRESS:
 			# Lo que parpadea es Mejorar: la torreta se ve con el contorno fijo de estar seleccionada.
 			var selected: Turret = _level.game_state.sellable_turret
@@ -439,6 +523,13 @@ func _focus_spotlights() -> Array[Spotlight]:
 func _control_hole(target: Control, border: bool) -> Hole:
 	var rect: Rect2 = Rect2(target.global_position - global_position, target.size)
 	return Hole.new(rect.grow(HIGHLIGHT_GROW) if border else rect, border)
+
+# Un solo hueco con borde que abarca varios controles (los de la fila de velocidad, sin lo que tengan al lado).
+func _controls_hole(targets: Array[Control]) -> Hole:
+	var rect: Rect2 = _control_hole(targets[0], false).rect
+	for target: Control in targets:
+		rect = rect.merge(_control_hole(target, false).rect)
+	return Hole.new(rect.grow(HIGHLIGHT_GROW), true)
 
 func _add_turret_spotlight(spots: Array[Spotlight], turret: Turret, blinking: bool) -> void:
 	for sprite: AnimatedSprite2D in [turret.sprite, turret.cannon]:

@@ -70,6 +70,12 @@ func show_for(turret: Turret, money: int) -> void:
 		hide()
 		return
 	upgrade_button.visible = turret.data.fusion != null
+	# En el nivel de emergencia no se vende: el botón ni se ve.
+	sell_button.visible = tutorial_hints == null or tutorial_hints.allows(TutorialHints.Action.SELL)
+	if not upgrade_button.visible and not sell_button.visible:
+		hide()
+		return
+	reset_size()
 	_refresh()
 	show()
 

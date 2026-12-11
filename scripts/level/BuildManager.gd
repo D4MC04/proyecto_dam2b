@@ -8,6 +8,8 @@ class_name BuildManager
 
 const RANGE_BORDER_COLOR: Color = Color("40e0f0")
 const RANGE_FILL_COLOR: Color = Color(0.25, 0.88, 0.94, 0.08)
+# Ninguna casilla: _tutorial_allows sin casilla concreta.
+const NO_CELL: Vector2i = Vector2i(-9999, -9999)
 
 var state: LevelState
 ## Lo pone Game; con el tutorial en marcha decide si se puede construir o seleccionar.
@@ -85,7 +87,7 @@ func _try_place(mouse_pos: Vector2) -> void:
 	if grid.turrets.has(cell):
 		# Clic en una torreta ya colocada: se selecciona (ficha, vender y mejorar);
 		# si ya lo estaba, se suelta todo.
-		if _tutorial_allows(TutorialHints.Action.SELECT_PLACED):
+		if _tutorial_allows(TutorialHints.Action.SELECT_PLACED, cell):
 			if grid.turrets[cell] == state.sellable_turret:
 				_deselect_all()
 				return
@@ -103,7 +105,7 @@ func _try_place(mouse_pos: Vector2) -> void:
 			_deselect_all()
 		return
 
-	if not _tutorial_allows(TutorialHints.Action.BUILD):
+	if not _tutorial_allows(TutorialHints.Action.BUILD, cell):
 		return
 
 	if not state.spend_money(data.cost):
@@ -131,9 +133,12 @@ func _add_turret(turret: Turret, cell: Vector2i) -> void:
 			move_child(turret, other.get_index())
 			return
 
-# Sin tutorial en marcha (o fuera del nivel de emergencia) todo está permitido.
-func _tutorial_allows(action: TutorialHints.Action) -> bool:
-	return tutorial_hints == null or tutorial_hints.allows(action)
+# Sin tutorial en marcha (o fuera del nivel de emergencia) todo está permitido. Con `cell`, además, el
+# tutorial puede pedir un hueco o una torreta concretos (ver TutorialHints.allows_at).
+func _tutorial_allows(action: TutorialHints.Action, cell: Vector2i = NO_CELL) -> bool:
+	if tutorial_hints == null:
+		return true
+	return tutorial_hints.allows(action) if cell == NO_CELL else tutorial_hints.allows_at(action, cell)
 
 func _deselect_all() -> void:
 	state.selected_turret = null
