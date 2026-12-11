@@ -235,11 +235,11 @@ func _draw_version_tabs(origin: Vector2i, box: Rect2i) -> int:
 	for i: int in count:
 		var tab: Rect2i = Rect2i(box.position.x + i * (tab_w + 2), box.position.y, tab_w, box.size.y)
 		var on: bool = i == navedex.get_version_index()
-		_quad_rect(tab, OfficePaint.CYAN if on else OfficePaint.SCREEN_LINE, origin)
-		_quad_rect(tab.grow(-1), SELECTED_FILL if on else OfficePaint.SCREEN_DARK, origin)
-		_quad_rect(Rect2i(tab.position.x + 2, tab.position.y + 2, 3, 3), OfficePaint.METAL_LIGHT if on else OfficePaint.METAL_DARK, origin)
-		@warning_ignore("integer_division")
-		_quad_rect(Rect2i(tab.position.x + 7, tab.position.y + 3, mini(10, tab_w - 9), 1), OfficePaint.CYAN if on else OfficePaint.SCREEN_LINE, origin)
+		var row: int = tab.get_center().y
+		_quad_rect(tab, OfficePaint.CYAN if on else OfficePaint.SCREEN_LINE, origin, row)
+		_quad_rect(tab.grow(-1), SELECTED_FILL if on else OfficePaint.SCREEN_DARK, origin, row)
+		_quad_rect(Rect2i(tab.position.x + 2, tab.position.y + 2, 3, 3), OfficePaint.METAL_LIGHT if on else OfficePaint.METAL_DARK, origin, row)
+		_quad_rect(Rect2i(tab.position.x + 7, tab.position.y + 3, mini(10, tab_w - 9), 1), OfficePaint.CYAN if on else OfficePaint.SCREEN_LINE, origin, row)
 	return box.end.y
 
 # Al cambiar lo que se enseña (o al verse por primera vez) se leen sus stats, y cada barra sale del
@@ -391,8 +391,9 @@ func _draw_carousel(origin: Vector2i, y: int) -> void:
 		var cell: Rect2i = Rect2i(x + 5 + i * (CELL + CELL_GAP), y, CELL, CELL)
 		@warning_ignore("integer_division")
 		var on: bool = i == cells.size() / 2
-		_quad_rect(cell, OfficePaint.CYAN if on else OfficePaint.SCREEN_LINE, origin)
-		_quad_rect(cell.grow(-1), SELECTED_FILL if on else OfficePaint.SCREEN_DARK, origin)
+		var row: int = cell.get_center().y
+		_quad_rect(cell, OfficePaint.CYAN if on else OfficePaint.SCREEN_LINE, origin, row)
+		_quad_rect(cell.grow(-1), SELECTED_FILL if on else OfficePaint.SCREEN_DARK, origin, row)
 		var data: InspectableData = cells[i]
 		var known: bool = navedex.is_known(data)
 		var center: Vector2 = Vector2(cell.position) + Vector2(cell.size) / 2.0
@@ -407,5 +408,6 @@ func _draw_carousel(origin: Vector2i, y: int) -> void:
 func hover_quad() -> PackedVector2Array:
 	return to_local_quad(OfficeLayout.CENTER.tray_quad)
 
-func _quad_rect(r: Rect2i, color: Color, origin: Vector2i) -> void:
-	OfficePaint.quad_rect(self, _screen, _source, r, color, origin)
+# `straight_row`: la pieza va recta con el ancho de esa fila (las pequeñas, para que no salga un escalón).
+func _quad_rect(r: Rect2i, color: Color, origin: Vector2i, straight_row: int = -1) -> void:
+	OfficePaint.quad_rect(self, _screen, _source, r, color, origin, straight_row)
