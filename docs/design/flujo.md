@@ -57,7 +57,7 @@ Cuando la estación se destruye, `Level` deja de construir y ya no puede ganar, 
 
 ### Salir al menú
 
-`_quit_to_menu()` instancia `scenes/MainMenu.tscn` (se vuelve siempre a la oficina, también del nivel de emergencia), lo añade a la raíz, lo marca como `current_scene` y libera la escena `Game`.
+`_quit_to_menu()` (una sola vez: `_transitioning`) vuelve siempre a la oficina, también del nivel de emergencia, con el barrido de `ScreenWipe`: congela el nivel (`process_mode` desactivado, para que no se gane ni se pierda mientras se tapa), espera a que se dibuje sin la pantalla de pausa, victoria o derrota y lo cambia por una foto suya (`_freeze_to_snapshot`: un `TextureRect` con la imagen de la ventana en un `CanvasLayer` justo debajo del barrido, con la transformación de la ventana deshecha; el `Level` y el `LevelUI` se liberan), que cuesta mucho menos de dibujar. Después el barrido tapa desde el centro (`MENU_COVER_TIME`, 0,7 s), instancia `scenes/MainMenu.tscn` con `arrival_wipe` = ese barrido, lo añade a la raíz, lo marca como `current_scene` y libera la escena `Game`; la oficina lo destapa al llegar (ver [menu.md](menu.md) › "Vuelta de un nivel"). No pausa el árbol: en pausa `Settings` baja los fps (`IDLE_FPS`) y el barrido iba a saltos.
 
 ## Cambio de escena
 

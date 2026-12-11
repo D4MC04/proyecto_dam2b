@@ -4,6 +4,8 @@ extends Control
 # Pilotos de una vista de la oficina: los huecos están pintados en el PNG de la habitación y aquí se
 # encienden, algunos parpadeando. En la vista central, además, un destello recorre el tubo de la
 # barra de luz entre el ventanal y la consola, con una estela, y pasa por debajo de las abrazaderas.
+# Se recorta a la vista: las vistas van una al lado de otra y lo que se saliera se vería en la de al
+# lado (la estela, al entrar por la izquierda, asomaba en el borde de la vista de la puerta).
 # Ocupa la vista entera y no recibe el ratón. Con el código de las luces del panel de acceso
 # (party_until_msec) los pilotos pasan un rato por todos los colores.
 
@@ -55,16 +57,26 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	var party: bool = Time.get_ticks_msec() < party_until_msec
 	for led: Dictionary in _leds:
-		var period: float = led.period
-		var on: bool = period == 0.0 or fmod(_time + led.phase, period) < period * ON_FRACTION
-		var color: Color = led.color
-		if party:
-			color = Color.from_hsv(fmod(_time * 0.8 + led.rect.position.x / 300.0, 1.0), 0.7, 1.0)
-		OfficePaint.rect(self, led.rect, color if on else color.darkened(OFF_DARKEN))
+		OfficePaint.rect(self, led.rect, _led_color(led))
 	if not _strip.is_empty():
 		_draw_glint()
+
+## Color que tiene ahora el piloto de la vista en `rect` (encendido, apagado o de fiesta), para que lo
+## que se pinta encima de la oficina (la mesa del radar de cerca) parpadee igual. Negro si no hay ninguno.
+func led_color(rect: Rect2i) -> Color:
+	for led: Dictionary in _leds:
+		if led.rect == rect:
+			return _led_color(led)
+	return Color.BLACK
+
+func _led_color(led: Dictionary) -> Color:
+	var period: float = led.period
+	var on: bool = period == 0.0 or fmod(_time + led.phase, period) < period * ON_FRACTION
+	var color: Color = led.color
+	if Time.get_ticks_msec() < party_until_msec:
+		color = Color.from_hsv(fmod(_time * 0.8 + led.rect.position.x / 300.0, 1.0), 0.7, 1.0)
+	return color if on else color.darkened(OFF_DARKEN)
 
 # Destello del tubo: estela tenue, cuerpo claro en todo el tubo y núcleo blanco delante.
 func _draw_glint() -> void:
@@ -77,19 +89,21 @@ func _draw_glint() -> void:
 	_on_tube(body, head, y + 1, height - 2, OfficePaint.CYAN_LIGHT)
 	_on_tube(head - GLINT_CORE - 4, head - 4, y + 2, 1, Color.WHITE)
 
-# Franja [from, to) de `rows` filas del tubo, sin pintar encima de las abrazaderas.
+# Franja [from, to) de `rows` filas del tubo, recortada a la vista y sin pintar encima de las
+# abrazaderas (OfficePaint.rect no pinta los tramos de ancho 0 o negativo).
 func _on_tube(from: int, to: int, y: int, rows: int, color: Color) -> void:
-	var x: int = from
+	var x: int = maxi(from, 0)
+	var end: int = mini(to, int(size.x))
 	for clamp_span: Array in _strip.clamps:
 		var clamp_start: int = clamp_span[0]
 		var clamp_end: int = clamp_start + int(clamp_span[1])
 		if clamp_end <= x:
 			continue
-		if clamp_start >= to:
+		if clamp_start >= end:
 			break
 		OfficePaint.rect(self, Rect2i(x, y, clamp_start - x, rows), color)
 		x = clamp_end
-	OfficePaint.rect(self, Rect2i(x, y, to - x, rows), color)
+	OfficePaint.rect(self, Rect2i(x, y, end - x, rows), color)
 
 # Nombre de color de los generadores (C2, G2, A2, R2...) en la paleta.
 static func _palette(name: String) -> Color:

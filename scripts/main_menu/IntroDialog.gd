@@ -3,10 +3,10 @@ class_name IntroDialog
 ## Llamada de socorro de NOVA al empezar una partida nueva, sobre el espacio del menú y antes del salto
 ## al hiperespacio del nivel de emergencia. Mismo recuadro que el tutorial del nivel de emergencia
 ## (retrato, nombre, 2 líneas por página y flecha para seguir). No se salta: cada clic, Intro o Espacio
-## completa el texto que se escribe o pasa a la página siguiente.
+## completa el texto que se escribe o sigue tras la pausa o con la página siguiente.
 
-# Una clave de textos.csv por página.
-const PAGES: Array[String] = ["INTRO_CALL_1", "INTRO_CALL_2", "INTRO_CALL_3", "INTRO_CALL_4"]
+# Texto de la llamada en textos.csv, con sus pausas y saltos de página (ver DialogText).
+const TEXT: String = "INTRO_CALL"
 # Segundos por carácter del texto que va apareciendo, como si hablara.
 const TYPE_TIME_PER_CHAR: float = 0.02
 # Fundido de entrada y de salida del recuadro.
@@ -24,7 +24,7 @@ signal finished
 @onready var message_label: Label = %MessageLabel
 @onready var continue_arrow: Control = %ContinueArrow
 
-var _page: int = 0
+var _text: DialogText = DialogText.new()
 var _typing: Tween
 var _fade: Tween
 var _time: float = 0.0
@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 
 ## Lanza la llamada y espera a que acabe la última página.
 func play() -> void:
-	_page = 0
+	_text = DialogText.new(tr(TEXT))
 	_closing = false
 	_set_open(true)
 	box.modulate.a = 0.0
@@ -58,36 +58,31 @@ func _set_open(open: bool) -> void:
 	set_process(open)
 	set_process_input(open)
 
-# La página actual aparece letra a letra.
+# Lo que toca aparece letra a letra (tras una pausa, a continuación de lo ya escrito).
 func _type_page() -> void:
 	continue_arrow.hide()
-	message_label.text = tr(PAGES[_page])
-	message_label.visible_ratio = 0.0
 	if _typing:
 		_typing.kill()
 	_typing = create_tween()
-	_typing.tween_property(message_label, "visible_ratio", 1.0, message_label.text.length() * TYPE_TIME_PER_CHAR)
-	_typing.tween_callback(_on_page_typed)
+	_text.type_into(message_label, _typing, TYPE_TIME_PER_CHAR, _on_page_typed)
 
 func _on_page_typed() -> void:
 	message_label.visible_ratio = 1.0
 	continue_arrow.show()
 
-# Un clic izquierdo, Intro o Espacio: completa el texto, pasa de página o, en la última, cierra.
+# Un clic izquierdo, Intro o Espacio: completa el texto, sigue tras la pausa o con la página siguiente
+# o, al final, cierra.
 func _input(event: InputEvent) -> void:
 	if not _playing or _closing:
 		return
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	var is_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
-	var is_key: bool = event is InputEventKey and event.is_pressed() and not (event as InputEventKey).echo
-	if not is_click and not is_key and not event.is_action_pressed("ui_accept"):
+	if not ContinueInput.is_pressed(event):
 		return
 	get_viewport().set_input_as_handled()
 	if message_label.visible_ratio < 1.0:
 		_typing.kill()
 		_on_page_typed()
-	elif _page < PAGES.size() - 1:
-		_page += 1
+	elif _text.has_more():
+		_text.advance()
 		_type_page()
 	else:
 		_close()

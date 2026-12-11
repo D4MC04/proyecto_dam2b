@@ -53,6 +53,9 @@ var _focused: bool = true
 func _ready() -> void:
 	# Sigue con el árbol en pausa para bajar los FPS.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# La interpolación de la física (project.godot) es solo para lo que se mueve en pasos de física: naves,
+	# balas, cañones y cargas en órbita la encienden; el resto del juego se mueve en cada fotograma.
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Se mira una vez: si se lleva la ventana a otro monitor con otra frecuencia no se recalcula.
 	var refresh: float = DisplayServer.screen_get_refresh_rate()
 	if refresh >= MIN_FPS:

@@ -1,4 +1,4 @@
-// Proyecto abierto: lee los .tres de la carpeta elegida, guarda los cambios pendientes y los escribe.
+// Proyecto abierto: lee los .tres de la carpeta elegida (o la que sirve abrir-panel.ps1), guarda los cambios pendientes y los escribe.
 // Un "ref" apunta a un campo concreto: {path, sub, key, type, def, index?}. sub es null para [resource].
 // Un ref puede traer read() (valor original) y write(text, value) (texto nuevo) para campos con estructura,
 // como los grupos de una oleada, que no se escriben en una sola línea.
@@ -15,6 +15,8 @@ const Project = (() => {
 
 	// Tabla de separación entre naves por velocidad (SpawnSpacing.gd).
 	const SPAWN_SPACING = "resources/spawn_spacing.tres";
+	// Velocidad de giro común de las torretas con cañón (TurretAim.gd).
+	const TURRET_AIM = "resources/turret_aim.tres";
 	const SPACING_KEY = "spacing_by_speed";
 	const DEFAULT_SPACING = 0.5; // SpawnSpacing.DEFAULT_SPACING
 
@@ -31,60 +33,124 @@ const Project = (() => {
 		savedListeners: [],
 	};
 
-	// --- Acceso a archivos (File System Access API) ---
+	// --- Acceso a archivos ---
+	// state.root es un "disco" con la misma forma en los dos casos: name, readBlob, writeText, list, exists
+	// y remove, con rutas relativas a la carpeta del proyecto separadas por "/".
 
-	async function getDir(relDir) {
-		let dir = state.root;
-		for (const part of relDir.split("/").filter((p) => p !== "")) {
-			dir = await dir.getDirectoryHandle(part);
+	// Carpeta elegida con «Abrir proyecto» (File System Access API, index.html abierto a mano).
+	function handleDisk(root) {
+		async function getDir(relDir) {
+			let dir = root;
+			for (const part of relDir.split("/").filter((p) => p !== "")) {
+				dir = await dir.getDirectoryHandle(part);
+			}
+			return dir;
 		}
-		return dir;
+
+		async function getFileHandle(relPath, create) {
+			const parts = relPath.split("/");
+			const name = parts.pop();
+			const dir = await getDir(parts.join("/"));
+			return dir.getFileHandle(name, { create: !!create });
+		}
+
+		return {
+			name: root.name,
+			async readBlob(relPath) {
+				return (await getFileHandle(relPath)).getFile();
+			},
+			async writeText(relPath, text, create) {
+				const writable = await (await getFileHandle(relPath, create)).createWritable();
+				await writable.write(text);
+				await writable.close();
+			},
+			async list(relDir) {
+				const entries = [];
+				for await (const [name, entry] of (await getDir(relDir)).entries()) {
+					entries.push({ name, kind: entry.kind });
+				}
+				return entries;
+			},
+			async exists(relPath) {
+				try {
+					await getFileHandle(relPath);
+					return true;
+				} catch (e) {
+					return false;
+				}
+			},
+			async remove(relPath) {
+				const parts = relPath.split("/");
+				const name = parts.pop();
+				await (await getDir(parts.join("/"))).removeEntry(name);
+			},
+		};
 	}
 
-	async function getFileHandle(relPath, create) {
-		const parts = relPath.split("/");
-		const name = parts.pop();
-		const dir = await getDir(parts.join("/"));
-		return dir.getFileHandle(name, { create: !!create });
+	// Carpeta servida por abrir-panel.ps1: cada acceso es una petición a su API, con el token de la dirección.
+	function serverDisk(name, token) {
+		async function call(method, route, params, body) {
+			let response;
+			try {
+				response = await fetch(`api/${route}?${new URLSearchParams(params)}`, { method, headers: { "X-Panel-Token": token }, body });
+			} catch (e) {
+				throw new Error("El servidor del panel se ha parado (se para solo al cerrar el panel o si la pestaña estuvo mucho rato congelada). Vuelve a abrir tools/balance/abrir-panel.cmd: lo no guardado se pierde.");
+			}
+			if (!response.ok) {
+				throw new Error(`${method} ${params.path || params.dir || route}: ${(await response.text()) || response.status}`);
+			}
+			return response;
+		}
+
+		return {
+			name,
+			async readBlob(relPath) {
+				return (await call("GET", "file", { path: relPath })).blob();
+			},
+			async writeText(relPath, text, create) {
+				await call("PUT", "file", { path: relPath, create: create ? "1" : "0" }, text);
+			},
+			async list(relDir) {
+				return (await call("GET", "list", { dir: relDir })).json();
+			},
+			async exists(relPath) {
+				return (await (await call("GET", "exists", { path: relPath })).json()).exists;
+			},
+			async remove(relPath) {
+				await call("DELETE", "file", { path: relPath });
+			},
+			// Lo usa el panel cada minuto: avisa si el servidor se ha cerrado y no lo deja pararse por inactividad.
+			async ping() {
+				await call("GET", "info", {});
+			},
+		};
 	}
 
 	async function readText(relPath) {
-		const handle = await getFileHandle(relPath);
-		const file = await handle.getFile();
-		return file.text();
+		return (await state.root.readBlob(relPath)).text();
 	}
 
 	// Archivo binario (un PNG, por ejemplo) como Blob.
 	async function readBlob(relPath) {
-		const handle = await getFileHandle(relPath);
-		return handle.getFile();
+		return state.root.readBlob(relPath);
 	}
 
 	async function writeText(relPath, text, create) {
-		const handle = await getFileHandle(relPath, create);
-		const writable = await handle.createWritable();
-		await writable.write(text);
-		await writable.close();
+		await state.root.writeText(relPath, text, create);
 	}
 
 	async function listFiles(relDir, extension) {
-		const dir = await getDir(relDir);
 		const names = [];
-		for await (const [name, entry] of dir.entries()) {
-			if (entry.kind === "file" && name.endsWith(extension)) {
-				names.push(`${relDir}/${name}`);
+		for (const entry of await state.root.list(relDir)) {
+			if (entry.kind === "file" && entry.name.endsWith(extension)) {
+				names.push(`${relDir}/${entry.name}`);
 			}
 		}
 		return names.sort();
 	}
 
 	async function exists(relPath) {
-		try {
-			await getFileHandle(relPath);
-			return true;
-		} catch (e) {
-			return false;
-		}
+		return state.root.exists(relPath);
 	}
 
 	// ¿Existe el archivo, en disco o como archivo nuevo pendiente?
@@ -94,8 +160,22 @@ const Project = (() => {
 
 	// --- Carga ---
 
+	// Abre la carpeta elegida con «Abrir proyecto».
 	async function openWithHandle(handle) {
-		state.root = handle;
+		await openDisk(handleDisk(handle));
+	}
+
+	// Abre la carpeta servida por abrir-panel.ps1 (el token viene en la dirección del panel).
+	async function openServer(token) {
+		const response = await fetch("api/info", { headers: { "X-Panel-Token": token } });
+		if (!response.ok) {
+			throw new Error(`El servidor del panel no deja leer el proyecto (${response.status}): vuelve a abrir tools/balance/abrir-panel.cmd.`);
+		}
+		await openDisk(serverDisk((await response.json()).name, token));
+	}
+
+	async function openDisk(disk) {
+		state.root = disk;
 		if (!(await exists("project.godot"))) {
 			state.root = null;
 			throw new Error("Esa carpeta no tiene project.godot: elige la carpeta del juego.");
@@ -111,6 +191,9 @@ const Project = (() => {
 		await loadNames();
 		if (await exists(SPAWN_SPACING)) {
 			await loadDoc(SPAWN_SPACING);
+		}
+		if (await exists(TURRET_AIM)) {
+			await loadDoc(TURRET_AIM);
 		}
 		notify();
 	}
@@ -429,9 +512,7 @@ const Project = (() => {
 			}
 		}
 		for (const path of [...state.deleted]) {
-			const parts = path.split("/");
-			const name = parts.pop();
-			await (await getDir(parts.join("/"))).removeEntry(name);
+			await state.root.remove(path);
 			state.deleted.delete(path);
 			delete state.docs[path];
 			saved.push(`${path} (borrado)`);
@@ -484,6 +565,13 @@ const Project = (() => {
 
 	return {
 		openWithHandle,
+		openServer,
+		// Para el aviso periódico del panel servido (no hace nada con una carpeta elegida a mano).
+		async ping() {
+			if (state.root && state.root.ping) {
+				await state.root.ping();
+			}
+		},
 		loadDir,
 		loadDoc,
 		node,

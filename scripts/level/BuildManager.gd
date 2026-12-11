@@ -29,6 +29,21 @@ func stop_building() -> void:
 	_building = false
 	_hide_preview()
 
+## Dónde se pinta la vista previa: en el mundo (null, lo normal) o bajo `parent`, que tiene que llevar la
+## transformación del mundo. El tutorial la sube encima de su oscurecido para que no salga oscurecida.
+func set_preview_parent(parent: Node2D) -> void:
+	var target: Node = parent if parent != null else self
+	if _preview.get_parent() == target:
+		return
+	_preview.reparent(target, false)
+	_preview.reset_physics_interpolation()
+
+func _notification(what: int) -> void:
+	# Si la vista previa está fuera (subida por el tutorial), se va con este nodo.
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_preview) and _preview.get_parent() != self:
+		_preview.visible = false
+		_preview.queue_free()
+
 func _ready() -> void:
 
 	_preview = Node2D.new()
@@ -96,8 +111,7 @@ func _try_place(mouse_pos: Vector2) -> void:
 
 	var turret: Node = turret_scene.instantiate()
 	turret.data = data
-	add_child(turret)
-	turret.global_position = grid.center(cell)
+	_add_turret(turret, cell)
 	turret.play_build()
 
 	grid.register_turret(cell, turret)
@@ -105,6 +119,17 @@ func _try_place(mouse_pos: Vector2) -> void:
 	GameState.add_stat("built_" + data.resource_path.get_file().get_basename())
 
 	_hide_preview()
+
+# Cuelgan siempre ordenadas por casilla: así atacan en el mismo orden se construyan en el que se construyan.
+func _add_turret(turret: Turret, cell: Vector2i) -> void:
+	turret.position = grid.center(cell)
+	add_child(turret)
+	for child: Node in get_children():
+		var other: Turret = child as Turret
+		if other != null and (other.position.y > turret.position.y
+				or (other.position.y == turret.position.y and other.position.x > turret.position.x)):
+			move_child(turret, other.get_index())
+			return
 
 # Sin tutorial en marcha (o fuera del nivel de emergencia) todo está permitido.
 func _tutorial_allows(action: TutorialHints.Action) -> bool:
@@ -134,11 +159,11 @@ func upgrade_selected() -> void:
 	# Se saca del árbol ya (tree_exiting libera la casilla) para que no borre el registro de la nueva.
 	remove_child(old)
 	old.queue_free()
-	add_child(turret)
-	turret.global_position = grid.center(cell)
+	_add_turret(turret, cell)
 	# El cañón sigue apuntando a donde apuntaba, también durante la animación de mejora.
 	if old_aims and turret.aims_cannon():
 		turret.cannon.rotation = cannon_rotation
+		turret.cannon.reset_physics_interpolation()
 	turret.play_upgrade()
 	# Aparte de `built_`, para no cambiar la torreta favorita.
 	GameState.add_stat("upgraded_" + fused.resource_path.get_file().get_basename())
@@ -168,7 +193,8 @@ func _update_preview(mouse_pos: Vector2) -> void:
 	if cell != _last_cell or data != _last_data:
 		_last_cell = cell
 		_last_data = data
-		_preview.global_position = grid.center(cell)
+		# position y no global_position: vale igual en el mundo y subida por el tutorial (set_preview_parent).
+		_preview.position = grid.center(cell)
 		_range.queue_redraw()
 	grid.set_preview_cell(cell)
 	_preview.visible = true

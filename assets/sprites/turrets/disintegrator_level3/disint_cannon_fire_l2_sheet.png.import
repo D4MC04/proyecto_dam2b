@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://opcjdhwme10w"
-path="res://.godot/imported/rail_laser.png-26d0e0c6b67180d1235c7b24b18f62e0.ctex"
+uid="uid://bmvmwfrm1tv7a"
+path="res://.godot/imported/disint_cannon_fire_l2_sheet.png-ae34299f802cc1703c3fc7ebf84d55aa.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/turrets/rail/rail_laser.png"
-dest_files=["res://.godot/imported/rail_laser.png-26d0e0c6b67180d1235c7b24b18f62e0.ctex"]
+source_file="res://assets/sprites/turrets/disintegrator_level3/disint_cannon_fire_l2_sheet.png"
+dest_files=["res://.godot/imported/disint_cannon_fire_l2_sheet.png-ae34299f802cc1703c3fc7ebf84d55aa.ctex"]
 
 [params]
 

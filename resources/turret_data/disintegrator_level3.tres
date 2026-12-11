@@ -3,11 +3,12 @@
 [ext_resource type="Script" uid="uid://dmo7ci57slbqu" path="res://scripts/resources/TurretData.gd" id="1"]
 [ext_resource type="Shape2D" path="res://resources/collision_shapes/disintegrator_level3.tres" id="2"]
 [ext_resource type="Resource" path="res://resources/focus_beam_data/disintegrator_level3.tres" id="3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/turrets/disintegrator_fusion/disint_full_up.png" id="4"]
-[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/disintegrator_fusion.tres" id="5"]
-[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/disintegrator_fusion_cannon.tres" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turrets/disintegrator_level3/disint_full_up.png" id="4"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/disintegrator_level3.tres" id="5"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/disintegrator_level3_cannon.tres" id="7"]
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Desintegrator/IncrementalRay.wav" id="snd"]
 [ext_resource type="Resource" path="res://resources/amp_effects/disintegrator.tres" id="amp"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/disintegrator_level3_transform.tres" id="transform"]
 
 [resource]
 script = ExtResource("1")
@@ -19,8 +20,8 @@ sprite_frames = ExtResource("5")
 attack_range = ExtResource("2")
 muzzle_offset = Vector2(0, -14)
 cannon = ExtResource("7")
-turn_speed = 140.0
 focus_beam = ExtResource("3")
 amp_effect = ExtResource("amp")
+upgrade_frames = ExtResource("transform")
 description = "TURRET_DISINTEGRATOR_LEVEL3_DESC"
 metadata/_custom_type_script = "uid://dmo7ci57slbqu"

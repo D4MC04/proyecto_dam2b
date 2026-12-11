@@ -70,16 +70,6 @@ const AUTO_CLOSE_STEPS: Array[Step] = [Step.DONE]
 const AUTO_CLOSE_TIME: float = 5.0
 # Segundos por carácter del texto que va apareciendo, como si hablara.
 const TYPE_TIME_PER_CHAR: float = 0.02
-# Líneas por página: un mensaje más largo se corta y sigue con un clic (ver _paginate). Si la página
-# acaba a mitad de frase, se le añade PAGE_CONTINUES (con espacio, sin cortar palabras).
-const LINES_PER_PAGE: int = 2
-const PAGE_CONTINUES: String = " -"
-# Una página que acaba en uno de estos caracteres acaba la frase: no lleva el guion.
-const SENTENCE_ENDS: String = ".!?:…"
-# Final de frase: la página corta ahí si la frase siguiente no cabe entera.
-const SENTENCE_SPLITS: String = ".!?…"
-# En un texto, fuerza un corte de página (se puede poner a mano en el CSV).
-const PAGE_BREAK: String = "|"
 
 # Oscurecido de los pasos con foco: negro a esta opacidad, que entra y sale en DIM_FADE_TIME.
 const DIM_ALPHA: float = 0.6
@@ -99,10 +89,14 @@ const ARROW_BOB_TIME: float = 0.8
 @onready var box: Control = %Box
 @onready var message_label: Label = %MessageLabel
 @onready var continue_arrow: Control = %ContinueArrow
+@onready var preview_clip: Control = $PreviewClip
+@onready var preview_holder: Node2D = $PreviewClip/PreviewHolder
 
 var sidebar: Sidebar
 var info_panel: InfoPanel
 var turret_actions: TurretActions
+# Área del mapa: la vista previa de construir subida encima del oscurecido se recorta a ella.
+var game_area: Control
 
 var _step: TutorialHints.Step = Step.FREE
 var _active: bool = false
@@ -114,9 +108,8 @@ var _dim_alpha: float = 0.0
 var _time: float = 0.0
 # La flecha de "sigue" toca (página escrita y algo que pasar); se ve si además se ve el recuadro.
 var _arrow_wanted: bool = false
-# Páginas del mensaje actual y la que se ve.
-var _pages: PackedStringArray = []
-var _page: int = 0
+# Mensaje actual, partido por sus pausas y saltos de página (ver DialogText).
+var _text: DialogText = DialogText.new()
 # Contornos blancos de los sprites del mapa, por textura y región (se calculan una vez y se tiñen al dibujar).
 var _outlines: Dictionary[String, ImageTexture] = {}
 # Lo señalado este frame (se calcula en _process y se dibuja en _draw).
@@ -190,9 +183,9 @@ func allows(action: Action) -> bool:
 		return true
 	return not _waiting_for_talk() and action in ALLOWED_ACTIONS.get(_step, [])
 
-# NOVA aún escribe o le quedan páginas.
+# NOVA aún escribe o le queda algo que decir (tras una pausa o en otra página).
 func _is_talking() -> bool:
-	return _step not in HIDDEN_STEPS and (_has_more_pages() or message_label.visible_ratio < 1.0)
+	return _step not in HIDDEN_STEPS and (_text.has_more() or message_label.visible_ratio < 1.0)
 
 # Un paso que pide hacer algo no deja hacerlo hasta que NOVA acaba de hablar (los de NO_WAIT_STEPS no
 # esperan).
@@ -212,6 +205,7 @@ func _set_active(active: bool) -> void:
 	_holes.clear()
 	_spots.clear()
 	_sync_material_layers()
+	_sync_preview()
 	set_process(active)
 	set_process_input(active)
 	queue_redraw()
@@ -227,28 +221,24 @@ func _show_step(step: Step) -> void:
 		_fade_dim(DIM_ALPHA if is_focus else 0.0)
 	queue_redraw()
 
-# Empieza un mensaje: se parte en páginas de LINES_PER_PAGE líneas y se escribe la primera.
+# Empieza un mensaje: se parte por sus marcas (solo cortan las del texto) y se escribe el primer trozo.
 func _say(message: String) -> void:
-	_pages = _paginate(message)
-	_page = 0
+	_text = DialogText.new(message)
 	_type_page()
 
-# La página actual aparece letra a letra, como si NOVA hablara.
+# Lo que toca aparece letra a letra, como si NOVA hablara (tras una pausa, sigue tras lo ya escrito).
 func _type_page() -> void:
 	_set_arrow(false)
-	message_label.text = _pages[_page]
-	message_label.visible_ratio = 0.0
 	if _typing:
 		_typing.kill()
 	_typing = create_tween().set_ignore_time_scale()
-	_typing.tween_property(message_label, "visible_ratio", 1.0, _pages[_page].length() * TYPE_TIME_PER_CHAR)
-	_typing.tween_callback(_on_page_typed)
+	_text.type_into(message_label, _typing, TYPE_TIME_PER_CHAR, _on_page_typed)
 
-# Página escrita: sale la flecha si queda algo que pasar con un clic; la última despedida se cierra sola.
+# Trozo escrito: sale la flecha si queda algo que pasar con un clic; la última despedida se cierra sola.
 func _on_page_typed() -> void:
 	message_label.visible_ratio = 1.0
-	_set_arrow(_has_more_pages() or _step in INFO_STEPS)
-	if not _has_more_pages() and _step in AUTO_CLOSE_STEPS:
+	_set_arrow(_text.has_more() or _step in INFO_STEPS)
+	if not _text.has_more() and _step in AUTO_CLOSE_STEPS:
 		_typing = create_tween().set_ignore_time_scale()
 		_typing.tween_interval(AUTO_CLOSE_TIME)
 		_typing.tween_callback(_advance_info)
@@ -256,95 +246,6 @@ func _on_page_typed() -> void:
 func _set_arrow(wanted: bool) -> void:
 	_arrow_wanted = wanted
 	_refresh_children()
-
-func _has_more_pages() -> bool:
-	return _page < _pages.size() - 1
-
-# Arma las páginas frase a frase: una frase entra en la página si cabe entera; si no, empieza otra,
-# así la página corta en el punto aunque haya más texto. Una frase más larga que una página se parte
-# por líneas con PAGE_CONTINUES. PAGE_BREAK en el texto fuerza un corte.
-func _paginate(message: String) -> PackedStringArray:
-	var pages: PackedStringArray = []
-	for chunk: String in message.split(PAGE_BREAK, false):
-		var current: String = ""
-		for sentence: String in _split_sentences(chunk.strip_edges()):
-			var joined: String = sentence if current.is_empty() else current + " " + sentence
-			if _line_count(joined) <= LINES_PER_PAGE:
-				current = joined
-				continue
-			if not current.is_empty():
-				pages.append(current)
-			var parts: PackedStringArray = _split_by_lines(sentence)
-			for i: int in parts.size() - 1:
-				pages.append(parts[i])
-			current = parts[-1]
-		if not current.is_empty():
-			pages.append(current)
-	if pages.is_empty():
-		pages.append(message)
-	return pages
-
-# Frases del texto: cada una acaba en una palabra que termina en SENTENCE_SPLITS (puede llevar
-# detrás comillas o un paréntesis de cierre).
-func _split_sentences(text: String) -> PackedStringArray:
-	var sentences: PackedStringArray = []
-	var current: String = ""
-	for word: String in text.split(" ", false):
-		current = word if current.is_empty() else current + " " + word
-		var tail: String = word.rstrip("\"»)")
-		if not tail.is_empty() and tail.right(1) in SENTENCE_SPLITS:
-			sentences.append(current)
-			current = ""
-	if not current.is_empty():
-		sentences.append(current)
-	return sentences
-
-# Parte por líneas una frase que no cabe en una página, juntándolas de LINES_PER_PAGE en
-# LINES_PER_PAGE. Se mide con el ancho menos PAGE_CONTINUES, para que el guion de una página a
-# medias quepa siempre en su última línea.
-func _split_by_lines(text: String) -> PackedStringArray:
-	var lines: PackedStringArray = _wrap(text, _text_width() - _continues_width())
-	var pages: PackedStringArray = []
-	for first: int in range(0, lines.size(), LINES_PER_PAGE):
-		var last: int = mini(first + LINES_PER_PAGE, lines.size()) - 1
-		var page: String = " ".join(lines.slice(first, last + 1))
-		if last < lines.size() - 1 and page.right(1) not in SENTENCE_ENDS:
-			page += PAGE_CONTINUES
-		pages.append(page)
-	if pages.is_empty():
-		pages.append(text)
-	return pages
-
-func _line_count(text: String) -> int:
-	return _wrap(text, _text_width()).size()
-
-# Parte el texto en líneas de `width` px como mucho, solo por los espacios: nunca corta una palabra
-# (ni por un guion que lleve dentro). Una palabra más ancha que la línea va sola en la suya.
-func _wrap(text: String, width: float) -> PackedStringArray:
-	var font: Font = message_label.get_theme_font(&"font")
-	var font_size: int = message_label.get_theme_font_size(&"font_size")
-	var lines: PackedStringArray = []
-	var current: String = ""
-	for word: String in text.split(" ", false):
-		var joined: String = word if current.is_empty() else current + " " + word
-		if current.is_empty() or font.get_string_size(joined, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= width:
-			current = joined
-		else:
-			lines.append(current)
-			current = word
-	if not current.is_empty():
-		lines.append(current)
-	return lines
-
-# Ancho útil de la etiqueta. Con el recuadro recién enseñado aún puede no tener su ancho: vale el
-# mínimo, que es el fijo.
-func _text_width() -> float:
-	return (maxf(message_label.size.x, message_label.custom_minimum_size.x)
-			- message_label.get_theme_stylebox(&"normal").get_minimum_size().x)
-
-func _continues_width() -> float:
-	return message_label.get_theme_font(&"font").get_string_size(PAGE_CONTINUES, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			message_label.get_theme_font_size(&"font_size")).x
 
 func _fade_dim(to_alpha: float) -> void:
 	if _dim_tween:
@@ -401,8 +302,8 @@ func _on_wave_cleared(index: int) -> void:
 		_level.game_state.add_money(missing)
 		_say(tr(UPGRADE_GIFT_TEXT))
 
-# Un clic en cualquier sitio (o Intro/Espacio) pasa los mensajes: el primero acaba de escribir la
-# página y el siguiente pasa de página o, en la última de un mensaje informativo, de paso. Se lo come,
+# Un clic en cualquier sitio (o Intro/Espacio) pasa los mensajes: el primero acaba de escribir lo que
+# toca y el siguiente sigue tras la pausa, pasa de página o, al final de un mensaje informativo, de paso. Se lo come,
 # para que no construya ni pulse nada. En los pasos que piden hacer algo, en cuanto NOVA acaba (o
 # siempre, en NO_WAIT_STEPS) el clic va al juego. El botón de saltar sigue respondiendo.
 func _input(event: InputEvent) -> void:
@@ -410,16 +311,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if _step not in INFO_STEPS and not _waiting_for_talk():
 		return
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	var is_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
-	if not is_click and not event.is_action_pressed("ui_accept"):
+	if not ContinueInput.is_pressed(event):
 		return
 	get_viewport().set_input_as_handled()
 	if message_label.visible_ratio < 1.0:
 		_typing.kill()
 		_on_page_typed()
-	elif _has_more_pages():
-		_page += 1
+	elif _text.has_more():
+		_text.advance()
 		_type_page()
 	else:
 		_advance_info()
@@ -438,10 +337,11 @@ func _process(delta: float) -> void:
 	_spots.clear()
 	# Lo señalado se ve desde que empieza la última página del mensaje (antes, todo oscuro), salvo en
 	# HIGHLIGHT_NOW_STEPS, que se ve desde la primera.
-	if _step in FOCUS_STEPS and (_step in HIGHLIGHT_NOW_STEPS or not _has_more_pages()):
+	if _step in FOCUS_STEPS and (_step in HIGHLIGHT_NOW_STEPS or _text.is_last_page()):
 		_holes = _focus_holes()
 		_spots = _focus_spotlights()
 	_sync_material_layers()
+	_sync_preview()
 	queue_redraw()
 	if continue_arrow.visible:
 		continue_arrow.queue_redraw()
@@ -644,6 +544,20 @@ func _sync_material_layers() -> void:
 			_material_layers[material] = layer
 		_layer_spots[layer] = groups[material]
 		layer.queue_redraw()
+
+# La vista previa de construir (BuildManager) se pinta en el mundo, debajo del oscurecido. Mientras
+# este se ve, se sube a PreviewHolder, que lleva la transformación del mundo y se recorta al área del
+# mapa: así se ve con su brillo normal, encima de lo oscuro y debajo del recuadro de NOVA.
+func _sync_preview() -> void:
+	if not is_instance_valid(_level):
+		return
+	var lift: bool = _active and _step not in HIDDEN_STEPS and _dim_alpha > 0.0
+	_level.build_manager.set_preview_parent(preview_holder if lift else null)
+	if lift:
+		preview_clip.position = game_area.global_position - global_position
+		preview_clip.size = game_area.size
+		preview_holder.transform = (preview_clip.get_global_transform_with_canvas().affine_inverse()
+				* get_viewport().get_canvas_transform())
 
 func _draw_material_layer(layer: Node2D) -> void:
 	for spot: Spotlight in _layer_spots.get(layer, []):

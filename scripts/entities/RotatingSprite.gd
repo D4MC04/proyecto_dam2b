@@ -10,6 +10,9 @@ var _rest_material: Material
 
 func _ready() -> void:
 	_rest_material = material
+	# Se interpola su giro; lo que lleva pegado (efectos, halo) no se mueve respecto a él.
+	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
+	child_entered_tree.connect(func(child: Node) -> void: child.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF)
 
 
 func _process(_delta: float) -> void:

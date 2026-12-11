@@ -131,6 +131,16 @@ func _ready() -> void:
 	_open_tab(TAB_TURRETS)
 	visibility_changed.connect(_on_visibility_changed)
 
+# Un clic izquierdo fuera del terminal (el marco que pinta `_draw`) cierra la Navedex, como Volver.
+func _gui_input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var frame: Rect2 = Rect2(tablet.position, Vector2(FRAME_SIZE) * SCALE)
+	if not frame.has_point(click.position):
+		accept_event()
+		back_pressed.emit()
+
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
 		# Los pilotos de los botones siguen a la pestaña.

@@ -1,8 +1,8 @@
 keys,es,en
 HEADER_ARCHIVE,ARCHIVO,ARCHIVE
 BTN_BACK,Volver,Back
-START_PRESS_ANY_KEY,PULSA CUALQUIER TECLA,PRESS ANY KEY
-START_SELECT_SAVE,SELECCIONA PARTIDA,SELECT SAVE
+START_CLICK_OR_ENTER,HAZ CLIC O PULSA ENTER,CLICK OR PRESS ENTER
+START_SELECT_SAVE,SELECCIONA UNA PARTIDA,SELECT A SAVE
 START_CONFIRM_TITLE,¿SEGURO?,ARE YOU SURE?
 START_CONFIRM_DELETE,"Se borrará la partida de la ranura %d.
 No se puede deshacer.","The save in slot %d will be deleted.
@@ -54,7 +54,7 @@ OPT_DAMAGE_NUMBERS,Números de daño,Damage numbers
 OPT_SCREEN_SHAKE,Temblor de pantalla,Screen shake
 OPT_PAUSE_ON_FOCUS_LOSS,Pausar sin foco,Pause on focus loss
 TURRET_AMPLIFIER_NAME,Amplificador,Amplifier
-TURRET_AMPLIFIER_DESC,"No dispara: mejora a las torretas que tiene cerca, cada una a su manera.","Doesn't shoot: boosts nearby turrets, each in its own way."
+TURRET_AMPLIFIER_DESC,Potencia los efectos de las torretas cercanas.,"Doesn't shoot: boosts nearby turrets, each in its own way."
 TURRET_CRYO_NAME,Cryo,Cryo
 TURRET_CRYO_DESC,Lanza una onda helada que daña y frena a todos los enemigos cercanos.,Releases an icy wave that damages and slows every nearby enemy.
 TURRET_CRYO_FUSION_NAME,Cryo ventisca,Blizzard Cryo
@@ -65,7 +65,7 @@ TURRET_DISINTEGRATOR_NAME,Disintegrator,Disintegrator
 TURRET_DISINTEGRATOR_DESC,Haz continuo que hace más daño cuanto más tiempo sigue al mismo enemigo.,Continuous beam that deals more damage the longer it stays on the same enemy.
 TURRET_DISINTEGRATOR_FUSION_NAME,Aniquilador,Annihilator
 TURRET_DISINTEGRATOR_FUSION_DESC,Haz continuo que alcanza su máxima potencia en la mitad de tiempo. Fusión de dos Disintegrator.,Continuous beam that reaches full power in half the time. Fusion of two Disintegrators.
-TURRET_DISINTEGRATOR_LEVEL3_NAME,Aniquilador III,Annihilator III
+TURRET_DISINTEGRATOR_LEVEL3_NAME,Reactor,Reactor
 TURRET_DISINTEGRATOR_LEVEL3_DESC,Haz continuo que alcanza su máxima potencia en la mitad de tiempo. Fusión de dos Disintegrator.,Continuous beam that reaches full power in half the time. Fusion of two Disintegrators.
 TURRET_MINER_NAME,Minero,Miner
 TURRET_MINER_DESC,No dispara: durante las oleadas perfora asteroides y saca oro.,Doesn't shoot: during waves it drills asteroids and digs up gold.
@@ -81,28 +81,28 @@ TURRET_ORBITER_FUSION_NAME,Cinturón,Belt
 TURRET_ORBITER_FUSION_DESC,"Sus cargas giran por dos anillos cruzados, repartidas entre los dos.","Its charges orbit along two crossed rings, shared between both."
 TURRET_ORBITER_LEVEL3_NAME,Cinturón III,Belt III
 TURRET_ORBITER_LEVEL3_DESC,"Tres anillos de plasma, como un átomo: más cargas, más rápidas y más fuertes.","Three plasma rings, like an atom: more charges, faster and stronger."
-TURRET_RAIL_NAME,Rail,Rail
-TURRET_RAIL_DESC,"Tras cargar, dispara un haz que atraviesa a todos los enemigos de la línea.","After charging, fires a beam that pierces every enemy in the line."
-TURRET_RAIL_FUSION_NAME,Rail Gauss,Gauss Rail
-TURRET_RAIL_FUSION_DESC,Un haz ancho y larguísimo que barre toda la línea. Fusión de dos Rail.,"A wide, extra-long beam that sweeps the whole line. Fusion of two Rails."
+TURRET_RAIL_NAME,Cañón de Riel,Railgun
+TURRET_RAIL_DESC,"Tras cargar, dispara un haz de energía que atraviesa a todos los enemigos en una línea.","After charging, fires a beam that pierces every enemy in the line."
+TURRET_RAIL_FUSION_NAME, Cañón Gauss,Gauss Cannon
+TURRET_RAIL_FUSION_DESC,"Tras cargar, dispara un haz de energía que atraviesa a todos los enemigos en una línea.","A wide, extra-long beam that sweeps the whole line. Fusion of two Rails."
 TURRET_ROCKET_LAUNCHER_NAME,Lanzacohetes,Rocket Launcher
-TURRET_ROCKET_LAUNCHER_DESC,Lanza cohetes que explotan al impactar y dañan a todas las naves de alrededor.,Fires rockets that explode on impact and damage every ship around.
+TURRET_ROCKET_LAUNCHER_DESC,Lanza cohetes que explotan al impactar y dañan a todas las naves en un área circular.,Fires rockets that explode on impact and damage every ship around.
 TURRET_ROCKET_LAUNCHER_FUSION_NAME,Lanzamisiles,Rocket Launcher II
-TURRET_ROCKET_LAUNCHER_FUSION_DESC,Lanza un cohete más grande con una explosión más potente. Fusión de dos Lanzacohetes.,Fires a bigger rocket with a stronger blast. Fusion of two Rocket Launchers.
-TURRET_ROCKET_LAUNCHER_LEVEL3_NAME,Lanzamisiles II,Rocket Launcher III
-TURRET_ROCKET_LAUNCHER_LEVEL3_DESC,Lanza un cohete gigante desde sus raíles con una explosión enorme. Mejora del Lanzamisiles.,Launches a giant rocket from its rails with a huge blast. Upgrade of the Rocket Launcher II.
+TURRET_ROCKET_LAUNCHER_FUSION_DESC,Lanza misiles que explotan al impactar y dañan a todas las naves en un área circular.,Fires a bigger rocket with a stronger blast. Fusion of two Rocket Launchers.
+TURRET_ROCKET_LAUNCHER_LEVEL3_NAME,Lanzatorpedos,Rocket Launcher III
+TURRET_ROCKET_LAUNCHER_LEVEL3_DESC,Lanza torpedos que explotan al impactar y dañan a todas las naves en un área circular.,Launches a giant rocket from its rails with a huge blast. Upgrade of the Rocket Launcher II.
 TURRET_TESLA_NAME,Tesla,Tesla
 TURRET_TESLA_DESC,Un rayo salta de enemigo en enemigo y alcanza a varios a la vez.,A bolt jumps from enemy to enemy and hits several at once.
 TURRET_TESLA_FUSION_NAME,Tormenta,Storm
 TURRET_TESLA_FUSION_DESC,Una tormenta eléctrica que salta entre hasta seis enemigos. Fusión de dos Tesla.,An electric storm that jumps between up to six enemies. Fusion of two Teslas.
 TURRET_TESLA_LEVEL3_NAME,Lámpara de plasma,Plasma Lamp
 TURRET_TESLA_LEVEL3_DESC,Una lámpara de plasma cuyo rayo salta entre hasta siete enemigos. Mejora de la Tormenta.,A plasma lamp whose bolt jumps between up to seven enemies. Upgrade of the Storm.
-TURRET_TURRET_NAME,Cañón de plasma,Plasma Cannon
-TURRET_TURRET_DESC,Dispara bolas de plasma rápidas con su único cañón. Barata y fiable.,Fires quick plasma bolts from its single barrel. Cheap and reliable.
-TURRET_TURRET_FUSION_NAME,Cañón de plasma II,Double Plasma Cannon
-TURRET_TURRET_FUSION_DESC,Dos cañones que se turnan en una ráfaga muy rápida. Mejora del Cañón de plasma.,Two barrels taking turns in a very fast burst. Upgrade of the Plasma Cannon.
-TURRET_TURRET_LEVEL3_NAME,Cañón de plasma III,Triple Plasma Cannon
-TURRET_TURRET_LEVEL3_DESC,Tres lanzas de oro disparan dardos rápidos y certeros.,Three golden lances fire fast and precise darts.
+TURRET_TURRET_NAME,Cañón Doble,Twin Cannon
+TURRET_TURRET_DESC,Dispara balas de plasma rápidas alternando entre sus dos cañones.,Fires quick plasma bolts from its two alternating barrels. Cheap and reliable.
+TURRET_TURRET_FUSION_NAME,Cañón Triple,Triple Cannon
+TURRET_TURRET_FUSION_DESC,Dispara balas de plasma rápidas alternando entre sus tres cañones.,Three lances taking turns in a very fast burst. Upgrade of the Plasma Cannon.
+TURRET_TURRET_LEVEL3_NAME,Cañón Cuádruple,Quad Cannon
+TURRET_TURRET_LEVEL3_DESC,Dispara balas de plasma rápidas alternando entre sus cuatro cañones.,Four golden barrels fire fast and precise darts.
 ENEMY_ACORAZADO_NAME,Juggernaut,Juggernaut
 ENEMY_ACORAZADO_DESC,El tanque: muy lento y con muchísimo blindaje.,The tank: very slow and heavily armored.
 ENEMY_ARIETE_NAME,Ram,Ram
@@ -137,7 +137,6 @@ ENEMY_VANGUARD_NAME,Vanguard,Vanguard
 ENEMY_VANGUARD_DESC,Rápida y dura a la vez: abre paso en los sectores más peligrosos.,Fast and tough at once: it leads the way in the most dangerous sectors.
 ENEMY_WASP_NAME,Wasp,Wasp
 ENEMY_WASP_DESC,Rápida y algo más dura que un Dart.,"Fast, and a bit tougher than a Dart."
-AWARD_PERFECT,PERFECTA,PERFECT
 HUD_LEVEL_N,SECTOR %d,SECTOR %d
 HUD_WAVE_N,OLEADA %d,WAVE %d
 HUD_WAVE_LAST,ÚLTIMA OLEADA,FINAL WAVE
@@ -181,21 +180,18 @@ SLOT_EMPTY,RANURA VACÍA,EMPTY SLOT
 SLOT_SECTOR,SECTOR %02d,SECTOR %02d
 SLOT_SAVED,GUARDADO,SAVED
 SLOT_PLAYED,JUGADO,PLAYED
-INTRO_CALL_1,"¡Comandante, ¿me recibes? Aquí NOVA, desde la sala de control!","Commander, do you read me? NOVA here, from the control room!"
-INTRO_CALL_2,Una flota enemiga se acerca cada vez más a la estación.,An enemy fleet is getting closer and closer to the station.
-INTRO_CALL_3,No aguantaremos solos. Tú y tu escuadrón sois nuestra única esperanza.,We can't hold out alone. You and your squadron are our only hope.
-INTRO_CALL_4,"¡Salta ya, comandante! ¡Te necesitamos aquí!","Jump now, commander! We need you here!"
-TUTORIAL_STATION,"¡Comandante, has llegado! Gracias por responder tan rápido.|Todavía estamos a tiempo, pero no podemos perder ni un segundo.","Commander, you made it! Thanks for answering so fast.|We're still in time, but we can't waste a second."
-TUTORIAL_STATION_BASE,"Si sus naves alcanzan la estación, sufriremos graves daños.","If their ships reach the station, we'll take heavy damage."
+INTRO_CALL,"¡Comandante! ¿Me recibes?* Aquí NOVA, desde la sala de control.|¡Estamos en apuros!* Una flota enemiga se aproxima a la estación 0-A.|¡Si no hacemos nada, la estación será destruida!|¡Tu escuadrón es el único que puede evitarlo!|¡Activa el motor de salto cuanto antes, comandante! ¡Te necesitamos aquí!","Commander, do you read me? NOVA here, from the control room!|An enemy fleet is getting closer and closer to the station.|We can't hold out alone. You and your squadron are our only hope.|Jump now, commander! We need you here!"
+TUTORIAL_STATION,"¡Comandante, has llegado!|Todavía tenemos tiempo, pero no podemos perder ni un segundo.","Commander, you made it! Thanks for answering so fast.|We're still in time, but we can't waste a second."
+TUTORIAL_STATION_BASE,"Si las naves enemigas alcanzan la estación, sufriremos graves daños.","If their ships reach the station, we'll take heavy damage."
 TUTORIAL_STATION_HEALTH,Puedes comprobar su estado desde la barra de la derecha.,You can check its status in the right-hand bar.
 TUTORIAL_PREPARE,Debemos preparar nuestras defensas cuanto antes.,We must get our defenses ready as soon as possible.
-TUTORIAL_PLACE_TURRETS,Nos quedan créditos para tres Cañones de Plasma. Móntalos en los asteroides con plataforma.,We have credits left for three Plasma Cannons. Mount them on the asteroids with a platform.
-TUTORIAL_OPEN_WAVES,"Nuestros sensores han detectado la próxima oleada. Abre la pestaña ""Oleadas"" para ver lo que hemos encontrado.",Sensors detect the first wave. Open the Waves tab and let's see what's coming.
+TUTORIAL_PLACE_TURRETS,Nos quedan créditos para tres Cañones Dobles.|Móntalos en los asteroides con plataforma.,We have credits left for three Plasma Cannons.|Mount them on the asteroids with a platform.
+TUTORIAL_OPEN_WAVES,"Nuestros sensores han detectado la próxima oleada.|Abre la pestaña ""Oleadas"" para ver lo que hemos encontrado.",Sensors detect the first wave. Open the Waves tab and let's see what's coming.
 TUTORIAL_INSPECT_ENEMY,Ahí están. Pulsa una de esas naves para ver sus datos.,There they are. Click one of those ships and I'll scan it.
-TUTORIAL_ENEMY_INFO,"El análisis aparecerá en el panel izquierdo: vida, velocidad, botín y el daño que recibiremos si colisiona. Conocer al enemigo es crucial para poder interceptar sus ataques.","The scan shows up in the left panel: health, speed, loot and the damage it does if it gets through. Knowing the enemy is half the battle."
-TUTORIAL_START_WAVE,"Cuando hayas acabado de preparar las defensas, pulsa INICIAR y abriremos fuego tan pronto como aparezcan.","When your defense is ready, press START and we open fire."
-TUTORIAL_UPGRADE_PICK,¡Primera oleada neutralizada! Con el botín podemos reforzar uno de nuestros cañones: selecciona uno.,First wave repelled! With the loot we can reinforce a cannon: select one.
-TUTORIAL_UPGRADE_GIFT,"Andamos cortos de créditos... Desvío fondos de reserva para la mejora, pero que no se repita. Selecciona uno de tus cañones.","We're short on credits... I'm diverting reserve funds for the upgrade, but don't make me do it again. Select one of your cannons."
+TUTORIAL_ENEMY_INFO,"El análisis aparecerá en el panel izquierdo:|vida, velocidad, botín y el daño que recibiremos si colisiona.|Conocer al enemigo es crucial para poder interceptar sus ataques.","The scan shows up in the left panel:|health, speed, loot and the damage it does if it gets through.|Knowing the enemy is half the battle."
+TUTORIAL_START_WAVE,"Cuando hayas acabado de preparar las defensas,|pulsa INICIAR y abriremos fuego tan pronto como aparezcan.","When your defense is ready, press START and we open fire."
+TUTORIAL_UPGRADE_PICK,¡Primera oleada neutralizada!|Con el botín podemos reforzar uno de nuestros cañones: selecciona uno.,First wave repelled! With the loot we can reinforce a cannon: select one.
+TUTORIAL_UPGRADE_GIFT,"Andamos cortos de créditos...|Desvío fondos de reserva para la mejora, pero que no se repita.|Selecciona uno de tus cañones.","We're short on credits...|I'm diverting reserve funds for the upgrade, but don't make me do it again.|Select one of your cannons."
 TUTORIAL_UPGRADE_PRESS,"Pulsa ""Mejorar"" para convertirlo en un Cañón Doble.",Press Upgrade and we'll turn it into a Twin Cannon.
 TUTORIAL_DONE,"¡Así se hace! Vienen dos oleadas más. Aguanta, comandante, seguro que resistiremos.","That's it! Two more waves incoming. Hold on, commander, and we'll make it."
 TUTORIAL_POWERS_INTRO,"Comandante, el mando nos ha cedido su primer poder: el meteorito.|Lo tienes en el panel izquierdo, en PODERES. Más adelante llegarán otros.","Commander, command has granted us our first power: the meteor.|You'll find it in the left panel, under POWERS. More will come later."
@@ -273,6 +269,7 @@ STAT_INTERVAL,INTERVALO,INTERVAL
 STAT_FIRE_RATE,CADENCIA,FIRE RATE
 STAT_MAX_HIT,MÁX/GOLPE,MAX HIT
 STAT_MAX_RATE,CAD. MÁX,MAX RATE
+STAT_WARMUP,CALENT.,WARM-UP
 STAT_ENDURANCE,AGUANTE,ENDURANCE
 STAT_OVERHEAT,PARADA,OVERHEAT
 STAT_BULLET_SPEED,VEL. BALA,SHOT SPD.
@@ -320,3 +317,105 @@ UNLOCK_TURRET,TORRETA NUEVA,NEW TURRET
 UNLOCK_SECTOR,SECTOR NUEVO,NEW SECTOR
 UNLOCK_SECTOR_TEXT,Ya puedes desplegar tu flota en él desde la mesa de Sectores.,You can now deploy your fleet there from the Sectors table.
 BTN_NEXT,Siguiente,Next
+TITLE_SUBTITLE_001,Ahora con un 40 % más de espacio,Now with 40% more space
+TITLE_SUBTITLE_002,Los asteroides no se apartan solos,Asteroids won't move themselves
+TITLE_SUBTITLE_003,Torretas: la respuesta a todo,Turrets: the answer to everything
+TITLE_SUBTITLE_004,Basado en hechos que aún no han pasado,Based on events that haven't happened yet
+TITLE_SUBTITLE_005,No apto para naves sensibles,Not suitable for sensitive spaceships
+TITLE_SUBTITLE_006,Ningún alienígena fue consultado,No aliens were consulted
+TITLE_SUBTITLE_007,Ahora en el espacio,Now in space
+TITLE_SUBTITLE_008,Defensa de torres sin torres,Tower defense without towers
+TITLE_SUBTITLE_009,En el espacio nadie te oye construir,"In space, no one can hear you build"
+TITLE_SUBTITLE_010,Patrocinado por la industria del cañón,Sponsored by the cannon industry
+TITLE_SUBTITLE_011,1337,1337
+TITLE_SUBTITLE_012,Edición sin gravedad,Zero-gravity edition
+TITLE_SUBTITLE_013,Tu seguro no cubre meteoritos,Your insurance doesn't cover meteors
+TITLE_SUBTITLE_014,"Disparar primero, preguntar nunca","Shoot first, never ask"
+TITLE_SUBTITLE_015,Ya casi es viernes en la estación,It's almost Friday on the station
+TITLE_SUBTITLE_016,Hecho con un 100 % de píxeles,Made with 100% pixels
+TITLE_SUBTITLE_017,NOVA cree en ti. Más o menos.,NOVA believes in you. Sort of.
+TITLE_SUBTITLE_018,"Más torretas, menos preguntas","More turrets, fewer questions"
+TITLE_SUBTITLE_019,¿Has probado a poner otra torreta?,Have you tried another turret?
+TITLE_SUBTITLE_020,El espacio está lleno de cosas que explotar,Space is full of things to blow up
+TITLE_SUBTITLE_021,"Sin oxígeno, con mucho plomo","No oxygen, plenty of lead"
+TITLE_SUBTITLE_022,"La oleada 2 es peor, te lo aseguro","Wave 2 is worse, trust me"
+TITLE_SUBTITLE_023,Contiene trazas de plasma,May contain traces of plasma
+TITLE_SUBTITLE_024,Agítese antes de disparar,Shake well before firing
+TITLE_SUBTITLE_025,Prohibido aparcar en este sector,No parking in this sector
+TITLE_SUBTITLE_026,Las naves enemigas también tienen jefe,Enemy ships have bosses too
+TITLE_SUBTITLE_027,"El dinero no da la felicidad, pero da torretas","Money can't buy happiness, but it buys turrets"
+TITLE_SUBTITLE_028,Calibrado a ojo,Calibrated by eye
+TITLE_SUBTITLE_029,Cero fallos (que sepamos),Zero bugs (that we know of)
+TITLE_SUBTITLE_030,Ahora con más explosiones,Now with extra explosions
+TITLE_SUBTITLE_031,Prohibido dar de comer a los alienígenas,Do not feed the aliens
+TITLE_SUBTITLE_032,"Con la tecnología del mañana, más o menos","With tomorrow's technology, roughly"
+TITLE_SUBTITLE_033,El rail no perdona,The railgun forgives nothing
+TITLE_SUBTITLE_034,"Frío, más frío... congelado","Cold, colder... frozen"
+TITLE_SUBTITLE_035,Cargado de electricidad estática,Fully charged with static
+TITLE_SUBTITLE_036,Las minas no se minan solas,The mines won't mine themselves
+TITLE_SUBTITLE_037,"Tu estación, tus reglas, sus naves","Your station, your rules, their ships"
+TITLE_SUBTITLE_038,Más vale torreta en mano que cien volando,A turret in hand beats a fleet in the sky
+TITLE_SUBTITLE_039,"Ningún asteroide sufrió daños. Bueno, alguno.","No asteroids were harmed. Well, a few."
+TITLE_SUBTITLE_040,Versión del director (el director no lo sabe),Director's cut (the director doesn't know)
+TITLE_SUBTITLE_041,Recomendado por 9 de cada 10 torretas,Recommended by 9 out of 10 turrets
+TITLE_SUBTITLE_042,Lo que pasa en el espacio se queda en el espacio,What happens in space stays in space
+TITLE_SUBTITLE_043,Pulsa una tecla. Cualquiera. Esa no.,Press a key. Any key. Not that one.
+TITLE_SUBTITLE_044,"Abierto 24/7, como los alienígenas","Open 24/7, just like the aliens"
+TITLE_SUBTITLE_045,La galaxia no se defiende sola,The galaxy won't defend itself
+TITLE_SUBTITLE_046,Otro lunes en la estación,Another Monday on the station
+TITLE_SUBTITLE_047,"Ahora sin anuncios. Bueno, menos este.",Now ad-free. Except this one.
+TITLE_SUBTITLE_048,Café ilimitado en la oficina,Unlimited coffee in the office
+TITLE_SUBTITLE_049,El jefe quiere un informe de daños,The boss wants a damage report
+TITLE_SUBTITLE_050,Turno de noche en el sector 7,Night shift in sector 7
+TITLE_SUBTITLE_051,Los misiles también tienen sentimientos,Missiles have feelings too
+TITLE_SUBTITLE_052,Dispara con moderación (no),Fire responsibly (don't)
+TITLE_SUBTITLE_053,"Si se mueve, torreta","If it moves, turret it"
+TITLE_SUBTITLE_054,"Si no se mueve, torreta también","If it doesn't move, turret it anyway"
+TITLE_SUBTITLE_055,Mejor que un salvapantallas,Better than a screensaver
+TITLE_SUBTITLE_056,Aprobado por la Agencia Espacial de Mi Casa,Approved by the Backyard Space Agency
+TITLE_SUBTITLE_057,Sin dragones. Lo sentimos.,No dragons. Sorry.
+TITLE_SUBTITLE_058,"El universo se expande. Tus gastos, también.",The universe expands. So do your costs.
+TITLE_SUBTITLE_059,Lleva casco. Por si acaso.,Wear a helmet. Just in case.
+TITLE_SUBTITLE_060,Ahora con física opcional,Now with optional physics
+TITLE_SUBTITLE_061,Nadie lee estos subtítulos,Nobody reads these subtitles
+TITLE_SUBTITLE_062,"Si lees esto, ya llegas tarde","If you're reading this, you're already late"
+TITLE_SUBTITLE_063,"Gira, apunta, repite","Rotate, aim, repeat"
+TITLE_SUBTITLE_064,"Un clic, mil explosiones","One click, a thousand explosions"
+TITLE_SUBTITLE_065,16x16 píxeles de pura acción,16x16 pixels of pure action
+TITLE_SUBTITLE_066,Los píxeles más afilados de la galaxia,The sharpest pixels in the galaxy
+TITLE_SUBTITLE_067,Las naves vienen por la izquierda. O no.,Ships come from the left. Or not.
+TITLE_SUBTITLE_068,"No hay plan B, hay torreta B","There's no plan B, there's turret B"
+TITLE_SUBTITLE_069,Atención: el espacio es muy grande,Warning: space is really big
+TITLE_SUBTITLE_070,¡Ahora en 2D de verdad!,Now in genuine 2D!
+TITLE_SUBTITLE_071,El hiperespacio no tiene atajos,There are no shortcuts in hyperspace
+TITLE_SUBTITLE_072,Pulsa con cariño,Press gently
+TITLE_SUBTITLE_073,"Esto no es un simulacro. Bueno, sí.","This is not a drill. Well, it is."
+TITLE_SUBTITLE_074,Pilas no incluidas,Batteries not included
+TITLE_SUBTITLE_075,Antes esto era un sector tranquilo,This used to be a quiet sector
+TITLE_SUBTITLE_076,"Hecho a mano, píxel a píxel","Handmade, pixel by pixel"
+TITLE_SUBTITLE_077,Ninguna torreta se queda atrás,No turret left behind
+TITLE_SUBTITLE_078,Aquí las naves pagan peaje en plomo,Ships pay the toll in lead here
+TITLE_SUBTITLE_079,Vuelve antes de la cena,Be home before dinner
+TITLE_SUBTITLE_080,Más brillante que una supernova,Brighter than a supernova
+TITLE_SUBTITLE_081,NOVA no se hace responsable,NOVA takes no responsibility
+TITLE_SUBTITLE_082,Instrucciones: ver oleada 1,Instructions: see wave 1
+TITLE_SUBTITLE_083,Ya puedes dejar de leer y jugar,You can stop reading and play now
+TITLE_SUBTITLE_084,"Todo lo que sube, explota",What goes up must blow up
+TITLE_SUBTITLE_085,Contiene piezas pequeñas (naves),Contains small parts (ships)
+TITLE_SUBTITLE_086,"Se viene a defender, no a mirar","You came to defend, not to sightsee"
+TITLE_SUBTITLE_087,La oficina de quejas está en Marte,Our complaints office is on Mars
+TITLE_SUBTITLE_088,El vacío es más acogedor de lo que parece,The void is cozier than it looks
+TITLE_SUBTITLE_089,Aquí los cometas no conceden deseos,Comets grant no wishes around here
+TITLE_SUBTITLE_090,Cada crédito cuenta,Every credit counts
+TITLE_SUBTITLE_091,Ahorra para la Gauss,Save up for the Gauss
+TITLE_SUBTITLE_092,¿Otra oleada? ¿En serio?,Another wave? Seriously?
+TITLE_SUBTITLE_093,"Tower defense, supuestamente",Allegedly a tower defense
+TITLE_SUBTITLE_094,Lento pero orbital,Slow but orbital
+TITLE_SUBTITLE_095,"Sin gravedad, sin excusas","No gravity, no excuses"
+TITLE_SUBTITLE_096,Funciona mejor con café,Works best with coffee
+TITLE_SUBTITLE_097,La estación se limpia sola (no),The station cleans itself (it doesn't)
+TITLE_SUBTITLE_098,Mantener fuera del alcance de los alienígenas,Keep out of reach of aliens
+TITLE_SUBTITLE_099,Fin de la demo. Es broma.,End of demo. Just kidding.
+TITLE_SUBTITLE_100,Hoy no es un buen día para los invasores,Today is a bad day to invade
+TITLE_SUBTITLE_101,"Gimme gimme love, gimme gimme love","Gimme gimme love, gimme gimme love"
+TITLE_SUBTITLE_102,Añadir un lanzallamas no es buena idea,Adding a flamethrower is not a good idea

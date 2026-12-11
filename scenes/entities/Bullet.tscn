@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://cb7t7fb6qotym" path="res://scripts/entities/Bullet.gd" id="1_hf8mt"]
 
 [node name="Bullet" type="Area2D" unique_id=1659284368]
+physics_interpolation_mode = 1
+monitorable = false
 script = ExtResource("1_hf8mt")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1899481468]

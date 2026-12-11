@@ -29,8 +29,6 @@ const UPGRADE_COST_FACTOR: int = 2
 # Opcional: cañón (mirando hacia arriba) que gira hacia el enemigo sobre la base fija de sprite_frames.
 # "default" es el reposo; las animaciones "fire_0", "fire_1"... (sin loop) se alternan en cada disparo.
 @export var cannon: SpriteFrames
-# Velocidad de giro del cañón en grados por segundo; 0 = apunta al instante.
-@export var turn_speed: float = 0.0
 # Opcional: con esto la torreta no dispara balas ni gira el cañón; lanza una onda en área en cada cooldown.
 # El cañón anima "default" (reposo en loop) y "fire_0" (carga, pulso y enfriamiento, sin loop).
 @export var pulse: PulseData
@@ -51,6 +49,9 @@ const UPGRADE_COST_FACTOR: int = 2
 # Con overheat_shots = 0 (por defecto) no hay sobrecalentamiento.
 @export var overheat_shots: int = 0
 @export var overheat_min_cooldown: float = 0.0
+# Disparos seguidos hasta llegar a overheat_min_cooldown (no más que overheat_shots; con 0 o de más,
+# overheat_shots). Subir overheat_shots no retrasa la llegada: solo alarga el tramo a tope.
+@export var warmup_shots: int = 0
 @export var overheat_time: float = 0.0
 @export var overheat_cool_time: float = 3.0
 # Opcional (torretas de bala): tubos rotativos. El cañón reproduce en bucle su animación "spin" a una
@@ -118,6 +119,7 @@ func get_stats() -> Array[StatEntry]:
 		stats.append(StatEntry.new("targets", "STAT_SALVO", str(salvo_count)))
 	if overheat_shots > 0:
 		stats.append(StatEntry.new("cooldown", "STAT_MAX_RATE", UiFormat.seconds(overheat_min_cooldown)))
+		stats.append(StatEntry.new("targets", "STAT_WARMUP", str(mini(warmup_shots, overheat_shots) if warmup_shots > 0 else overheat_shots)))
 		stats.append(StatEntry.new("targets", "STAT_ENDURANCE", str(overheat_shots)))
 		stats.append(StatEntry.new("duration", "STAT_OVERHEAT", UiFormat.seconds(overheat_time)))
 	var attack: Resource = get_attack()

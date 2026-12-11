@@ -554,13 +554,10 @@ def main() -> None:
 		for i, (core, halo) in enumerate(steps):
 			beam_tile(accent, spark, core, halo, height).save(T + folder + '/rail_beam_%d.png' % i)
 			beam_mouth(accent, core, halo, height).save(T + folder + '/rail_beam_mouth_%d.png' % i)
-	# Mira e impacto del nivel 2: los de antes, de dorado a carmesí
+	# Impacto del nivel 2: el de antes, de dorado a carmesí
 	d = T + 'rail_fusion/'
-	for name in ('laser', 'impact_sheet'):
-		recolor(d + 'rail_%s.png' % name, {'ffb43c': 'ff3c5a', 'e5992e': 'dc2846', 'b46414': '961432', 'dc461e': 'ffaabe',
+	recolor(d + 'rail_impact_sheet.png', {'ffb43c': 'ff3c5a', 'e5992e': 'dc2846', 'b46414': '961432', 'dc461e': 'ffaabe',
 				'8c2a14': '6e1230', '43e0f0': 'ffaabe', '37c7db': 'ff3c5a'})
-	# La mira del nivel 1, en su color
-	recolor(T + 'rail/rail_laser.png', {'f0323c': '37c7db'})
 	# Mejora: una hoja con los frames de la placa y detrás los del cañón
 	old, new = level1(light=0), level2(light=0)
 	bases = []
