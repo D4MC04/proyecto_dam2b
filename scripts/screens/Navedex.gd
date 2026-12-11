@@ -264,6 +264,15 @@ func _select(index: int) -> void:
 	_build_version_tabs()
 	_show_entry(_entries[index])
 
+## Pasa a la siguiente entrada conocida (la tablet de la oficina lo hace sola con la Navedex cerrada).
+func show_next() -> void:
+	var index: int = _selected
+	for i: int in _entries.size():
+		index = posmod(index + 1, _entries.size())
+		if is_known(_entries[index]):
+			break
+	_select(index)
+
 ## Lo que enseña ahora, para que la tablet de la oficina enseñe lo mismo: si está en la pestaña de
 ## torretas, la entrada (o versión) que se ve, las del carrusel, el número de versiones y la elegida.
 func is_turret_tab() -> bool:

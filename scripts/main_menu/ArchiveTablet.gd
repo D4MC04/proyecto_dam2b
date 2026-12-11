@@ -32,16 +32,15 @@ const SHIP_SPEED: float = 14.0
 const BAR_TIME: float = 0.25
 # Las naves y torretas se ven a un tercio, como la Navedex vista desde la oficina.
 const MINI: int = 3
+# Con la Navedex cerrada, cada cuánto pasa sola a la siguiente entrada conocida.
+const CYCLE_TIME: float = 3.0
 
 ## MainMenu lo pone mientras la Navedex está abierta: la tablet se queda sacada aunque el ratón no esté encima.
 var held: bool = false
 ## La Navedex de la que se copia lo que se enseña (la pone MainMenu).
 var navedex: Navedex
 
-# Por SpriteFrames, su animación de reposo en miniatura: [frames de pie, frames tumbados (mirando a la
-# derecha, para cruzar la vitrina), frames por segundo].
-var _minis: Dictionary[SpriteFrames, Array] = {}
-var _lock: Image
+var _lock: Texture2D
 # Color de cada icono de stat (el que más se repite).
 var _icon_colors: Dictionary[Texture2D, Color] = {}
 # Barras: lo que se enseñaba antes, su largo al cambiar y cuándo cambió.
@@ -51,10 +50,19 @@ var _stats: Array[StatEntry] = []
 var _bar_from: Dictionary[String, float] = {}
 var _bar_now: Dictionary[String, float] = {}
 var _bar_since: float = 0.0
-# Vitrina: el mini nivel de la Navedex (mapa real y torreta real, quieto) a un tercio, y de qué es
-# ([lo enseñado, si se conoce, tamaño]).
-var _map: Image
+# Vitrina: el mini nivel de la Navedex (mapa real y torreta real, quieto y sin naves) en un SubViewport
+# a su tamaño de la Navedex, y de qué es ([lo enseñado, si se conoce, tamaño]).
+var _map_view: SubViewport
+var _map_showcase: NavedexShowcase
 var _map_key: Array = []
+# Lo que se pinta suave (a la resolución de la ventana, con filtro lineal, no a píxeles de la oficina):
+# la vitrina (recortada a su caja) y las naves y torretas del carrusel. Se apunta al pintar la pantalla.
+var _showcase_layer: Control
+var _sprite_layer: Control
+var _map_quad: PackedVector2Array = []
+var _ship_draw: Array = []
+var _sprite_draws: Array[Array] = []
+var _cycle_time: float = 0.0
 var _lift: float = 0.0
 var _tablet: Dictionary
 var _screen: Dictionary
@@ -65,37 +73,33 @@ func _ready() -> void:
 	_tablet = OfficeLayout.CENTER.tablet
 	_screen = _tablet.screen
 	_source = OfficePaint.quad_source_size(_screen)
-	_lock = make_mini(TurretButton.get_locked_texture(Vector2i(CELL - 2, CELL - 2) * MINI))
+	_lock = TurretButton.get_locked_texture(Vector2i(CELL - 2, CELL - 2) * MINI)
+	_showcase_layer = _add_layer(true, _draw_showcase_layer)
+	_sprite_layer = _add_layer(false, _draw_sprite_layer)
+
+func _add_layer(clip: bool, draw: Callable) -> Control:
+	var layer: Control = Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.clip_contents = clip
+	layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	layer.draw.connect(draw)
+	add_child(layer)
+	return layer
 
 func _process(delta: float) -> void:
 	_lift = lerpf(_lift, 1.0 if hovered or held else 0.0, minf(1.0, delta * LIFT_SPEED))
+	# Cerrada, la Navedex va pasando sola de una entrada a otra (y la tablet con ella).
+	_cycle_time += delta
+	if held or navedex == null or navedex.visible:
+		_cycle_time = 0.0
+	elif _cycle_time >= CYCLE_TIME:
+		_cycle_time = 0.0
+		navedex.show_next()
 	super(delta)
 
 ## Caja de la tablet sacada (con el ratón encima), en coordenadas de la vista.
 func get_lifted_rect() -> Rect2:
 	return Rect2(_tablet.x, _tablet.y - LIFT, _tablet.w, _tablet.h)
-
-## Sprite a un tercio: cada bloque de 3x3 toma el color que más se repite en él (sin mezclar colores),
-## o transparente si casi no hay sprite.
-static func make_mini(texture: Texture2D) -> Image:
-	return _shrink(texture.get_image())
-
-static func _shrink(image: Image) -> Image:
-	if image.is_compressed():
-		image.decompress()
-	image.convert(Image.FORMAT_RGBA8)
-	var size: Vector2i = (image.get_size() + Vector2i(MINI - 1, MINI - 1)) / MINI
-	var mini: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
-	for y: int in size.y:
-		for x: int in size.x:
-			var block: Rect2i = Rect2i(x * MINI, y * MINI, MINI, MINI).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
-			var counts: Dictionary[Color, int] = _count_colors(image, block)
-			var solid: int = 0
-			for color: Color in counts:
-				solid += counts[color]
-			if solid * 2 >= MINI * MINI - 1:
-				mini.set_pixel(x, y, _most_common(counts))
-	return mini
 
 static func _count_colors(image: Image, block: Rect2i) -> Dictionary[Color, int]:
 	var counts: Dictionary[Color, int] = {}
@@ -113,26 +117,11 @@ static func _most_common(counts: Dictionary[Color, int]) -> Color:
 			best = color
 	return best
 
-# Miniaturas de la animación de reposo de `frames`, hechas la primera vez que se piden.
-func _mini_of(frames: SpriteFrames) -> Array:
-	if not _minis.has(frames):
-		var animation: StringName = IdlePreview.idle_animation(frames)
-		var upright: Array[Image] = []
-		var flying: Array[Image] = []
-		for i: int in frames.get_frame_count(animation):
-			var mini: Image = make_mini(frames.get_frame_texture(animation, i))
-			upright.append(mini)
-			var turned: Image = mini.duplicate()
-			turned.rotate_90(CLOCKWISE)
-			flying.append(turned)
-		_minis[frames] = [upright, flying, frames.get_animation_speed(animation)]
-	return _minis[frames]
-
-# Frame que toca ahora de la miniatura (de pie o tumbada), en bucle a la velocidad de su animación.
-func _mini_frame(frames: SpriteFrames, flying: bool) -> Image:
-	var mini: Array = _mini_of(frames)
-	var list: Array = mini[1 if flying else 0]
-	return list[int(time * float(mini[2])) % list.size()]
+# Frame que toca ahora de la animación de reposo de `frames`, en bucle a su velocidad.
+func _frame_now(frames: SpriteFrames) -> Texture2D:
+	var animation: StringName = IdlePreview.idle_animation(frames)
+	var count: int = frames.get_frame_count(animation)
+	return frames.get_frame_texture(animation, int(time * frames.get_animation_speed(animation)) % count)
 
 func _icon_color(icon: Texture2D) -> Color:
 	if not _icon_colors.has(icon):
@@ -158,8 +147,13 @@ func _draw_object() -> void:
 	var origin: Vector2i = Vector2i(to_local_point(Vector2(_tablet.x, _tablet.y - lift)))
 	var turrets: bool = navedex != null and navedex.is_turret_tab()
 	draw_texture(TABLET_TURRETS if turrets else TABLET, origin)
+	_map_quad = []
+	_ship_draw = []
+	_sprite_draws.clear()
 	if navedex != null:
 		_draw_screen(origin, turrets)
+	_showcase_layer.queue_redraw()
+	_sprite_layer.queue_redraw()
 	if hovered:
 		_quad_rect(Rect2i(0, int(time * 50.0) % _source.y, _source.x, 2), Color(OfficePaint.CYAN_LIGHT, 0.3), origin)
 
@@ -303,17 +297,22 @@ func _draw_showcase(origin: Vector2i, box: Rect2i, data: InspectableData, known:
 	_quad_rect(box, OfficePaint.SCREEN, origin)
 	var key: Array = [data, known, box.size]
 	if key != _map_key:
-		_capture_map(key)
-	if _map != null:
-		_draw_image(origin, _map, box.position, box, true, false)
+		_show_map(key)
+	var inner: Rect2i = box.grow(-1)
+	_map_quad = PackedVector2Array([_to_office(origin, inner.position), _to_office(origin, Vector2(inner.end.x, inner.position.y)),
+			_to_office(origin, Vector2(inner.end.x, inner.end.y - 1)) + Vector2(0, 1), _to_office(origin, Vector2(inner.position.x, inner.end.y - 1)) + Vector2(0, 1)])
+	var bounds: Rect2 = Rect2(_map_quad[0], Vector2.ZERO)
+	for point: Vector2 in _map_quad:
+		bounds = bounds.expand(point)
+	_showcase_layer.position = bounds.position
+	_showcase_layer.size = bounds.size
 	if not turret:
 		# La nave elegida cruza el pasillo (a media altura, como en la Navedex) de izquierda a derecha.
-		var inner: Rect2i = box.grow(-1)
-		var ship: Image = _mini_frame(data.get_inspect_frames()[0], true)
-		var lap: float = float(inner.size.x + ship.get_width()) / SHIP_SPEED
-		var x: int = inner.position.x - ship.get_width() + roundi(fmod(time, lap) * SHIP_SPEED)
-		@warning_ignore("integer_division")
-		_draw_image(origin, ship, Vector2i(x, inner.get_center().y - ship.get_height() / 2), inner, known)
+		var texture: Texture2D = _frame_now(data.get_inspect_frames()[0])
+		var length: float = texture.get_height() / float(MINI)
+		var lap: float = (inner.size.x + length) / SHIP_SPEED
+		var center: Vector2 = Vector2(inner.position.x - length / 2.0 + fmod(time, lap) * SHIP_SPEED, inner.get_center().y)
+		_ship_draw = [texture, _to_office(origin, center), Color.WHITE if known else Color.BLACK]
 	# Borde y escuadras.
 	for edge: Rect2i in [Rect2i(box.position.x, box.position.y, box.size.x, 1), Rect2i(box.position.x, box.end.y - 1, box.size.x, 1),
 			Rect2i(box.position.x, box.position.y, 1, box.size.y), Rect2i(box.end.x - 1, box.position.y, 1, box.size.y)]:
@@ -324,30 +323,57 @@ func _draw_showcase(origin: Vector2i, box: Rect2i, data: InspectableData, known:
 		_quad_rect(Rect2i(corner.x, box.end.y - 1 if bottom else box.position.y, 3, 1), OfficePaint.CYAN, origin)
 		_quad_rect(Rect2i(box.end.x - 1 if right else box.position.x, corner.y, 1, 3), OfficePaint.CYAN, origin)
 
-# Saca una foto del mini nivel de la Navedex (el mismo NavedexShowcase, al triple del hueco de la
-# tablet, parado y sin naves) y la pasa a un tercio en _map. Tarda unos fotogramas en pintarse.
-func _capture_map(key: Array) -> void:
+# El mini nivel de la Navedex (el mismo NavedexShowcase, al triple del hueco de la tablet) en un
+# SubViewport parado y sin naves; su imagen se pinta suave en la vitrina.
+func _show_map(key: Array) -> void:
 	_map_key = key
+	if _map_view == null:
+		_map_view = SubViewport.new()
+		_map_view.process_mode = Node.PROCESS_MODE_DISABLED
+		_map_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		_map_showcase = NavedexShowcase.new()
+		_map_view.add_child(_map_showcase)
+		add_child(_map_view)
 	var size: Vector2i = (key[2] as Vector2i) * MINI
-	var viewport: SubViewport = SubViewport.new()
-	viewport.size = size
-	viewport.process_mode = Node.PROCESS_MODE_DISABLED
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-	var showcase: NavedexShowcase = NavedexShowcase.new()
-	showcase.size = Vector2(size)
-	viewport.add_child(showcase)
-	add_child(viewport)
-	showcase.show_data(key[0], key[1])
-	# Las naves de la vitrina se quitan: en la foto se quedarían congeladas.
-	for node: Node in showcase.find_children("*", "", true, false):
+	_map_view.size = size
+	_map_showcase.size = Vector2(size)
+	_map_showcase.show_data(key[0], key[1])
+	# Las naves de la vitrina se quitan: se quedarían congeladas.
+	for node: Node in _map_showcase.find_children("*", "", true, false):
 		if node is Enemy:
 			(node as Enemy).hide()
-	for i: int in 3:
-		await RenderingServer.frame_post_draw
-	if _map_key == key:
-		_map = _shrink(viewport.get_texture().get_image())
-	viewport.queue_free()
+
+func _draw_showcase_layer() -> void:
+	if _map_quad.is_empty():
+		return
+	var shift: Vector2 = -_showcase_layer.position
+	var points: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in _map_quad:
+		points.append(point + shift)
+	_showcase_layer.draw_polygon(points, PackedColorArray([Color.WHITE]),
+			PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]), _map_view.get_texture())
+	if not _ship_draw.is_empty():
+		# De pie mira arriba: girada un cuarto a la derecha cruza mirando a la derecha.
+		var texture: Texture2D = _ship_draw[0]
+		var size: Vector2 = texture.get_size() / float(MINI)
+		_showcase_layer.draw_set_transform(_ship_draw[1] + shift, PI / 2.0)
+		_showcase_layer.draw_texture_rect(texture, Rect2(-size / 2.0, size), false, _ship_draw[2])
+		_showcase_layer.draw_set_transform(Vector2.ZERO)
+
+func _draw_sprite_layer() -> void:
+	for item: Array in _sprite_draws:
+		_sprite_layer.draw_texture_rect(item[0], item[1], false, item[2])
+
+# Punto de la pantalla de frente (en píxeles de _source) llevado al trapecio, en coordenadas locales.
+func _to_office(origin: Vector2i, point: Vector2) -> Vector2:
+	var span: Vector2 = OfficePaint.quad_span(_screen, clampi(int(point.y), 0, _source.y - 1))
+	return Vector2(origin) + Vector2(span.x + point.x * (span.y - span.x) / _source.x, _screen.top + point.y)
+
+# Sprite a un tercio, centrado en `center` (de la pantalla de frente), recto y suave.
+func _add_sprite(origin: Vector2i, texture: Texture2D, center: Vector2, color: Color = Color.WHITE) -> void:
+	var size: Vector2 = texture.get_size() / float(MINI)
+	var at: Vector2 = _to_office(origin, center)
+	_sprite_draws.append([texture, Rect2((at - size / 2.0).round(), size), color])
 
 func _draw_carousel(origin: Vector2i, y: int) -> void:
 	var cells: Array[InspectableData] = navedex.get_carousel()
@@ -369,26 +395,13 @@ func _draw_carousel(origin: Vector2i, y: int) -> void:
 		_quad_rect(cell.grow(-1), SELECTED_FILL if on else OfficePaint.SCREEN_DARK, origin)
 		var data: InspectableData = cells[i]
 		var known: bool = navedex.is_known(data)
+		var center: Vector2 = Vector2(cell.position) + Vector2(cell.size) / 2.0
 		if data is TurretData and not known:
-			_draw_image(origin, _lock, cell.get_center() - _lock.get_size() / 2, cell.grow(-1))
+			_add_sprite(origin, _lock, center)
 			continue
 		for layer: SpriteFrames in data.get_inspect_frames():
-			var mini: Image = _mini_frame(layer, false) if on else _mini_of(layer)[0][0]
-			_draw_image(origin, mini, cell.get_center() - mini.get_size() / 2, cell.grow(-1), known)
-
-# Imagen en miniatura píxel a píxel (sigue el trapecio como lo demás), recortada a `clip`; en
-# silueta negra si `colored` es false.
-# `straight`: la imagen va recta, con el ancho de la fila de su centro, para que las naves y torretas no
-# se tuerzan con un escalón (el mapa de la vitrina sí sigue la inclinación, como el resto de la pantalla).
-func _draw_image(origin: Vector2i, image: Image, at: Vector2i, clip: Rect2i, colored: bool = true, straight: bool = true) -> void:
-	@warning_ignore("integer_division")
-	var center_row: int = at.y + image.get_height() / 2 if straight else -1
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var pixel: Color = image.get_pixel(x, y)
-			if pixel.a > 0.0 and clip.has_point(at + Vector2i(x, y)):
-				OfficePaint.quad_rect(self, _screen, _source, Rect2i(at.x + x, at.y + y, 1, 1), pixel if colored else Color.BLACK,
-						origin, center_row)
+			var texture: Texture2D = _frame_now(layer) if on else layer.get_frame_texture(IdlePreview.idle_animation(layer), 0)
+			_add_sprite(origin, texture, center, Color.WHITE if known else Color.BLACK)
 
 # Los corchetes siguen el contorno inclinado de la bandeja.
 func hover_quad() -> PackedVector2Array:
