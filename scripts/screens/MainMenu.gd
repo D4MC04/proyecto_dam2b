@@ -116,6 +116,7 @@ func _ready() -> void:
 	_update_edges()
 	stats_close_up.painter = combat_scoreboard.painter
 	access_panel.close_up = access_close_up
+	archive_tablet.navedex = navedex
 	sectors_close_up.lights = $Office/Views/CenterView/Lights
 	var quit_button: Button = %QuitButton
 	quit_button.add_theme_stylebox_override(&"hover_pressed", quit_button.get_theme_stylebox(&"hover"))

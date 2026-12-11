@@ -455,8 +455,9 @@ def build_tray(cv, ys, xs):
     return bbox_of(m), plane_corners(X0, y0, X1, y1), [xa, yl, xb - xa, 1]
 
 
-def build_tablet(ys, xs):
-    """Terminal de mano militar apoyado en el plano: carcasa de metal, asas y botones abajo."""
+def build_tablet(ys, xs, lit=0, file="tablet.png"):
+    """Terminal de mano militar apoyado en el plano: carcasa de metal, asas y botones abajo. `lit` es
+    el botón encendido (0 NAVES, 1 TORRETAS): la tablet enseña la pestaña en la que se dejó la Navedex."""
     X0, y0, X1, y1 = TAB
     full = Canvas(W, H)
     # La carcasa va entre las asas.
@@ -485,18 +486,22 @@ def build_tablet(ys, xs):
     full.px[plane_rect(ys, xs, sx0 + 2, ty - 1, sx1 - 2, ty + 2)] = OUT
     full.px[plane_rect(ys, xs, sx0 + 3, ty, sx1 - 3, ty + 1)] = C2
     full.px[plane_rect(ys, xs, sx0 + 3, ty, sx0 + 7, ty + 1) | plane_rect(ys, xs, sx1 - 7, ty, sx1 - 3, ty + 1)] = C1
-    # Botones físicos (NAVES encendido, TORRETAS y VOLVER) con su piloto encima.
+    # Botones físicos (NAVES, TORRETAS y VOLVER; encendido el de `lit`) con su piloto encima.
     bty0, bty1 = y1 - 21, y1 - 8
     bx = bx0 + (bx1 - bx0 - 3 * TAB_BUTTON_W - 2 * TAB_BUTTON_GAP) // 2
     for i in range(3):
-        bm = plane_rect(ys, xs, bx, bty0, bx + TAB_BUTTON_W, bty1)
-        if i == 0:
+        # Rectos (sin seguir la inclinación): en 13 filas la inclinación es un solo salto de 1 px a
+        # media altura, que se lee como un quiebro. Van donde cae su centro en el plano.
+        ymid = (bty0 + bty1) / 2
+        bxa = rnd(to_screen(bx, ymid))
+        bm = (xs >= bxa) & (xs < rnd(to_screen(bx + TAB_BUTTON_W, ymid))) & (ys >= bty0) & (ys < bty1)
+        if i == lit:
             bevel(full, bm, [OUT, (C3, C2, C1)], body=C2)
         else:
             bevel(full, bm, [OUT, (M2, M1, M0)], body=M1)
         lx = rnd(to_screen(bx + TAB_BUTTON_W / 2, bty0 - 4))
         full.rect(lx - 3, bty0 - 6, 6, 3, OUT)
-        full.rect(lx - 2, bty0 - 5, 4, 1, TAB_LEDS[i] if i == 0 else D2)
+        full.rect(lx - 2, bty0 - 5, 4, 1, TAB_LEDS[i] if i == lit else D2)
         bx += TAB_BUTTON_W + TAB_BUTTON_GAP
     solid = face.copy()
     for dd in range(1, len(TAB_EDGE) + 1):
@@ -506,7 +511,7 @@ def build_tablet(ys, xs):
     rows = np.where(full.px[..., 3].any(1))[0]
     x0, x1, y0_, y1_ = int(cols.min()), int(cols.max()) + 1, int(rows.min()), int(rows.max()) + 1
     from PIL import Image
-    Image.fromarray(full.px[y0_:y1_, x0:x1], "RGBA").save(os.path.join(OUT_DIR, "tablet.png"))
+    Image.fromarray(full.px[y0_:y1_, x0:x1], "RGBA").save(os.path.join(OUT_DIR, file))
     return {"x": int(x0), "y": int(y0_), "w": int(x1 - x0), "h": int(y1_ - y0_),
             "screen": quad_of(scr[y0_:y1_, x0:x1]), "shadow": quad_of(solid, 0, 0)}
 
@@ -520,6 +525,7 @@ def main():
     cv.save("center_static.png")
     opt_close = build_options_close()
     tablet = build_tablet(ys, xs)
+    build_tablet(ys, xs, 1, "tablet_turrets.png")
     meta = {"table_in": table_in, "table_out": table_out, "opt": opt, "opt_close": opt_close, "tablet": tablet, "tray": tray,
             "tray_quad": tray_quad, "tray_light": tray_light, "leds": LEDS, "sill": SILL, "top": SEAM,
             "strip": {"y": TUBE_Y, "h": TUBE_H, "clamps": clamps}}

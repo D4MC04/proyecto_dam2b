@@ -128,7 +128,7 @@ func _ready() -> void:
 		cell.add_child(lock)
 		_locks.append(lock)
 	_build_ability_card()
-	_open_tab(TAB_ENEMIES)
+	_open_tab(TAB_TURRETS)
 	visibility_changed.connect(_on_visibility_changed)
 
 # Un clic izquierdo fuera del terminal (el marco que pinta `_draw`) cierra la Navedex, como Volver.
@@ -260,7 +260,7 @@ func _select(index: int) -> void:
 		var data: InspectableData = _entries[posmod(index + i - CAROUSEL_CELLS / 2, _entries.size())]
 		var cell: EnemyCell = _cells[i]
 		cell.setup(data, 0)
-		var known: bool = _is_known(data)
+		var known: bool = is_known(data)
 		_locks[i].visible = not known and data is TurretData
 		cell.icon_rect.modulate = Color.WHITE if known else Color.TRANSPARENT if data is TurretData else Color.BLACK
 		@warning_ignore("integer_division")
@@ -274,8 +274,43 @@ func _select(index: int) -> void:
 	_build_version_tabs()
 	_show_entry(_entries[index])
 
-# Naves: si ya han salido en una partida. Torretas: ver GameState.knows_turret().
-func _is_known(data: InspectableData) -> bool:
+## Pasa a la siguiente entrada conocida (la tablet de la oficina lo hace sola con la Navedex cerrada).
+func show_next() -> void:
+	var index: int = _selected
+	for i: int in _entries.size():
+		index = posmod(index + 1, _entries.size())
+		if is_known(_entries[index]):
+			break
+	_select(index)
+
+## Lo que enseña ahora, para que la tablet de la oficina enseñe lo mismo: si está en la pestaña de
+## torretas, la entrada (o versión) que se ve, las del carrusel, el número de versiones y la elegida.
+func is_turret_tab() -> bool:
+	return not _entries.is_empty() and _entries[0] is TurretData
+
+func get_shown() -> InspectableData:
+	return _versions[_version_index] if not _versions.is_empty() else _entries[_selected]
+
+func get_carousel() -> Array[InspectableData]:
+	var cells: Array[InspectableData] = []
+	for i: int in CAROUSEL_CELLS:
+		@warning_ignore("integer_division")
+		cells.append(_entries[posmod(_selected + i - CAROUSEL_CELLS / 2, _entries.size())])
+	return cells
+
+func get_version_count() -> int:
+	return _versions.size()
+
+func get_version_index() -> int:
+	return _version_index
+
+## Largo de la barra de un stat (de 0 a 1), como lo pinta la Navedex; -1 si no lleva barra.
+func get_bar_ratio(entry: StatEntry) -> float:
+	var top: float = _stat_max.get(entry.label, 0.0)
+	return clampf(entry.value.to_float() / top, 0.0, 1.0) if top > 0.0 else -1.0
+
+## Naves: si ya han salido en una partida. Torretas: ver GameState.knows_turret().
+func is_known(data: InspectableData) -> bool:
 	if data is TurretData:
 		return GameState.knows_turret(data as TurretData)
 	return GameState.has_seen_enemy(data as EnemyData)
@@ -293,7 +328,7 @@ func _build_version_tabs() -> void:
 		tab.queue_free()
 	for i: int in _versions.size():
 		var version: TurretData = _versions[i]
-		var known: bool = _is_known(version)
+		var known: bool = is_known(version)
 		var tab: Button = Button.new()
 		tab.custom_minimum_size.y = VERSION_TAB_HEIGHT
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -333,7 +368,7 @@ func _build_version_tabs() -> void:
 		version_tabs.add_child(tab)
 
 func _show_entry(data: InspectableData) -> void:
-	var seen: bool = _is_known(data)
+	var seen: bool = is_known(data)
 	var turret: TurretData = data as TurretData
 	if turret != null:
 		for i: int in version_tabs.get_child_count():
