@@ -167,12 +167,10 @@ def light_slot(g: Grid, frame: int) -> None:
 	for x in (4, 5):
 		for y in range(19, 24):
 			g.put(x, y, '3')
-	# Punta: en la última columna la fila de abajo de la luz es contorno (el borde de abajo sigue recto) y
-	# la tapa cierra las filas de la luz
+	# Tapa de la punta: cierra las filas de la luz hasta el contorno de abajo, sin pasar de él
 	last = SLOT_CAP + 1
 	top = SLOT_TOP[last]
-	g.put(last, top + 3, 'O')
-	for k in range(1, 6):
+	for k in range(1, 5):
 		g.put(SLOT_CAP, top + k, 'O')
 
 
