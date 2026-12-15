@@ -4,9 +4,9 @@ Uso (desde la raíz del proyecto):
 	python scripts/tools/make_minigun.py              # escribe los PNG
 	python scripts/tools/make_minigun.py --preview D  # solo una lámina ampliada en D
 
-Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de 32x32 del giro: el
-primero es también el reposo), minigun_cannon_off_sheet.png (los mismos frames con la luz apagada, que el
-juego funde encima cuando los tubos se paran), minigun_full_up.png (icono: placa y cañón en reposo),
+Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de 32x32 del giro),
+minigun_cannon_off_sheet.png (los mismos frames con la luz apagada: el primero es el reposo, y el juego los
+funde encima cuando los tubos se paran), minigun_full_up.png (icono: placa y cañón en reposo, apagado),
 minigun_flash_sheet.png (3 frames de 16x16), minigun_bullet_sheet.png (2 frames de 4x8) y
 minigun_impact_sheet.png (4 frames de 16x16). La Minigun pesada (minigun_fusion/) la sigue generando
 make_minigun.gd.
@@ -358,7 +358,7 @@ def build() -> dict:
 	base = plate().image()
 	cannons = [cannon(f).image() for f in range(FRAMES)]
 	icon = base.copy()
-	icon.alpha_composite(cannons[0])
+	icon.alpha_composite(cannon(0, False).image())
 	return {
 		'minigun_base.png': base,
 		'minigun_cannon_sheet.png': strip(cannons),
