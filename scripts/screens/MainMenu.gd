@@ -122,6 +122,7 @@ func _ready() -> void:
 	_update_edges()
 	stats_close_up.painter = combat_scoreboard.painter
 	access_panel.close_up = access_close_up
+	archive_tablet.navedex = navedex
 	sectors_close_up.lights = $Office/Views/CenterView/Lights
 	var quit_button: Button = %QuitButton
 	quit_button.add_theme_stylebox_override(&"hover_pressed", quit_button.get_theme_stylebox(&"hover"))
@@ -153,6 +154,18 @@ func _ready() -> void:
 	# La primera vez en la oficina después del nivel de emergencia, NOVA la enseña.
 	if not GameState.office_tutorial_done:
 		office_tutorial.start(GameState.tutorial_won, radar_console, options_console)
+
+# Con la mesa del radar acercada, un clic izquierdo fuera de ella cierra Sectores (como Escape). Los clics
+# dentro de la mesa siguen a la pantalla. No cierra con el zoom o un salto en marcha ni con el tutorial.
+func _input(event: InputEvent) -> void:
+	if _panel != level_selection_panel or _jumping or _leaving or _zooming or office_tutorial.is_running():
+		return
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not sectors_close_up.get_body_rect().has_point(click.position):
+		get_viewport().set_input_as_handled()
+		_close_panel()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _jumping or _leaving or _zooming:
