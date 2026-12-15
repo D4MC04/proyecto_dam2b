@@ -101,6 +101,28 @@ func _process(delta: float) -> void:
 func get_lifted_rect() -> Rect2:
 	return Rect2(_tablet.x, _tablet.y - LIFT, _tablet.w, _tablet.h)
 
+## Terminal de la Navedex (Navedex.FRAME_SIZE) con la forma de la tablet sacada, en la vista: el
+## trapecio que deja su pantalla (Navedex.SCREEN_RECT) justo sobre la de la tablet, con sus lados
+## alargados por arriba y por abajo. MainMenu cambia la tablet por la Navedex con esta forma.
+func get_face() -> SectorsCloseUp.Trapezoid:
+	var origin: Vector2 = get_lifted_rect().position
+	var screen: Rect2 = Rect2(Navedex.SCREEN_RECT)
+	var frame: Vector2 = Vector2(Navedex.FRAME_SIZE)
+	var screen_top: float = origin.y + _screen.top
+	# Filas de la vista por fila del terminal.
+	var rows: float = (_screen.bot + 1 - _screen.top) / screen.size.y
+	var top: float = screen_top - screen.position.y * rows
+	var bottom: float = screen_top + (frame.y - screen.position.y) * rows
+	# Extremos del terminal en la fila `y` de la vista, a partir de los de la pantalla de la tablet.
+	var span: Callable = func(y: float) -> Vector2:
+		var v: float = (y - screen_top) / (_screen.bot + 1 - _screen.top)
+		var left: float = origin.x + lerpf(_screen.tl, _screen.bl, v)
+		var per_pixel: float = (origin.x + lerpf(_screen.tr, _screen.br, v) - left) / screen.size.x
+		return Vector2(left - screen.position.x * per_pixel, left + (frame.x - screen.position.x) * per_pixel)
+	var top_span: Vector2 = span.call(top)
+	var bottom_span: Vector2 = span.call(bottom)
+	return SectorsCloseUp.Trapezoid.new(top, bottom, top_span.x, top_span.y, bottom_span.x, bottom_span.y)
+
 static func _count_colors(image: Image, block: Rect2i) -> Dictionary[Color, int]:
 	var counts: Dictionary[Color, int] = {}
 	for y: int in range(block.position.y, block.end.y):

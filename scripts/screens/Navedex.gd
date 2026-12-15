@@ -80,6 +80,8 @@ const VERSION_TEXT_COLOR: Color = Color(0.7450981, 0.98039216, 1.0)
 # Lo de la pestaña abierta y cuál está elegido.
 var _entries: Array[InspectableData] = []
 var _selected: int = 0
+# Si estaba visible la última vez que emitió visibility_changed.
+var _was_visible: bool = false
 # Desplazamiento del carrusel al pasar de una entrada a otra (puestos que faltan por deslizar).
 var _slide: float = 0.0
 var _slide_tween: Tween
@@ -251,7 +253,12 @@ func _collect_stat_max(data: InspectableData) -> void:
 		entry_data = turret.fusion if turret != null else null
 
 # Al abrirse se refresca lo visto, por si se jugó una partida desde la última vez.
+# Solo al pasar de oculta a visible: MainMenu la cambia de sitio durante el zoom (CloseUpViewport), lo
+# que también emite visibility_changed, y ahí no debe reiniciarse.
 func _on_visibility_changed() -> void:
+	if visible == _was_visible:
+		return
+	_was_visible = visible
 	if visible:
 		_bar_ratios.clear()
 		_select(_selected)
@@ -267,6 +274,10 @@ func _step(step: int) -> void:
 	_slide_tween.tween_method(_set_slide, float(step), 0.0, SLIDE_TIME)
 
 ## Cuánto falta para que el carrusel termine de deslizarse, en puestos (0 = quieto).
+## Caja del terminal de frente, para que MainMenu sepa adónde acercarse.
+func get_body_rect() -> Rect2:
+	return Rect2(tablet.position, Vector2(FRAME_SIZE * SCALE))
+
 func get_slide() -> float:
 	return _slide
 

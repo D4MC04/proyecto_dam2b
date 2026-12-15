@@ -111,6 +111,8 @@ var _viewport: SubViewport
 # Aumento del mini nivel en uso (SHIP_ZOOM o TURRET_ZOOM).
 var _zoom: float = SHIP_ZOOM
 var _border: Control
+# Si se veía la última vez que cambió la visibilidad (para reiniciar solo al aparecer).
+var _shown: bool = false
 # Todo lo del mini nivel cuelga de aquí; se rehace al cambiar de dato o de tamaño.
 var _level: Node2D
 var _path: Path2D
@@ -157,12 +159,16 @@ func _ready() -> void:
 	_border.draw.connect(_draw_border)
 	add_child(_border)
 
-# Con la Navedex cerrada el mini nivel se para (y no suena).
+# Con la Navedex cerrada el mini nivel se para (y no suena), y al abrirla vuelve a empezar. Solo al
+# pasar de oculta a visible y dentro del árbol: MainMenu la cambia de sitio durante el zoom
+# (CloseUpViewport), lo que también avisa, y ahí no debe reiniciarse.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and _viewport != null:
-		_viewport.process_mode = Node.PROCESS_MODE_INHERIT if is_visible_in_tree() else Node.PROCESS_MODE_DISABLED
-		if is_visible_in_tree():
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _viewport != null and is_inside_tree():
+		var shown: bool = is_visible_in_tree()
+		_viewport.process_mode = Node.PROCESS_MODE_INHERIT if shown else Node.PROCESS_MODE_DISABLED
+		if shown and not _shown:
 			_rebuild()
+		_shown = shown
 
 ## Enseña la escena de `data`; `known` en falso deja la nave en silueta y sin habilidad, o la torreta con candado.
 func show_data(data: InspectableData, known: bool) -> void:
