@@ -57,6 +57,12 @@ const CODE_BONUS_MONEY: int = 100
 
 @onready var office: Control = $Office
 @onready var views: Control = $Office/Views
+@onready var center_view: Control = $Office/Views/CenterView
+@onready var right_view: Control = $Office/Views/RightView
+# Continuación falsa de la vista izquierda y de la central por la derecha (ver _show_continuation()).
+@onready var left_continuation: TextureRect = $Office/Views/LeftView/RoomContinuation
+@onready var center_continuation: TextureRect = $Office/Views/CenterView/RoomContinuation
+@onready var center_lights: OfficeLights = $Office/Views/CenterView/Lights
 @onready var radar_console: RadarConsole = $Office/Views/CenterView/RadarConsole
 @onready var radar_viewport: SubViewport = $RadarViewport
 @onready var space: Node2D = $Space
@@ -339,6 +345,14 @@ func _zoom_office(focus: Vector2, final_scale: Vector2, target: Vector2, amount:
 	space.scale = zoom
 	space.position = offset + Vector2(views.position.x, 0.0) * zoom
 
+# Al acercarse a un objeto pegado al borde derecho de su vista (el monitor de stats, la consola de
+# opciones) se ve un poco más allá del borde: mientras dura el zoom (`amount` > 0) la vista de al lado
+# se oculta y en su lugar se ve `continuation`, la habitación de la vista que sigue (pared, techo, suelo,
+# consola), dibujada por los generadores de la oficina como si la vista fuera más ancha.
+func _show_continuation(continuation: TextureRect, neighbor: Control, amount: float) -> void:
+	continuation.visible = amount > 0.0
+	neighbor.visible = not continuation.visible
+
 # --- Mesa del radar ------------------------------------------------------------------------
 
 # La vista se acerca a la mesa (la oficina tal cual, sin enderezar nada) y hacia el final la mesa de
@@ -425,6 +439,9 @@ func _set_options_zoom(amount: float) -> void:
 	_zoom_office(console.get_center(), Vector2.ONE * (body.size.y / console.size.y), body.get_center(), amount)
 	options_close_up.modulate.a = smoothstep(CLOSE_UP_FADE_START, 1.0, amount)
 	options_close_up.visible = amount > CLOSE_UP_FADE_START
+	_show_continuation(center_continuation, right_view, amount)
+	# El destello del tubo de la barra de luz sigue por la continuación en vez de cortarse en el borde.
+	center_lights.overflow_right = int(center_continuation.size.x) if center_continuation.visible else 0
 
 # --- Monitor de stats ----------------------------------------------------------------------
 
@@ -436,6 +453,7 @@ func _set_stats_zoom(amount: float) -> void:
 	_zoom_office(Vector2(screen[0], screen[1]), Vector2.ONE * StatsCloseUp.BODY_SCALE,
 			stats_close_up.get_screen_rect().position, amount, true)
 	stats_close_up.visible = amount >= 1.0
+	_show_continuation(left_continuation, center_view, amount)
 
 # --- Panel de acceso -----------------------------------------------------------------------
 
