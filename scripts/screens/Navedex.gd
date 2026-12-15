@@ -27,6 +27,7 @@ const TAB_TURRETS: int = 1
 const CELL_SCENE: PackedScene = preload("res://scenes/level_ui/EnemyCell.tscn")
 const UNKNOWN_TEXT: String = "???"
 # Carrusel: celdas a la vista (la del medio es la elegida) y su lado.
+const SLIDE_TIME: float = 0.18
 const CAROUSEL_CELLS: int = 5
 const CELL_SIZE: int = 40
 const ARROW_SIZE: int = 28
@@ -34,7 +35,6 @@ const ARROW_SIZE: int = 28
 # MainMenu acerca la oficina hasta ese aumento, así que queda encima de la tablet de la oficina.
 const SCALE: int = 3
 # Alto de la vitrina: mínimo en las naves y fijo en las torretas (cabe con la que más texto lleva).
-const SHIP_SHOWCASE_MIN_HEIGHT: float = 112.0
 const TURRET_SHOWCASE_HEIGHT: float = 112.0
 const FRAME_SIZE: Vector2i = Vector2i(147, 178)
 # Carcasa (con las esquinas de arriba a la izquierda y abajo a la derecha cortadas), asas y pantalla.
@@ -80,6 +80,9 @@ const VERSION_TEXT_COLOR: Color = Color(0.7450981, 0.98039216, 1.0)
 # Lo de la pestaña abierta y cuál está elegido.
 var _entries: Array[InspectableData] = []
 var _selected: int = 0
+# Desplazamiento del carrusel al pasar de una entrada a otra (puestos que faltan por deslizar).
+var _slide: float = 0.0
+var _slide_tween: Tween
 var _cells: Array[EnemyCell] = []
 # El candado de cada celda, encima de ella.
 var _locks: Array[TextureRect] = []
@@ -94,6 +97,9 @@ var _bar_ratios: Dictionary[String, float] = {}
 var _ability_card: PanelContainer
 var _ability_name: Label
 var _ability_text: Label
+# Ficha cifrada de una nave sin ver: sus barras y los textos de cada fila (etiqueta y valor, por fila).
+var _cipher_bars: Array[ColorRect] = []
+var _cipher_labels: Array[Label] = []
 
 func _ready() -> void:
 	%VolverButton.pressed.connect(back_pressed.emit)
@@ -143,6 +149,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
+		if not _cipher_bars.is_empty():
+			_update_cipher()
 		# Los pilotos de los botones siguen a la pestaña.
 		queue_redraw()
 		# La línea de cada barra depende de dónde caiga en pantalla, y al moverse una fila no se repinta sola.
@@ -217,11 +225,11 @@ func _open_tab(tab: int) -> void:
 	_stat_max.clear()
 	_bar_ratios.clear()
 	var enemies: bool = tab == TAB_ENEMIES
-	# Naves: la vitrina crece con el hueco. Torretas: alto fijo y los stats se reparten el hueco.
-	showcase.custom_minimum_size.y = SHIP_SHOWCASE_MIN_HEIGHT if enemies else TURRET_SHOWCASE_HEIGHT
-	showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL if enemies else Control.SIZE_FILL
-	stat_rows.size_flags_vertical = Control.SIZE_FILL if enemies else Control.SIZE_EXPAND_FILL
+	# Vitrina de alto fijo en las dos pestañas; en torretas los stats se reparten el hueco (la lista queda abajo del todo).
+	showcase.custom_minimum_size.y = TURRET_SHOWCASE_HEIGHT
+	showcase.size_flags_vertical = Control.SIZE_FILL
 	# Las naves no tienen versiones: su hueco va a la vitrina.
+	stat_rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	version_tabs.visible = not enemies
 	if enemies:
 		for file: String in ENEMY_FILES:
@@ -251,6 +259,24 @@ func _on_visibility_changed() -> void:
 # Mueve el carrusel `step` puestos (da la vuelta en los extremos).
 func _step(step: int) -> void:
 	_select(posmod(_selected + step, _entries.size()))
+	# Lo nuevo entra deslizándose desde el lado al que se mueve el carrusel.
+	if _slide_tween != null:
+		_slide_tween.kill()
+	_set_slide(float(step))
+	_slide_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slide_tween.tween_method(_set_slide, float(step), 0.0, SLIDE_TIME)
+
+## Cuánto falta para que el carrusel termine de deslizarse, en puestos (0 = quieto).
+func get_slide() -> float:
+	return _slide
+
+# Desplaza las celdas `slide` puestos de su sitio, a píxeles enteros.
+func _set_slide(slide: float) -> void:
+	var pitch: int = CELL_SIZE + carousel.get_theme_constant("separation")
+	var delta: float = roundf(slide * pitch) - roundf(_slide * pitch)
+	for cell: EnemyCell in _cells:
+		cell.position.x += delta
+	_slide = slide
 
 # Elige la entrada `index`: el carrusel la pone en medio y se enseña.
 func _select(index: int) -> void:
@@ -261,8 +287,8 @@ func _select(index: int) -> void:
 		var cell: EnemyCell = _cells[i]
 		cell.setup(data, 0)
 		var known: bool = is_known(data)
-		_locks[i].visible = not known and data is TurretData
-		cell.icon_rect.modulate = Color.WHITE if known else Color.TRANSPARENT if data is TurretData else Color.BLACK
+		_locks[i].visible = not known
+		cell.icon_rect.modulate = Color.WHITE if known else Color.TRANSPARENT
 		@warning_ignore("integer_division")
 		cell.set_pressed_no_signal(i == CAROUSEL_CELLS / 2)
 	_versions.clear()
@@ -378,22 +404,33 @@ func _show_entry(data: InspectableData) -> void:
 	description_label.text = data.get_inspect_description() if seen else ""
 	var enemy: EnemyData = data as EnemyData
 	var ability: PackedStringArray = enemy.get_ability() if seen and enemy != null else PackedStringArray()
-	_ability_card.visible = not ability.is_empty()
-	description_label.visible = ability.is_empty()
+	# En las naves la ficha de la habilidad ocupa el sitio de las pestañas de versión de las torretas.
+	_ability_card.visible = enemy != null
 	if not ability.is_empty():
 		_ability_name.text = ability[0] + "_NAME"
 		_ability_text.text = ability[1]
+	elif seen:
+		_ability_name.text = "NAVEDEX_NO_ABILITY"
+		_ability_text.text = ""
+	_ability_text.visible = not _ability_text.text.is_empty() or not seen
 	for row: Node in stat_rows.get_children():
 		stat_rows.remove_child(row)
 		row.queue_free()
 	var previous: Dictionary[String, float] = _bar_ratios.duplicate()
 	_bar_ratios.clear()
+	_cipher_bars.clear()
+	_cipher_labels.clear()
+	if not seen and enemy != null:
+		# Nave sin ver: la ficha montada igual, pero cifrada (ver NavedexCipher).
+		for i: int in NavedexCipher.ROWS:
+			stat_rows.add_child(_make_cipher_row(i))
+		_update_cipher()
 	if seen:
 		var stats: Array[StatEntry] = data.get_stats()
 		for i: int in stats.size():
 			stat_rows.add_child(_make_stat_row(stats[i], i, previous.get(stats[i].label, 0.0)))
 
-# La ficha de la habilidad, justo donde la descripción: nombre en ámbar y una frase debajo.
+# La ficha de la habilidad, donde las pestañas de versión: nombre en ámbar y una frase debajo.
 func _build_ability_card() -> void:
 	_ability_card = PanelContainer.new()
 	_ability_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -406,7 +443,8 @@ func _build_ability_card() -> void:
 	_ability_card.add_child(box)
 	_ability_name = _make_ability_label(box, ABILITY_COLOR)
 	_ability_text = _make_ability_label(box, StatRow.VALUE_COLOR)
-	description_label.add_sibling(_ability_card)
+	_ability_card.custom_minimum_size.y = VERSION_TAB_HEIGHT
+	version_tabs.add_sibling(_ability_card)
 
 func _make_ability_label(parent: Control, color: Color) -> Label:
 	var label: Label = Label.new()
@@ -427,19 +465,8 @@ func _make_stat_row(entry: StatEntry, index: int, from: float) -> Control:
 	var top: float = _stat_max.get(entry.label, 0.0)
 	if top > 0.0:
 		var ratio: float = clampf(entry.value.to_float() / top, 0.0, 1.0)
-		# El contenedor ocupa el hueco del texto; la barra se sale por los márgenes hasta el borde de la fila.
-		var holder: Control = Control.new()
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(holder)
-		row.move_child(holder, 0)
-		var fill: ColorRect = ColorRect.new()
-		fill.color = OfficePaint.SCREEN_LINE
-		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fill.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-		fill.offset_left = -STAT_MARGIN.x
-		fill.offset_top = -STAT_MARGIN.y
-		fill.offset_bottom = STAT_MARGIN.y + BAR_ROOM
-		holder.add_child(fill)
+		var fill: ColorRect = _add_bar_fill(row)
+		var holder: Control = fill.get_parent() as Control
 		var label: String = entry.label
 		_set_bar_ratio(from, fill, label)
 		# El ancho de la fila no se sabe hasta que se coloca.
@@ -447,9 +474,48 @@ func _make_stat_row(entry: StatEntry, index: int, from: float) -> Control:
 		# Ligado a la barra: al cambiar de entrada se borra y el tween se corta solo.
 		var tween: Tween = create_tween().bind_node(fill).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tween.tween_method(_set_bar_ratio.bind(fill, label), from, ratio, BAR_TIME)
-		fill.add_to_group(BAR_GROUP)
-		fill.draw.connect(_draw_bar_line.bind(fill))
 	return row
+
+# La barra de fondo de una fila (en un contenedor del hueco del texto): sale por los márgenes hasta el
+# borde de la fila y lleva la línea cian de abajo. Devuelve el relleno.
+func _add_bar_fill(row: PanelContainer) -> ColorRect:
+	var holder: Control = Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(holder)
+	row.move_child(holder, 0)
+	var fill: ColorRect = ColorRect.new()
+	fill.color = OfficePaint.SCREEN_LINE
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	fill.offset_left = -STAT_MARGIN.x
+	fill.offset_top = -STAT_MARGIN.y
+	fill.offset_bottom = STAT_MARGIN.y + BAR_ROOM
+	holder.add_child(fill)
+	fill.add_to_group(BAR_GROUP)
+	fill.draw.connect(_draw_bar_line.bind(fill))
+	return fill
+
+# Fila cifrada: como las de stats, con barra, pero con etiqueta y valor de largo fijo y símbolos.
+func _make_cipher_row(index: int) -> Control:
+	var row: PanelContainer = StatRow.create(StatEntry.new("", "x", "x"), index, STAT_MARGIN.x, STAT_MARGIN.y)
+	row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	(row.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_bottom = STAT_MARGIN.y + BAR_ROOM
+	_cipher_bars.append(_add_bar_fill(row))
+	for label: Node in row.find_children("*", "Label", true, false):
+		_cipher_labels.append(label as Label)
+	return row
+
+# Cambia los símbolos y el largo de las barras de la ficha cifrada.
+func _update_cipher() -> void:
+	var t: float = Time.get_ticks_msec() / 1000.0
+	description_label.text = NavedexCipher.description(t)
+	_ability_name.text = NavedexCipher.scramble(NavedexCipher.LABEL_CHARS + 5, 20, t)
+	_ability_text.text = NavedexCipher.scramble(NavedexCipher.LABEL_CHARS * 3, 30, t)
+	for i: int in _cipher_bars.size():
+		var holder: Control = _cipher_bars[i].get_parent() as Control
+		_cipher_bars[i].offset_right = roundf((holder.size.x + 2 * STAT_MARGIN.x) * NavedexCipher.bar_ratio(i, t)) - STAT_MARGIN.x
+		_cipher_labels[i * 2].text = NavedexCipher.scramble(NavedexCipher.LABEL_CHARS, i, t)
+		_cipher_labels[i * 2 + 1].text = NavedexCipher.scramble(NavedexCipher.VALUE_CHARS, i + 10, t)
 
 # Pone la barra a `ratio` del ancho de la fila, redondeado a píxel entero.
 func _set_bar_ratio(ratio: float, fill: ColorRect, label: String) -> void:
