@@ -186,25 +186,69 @@ func _draw_screen(origin: Vector2i, turrets: bool) -> void:
 		_draw_stats(origin, stats, Rect2i(column.position.x, y, column.size.x, stats_end - y), true)
 		_draw_showcase(origin, showcase, data, known, true)
 		return
-	var stats_y: int = stats_end - stats.size() * ROW
-	_draw_stats(origin, stats, Rect2i(column.position.x, stats_y, column.size.x, stats.size() * ROW), false)
-	var above: int = stats_y - 2
+	var showcase: Rect2i = Rect2i(column.position, Vector2i(column.size.x, TURRET_SHOWCASE))
+	var y: int = _draw_name(origin, showcase.end.y + 2, name) + 2
 	var enemy: EnemyData = data as EnemyData
-	if known and enemy != null and not enemy.get_ability().is_empty():
-		# Ficha ámbar de la habilidad: su nombre y la frase debajo.
-		var card: Rect2i = Rect2i(column.position.x + 4, above - 8, column.size.x - 8, 8)
-		_quad_rect(card, OfficePaint.AMBER_DARK, origin)
-		_quad_rect(card.grow(-1), OfficePaint.PLATE_DARK, origin)
-		_quad_rect(Rect2i(card.position.x + 3, card.position.y + 2, 14, 1), OfficePaint.AMBER, origin)
-		_quad_rect(Rect2i(card.position.x + 3, card.position.y + 5, card.size.x - 6, 1), OfficePaint.AMBER_DARK, origin)
-		above = card.position.y - 2
+	# La ficha de la habilidad ocupa el sitio de las pestañas de versión: ámbar si tiene, apagada si no.
+	var card: Rect2i = Rect2i(column.position.x + 4, y, column.size.x - 8, 8)
+	var has_ability: bool = known and enemy != null and not enemy.get_ability().is_empty()
+	_quad_rect(card, OfficePaint.AMBER_DARK if has_ability else OfficePaint.SCREEN_LINE, origin)
+	_quad_rect(card.grow(-1), OfficePaint.PLATE_DARK if has_ability else OfficePaint.SCREEN_DARK, origin)
+	if known:
+		_quad_rect(Rect2i(card.position.x + 3, card.position.y + 2, 14, 1), OfficePaint.AMBER if has_ability else OfficePaint.METAL_DARK, origin)
+		if has_ability:
+			_quad_rect(Rect2i(card.position.x + 3, card.position.y + 5, card.size.x - 6, 1), OfficePaint.AMBER_DARK, origin)
+	else:
+		_draw_cipher_dashes(origin, card.position.x + 3, card.position.y + 2, NavedexCipher.scramble(NavedexCipher.LABEL_CHARS + 5, 20, time), OfficePaint.METAL_LIGHT)
+		_draw_cipher_dashes(origin, card.position.x + 3, card.position.y + 5, NavedexCipher.scramble(NavedexCipher.LABEL_CHARS * 3, 30, time), OfficePaint.METAL)
+	y = card.end.y + 2
+	if not known:
+		y = _draw_cipher_lines(origin, y)
 	elif description != "":
-		above -= _text_lines(description) * 3
-		_draw_text_lines(origin, above, description)
-		above -= 1
-	var name_y: int = above - 2
-	_draw_name(origin, name_y, name)
-	_draw_showcase(origin, Rect2i(column.position.x, column.position.y, column.size.x, name_y - 2 - column.position.y), data, known, false)
+		y = _draw_text_lines(origin, y, description)
+	y += 2
+	var rest: Rect2i = Rect2i(column.position.x, y, column.size.x, stats_end - y)
+	if known:
+		_draw_stats(origin, stats, rest, true)
+	else:
+		_draw_cipher_stats(origin, rest)
+	_draw_showcase(origin, showcase, data, known, false)
+
+# Nave sin ver: la descripción cifrada, en líneas de rayitas que cambian. Devuelve dónde acaba.
+func _draw_cipher_lines(origin: Vector2i, y: int) -> int:
+	var text: String = NavedexCipher.description(time)
+	var per_line: int = int((_source.x - 2 * MARGIN) / TEXT_CHAR)
+	var lines: int = ceili(float(text.length()) / per_line)
+	for i: int in text.length():
+		if text[i] != " ":
+			@warning_ignore("integer_division")
+			var x: int = MARGIN + (i % per_line) * 2
+			_quad_rect(Rect2i(x, y + (i / per_line) * 3 + 1, 1, 1), OfficePaint.METAL, origin)
+	return y + lines * 3
+
+# Nave sin ver: filas de stats cifradas, con la barra parpadeando y etiqueta y valor en rayitas que cambian.
+func _draw_cipher_stats(origin: Vector2i, box: Rect2i) -> void:
+	@warning_ignore("integer_division")
+	var slot: int = box.size.y / NavedexCipher.ROWS
+	var row_h: int = mini(ROW, slot)
+	for k: int in NavedexCipher.ROWS:
+		@warning_ignore("integer_division")
+		var row: Rect2i = Rect2i(box.position.x, box.position.y + k * slot + (slot - row_h) / 2, box.size.x, row_h)
+		if k % 2 == 0:
+			_quad_rect(row, Color(OfficePaint.SCREEN_LINE, 0.4), origin)
+		var length: int = roundi(row.size.x * NavedexCipher.bar_ratio(k, time))
+		_quad_rect(Rect2i(row.position, Vector2i(length, row.size.y - 1)), OfficePaint.SCREEN_LINE, origin)
+		_quad_rect(Rect2i(row.position.x, row.end.y - 1, length, 1), OfficePaint.CYAN, origin)
+		@warning_ignore("integer_division")
+		var text_y: int = row.position.y + (row.size.y - 1) / 2
+		_draw_cipher_dashes(origin, row.position.x + 6, text_y, NavedexCipher.scramble(NavedexCipher.LABEL_CHARS, k, time), OfficePaint.METAL_LIGHT)
+		var value: String = NavedexCipher.scramble(NavedexCipher.VALUE_CHARS, k + 10, time)
+		_draw_cipher_dashes(origin, row.end.x - 2 - roundi(value.length() * TEXT_CHAR), text_y, value, OfficePaint.CYAN_LIGHT)
+
+# Un texto cifrado como rayitas de 1 px: una por símbolo, a un lado u otro según el símbolo.
+func _draw_cipher_dashes(origin: Vector2i, x: int, y: int, text: String, color: Color) -> void:
+	for i: int in text.length():
+		_quad_rect(Rect2i(x + i * 2, y, 1, 1), color if text.unicode_at(i) % 2 == 0 else color.darkened(0.4), origin)
 
 # Nombre centrado, tan largo como el texto de la Navedex a un tercio. Devuelve dónde acaba.
 func _draw_name(origin: Vector2i, y: int, text: String) -> int:
@@ -388,7 +432,7 @@ func _draw_carousel(origin: Vector2i, y: int) -> void:
 			_quad_rect(Rect2i(arrow_x, middle - k, 1, 1), OfficePaint.CYAN_DARK, origin)
 			_quad_rect(Rect2i(arrow_x, middle + k, 1, 1), OfficePaint.CYAN_DARK, origin)
 	for i: int in cells.size():
-		var cell: Rect2i = Rect2i(x + 5 + i * (CELL + CELL_GAP), y, CELL, CELL)
+		var cell: Rect2i = Rect2i(x + 5 + i * (CELL + CELL_GAP) + roundi(navedex.get_slide() * (CELL + CELL_GAP)), y, CELL, CELL)
 		@warning_ignore("integer_division")
 		var on: bool = i == cells.size() / 2
 		var row: int = cell.get_center().y
@@ -397,12 +441,12 @@ func _draw_carousel(origin: Vector2i, y: int) -> void:
 		var data: InspectableData = cells[i]
 		var known: bool = navedex.is_known(data)
 		var center: Vector2 = Vector2(cell.position) + Vector2(cell.size) / 2.0
-		if data is TurretData and not known:
+		if not known:
 			_add_sprite(origin, _lock, center)
 			continue
 		for layer: SpriteFrames in data.get_inspect_frames():
 			var texture: Texture2D = _frame_now(layer) if on else layer.get_frame_texture(IdlePreview.idle_animation(layer), 0)
-			_add_sprite(origin, texture, center, Color.WHITE if known else Color.BLACK)
+			_add_sprite(origin, texture, center)
 
 # Los corchetes siguen el contorno inclinado de la bandeja.
 func hover_quad() -> PackedVector2Array:
