@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://resources/turret_data/minigun_fusion.tres" id="fusion"]
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Turret/DobleLaserShoot.wav" id="snd"]
 [ext_resource type="Resource" path="res://resources/amp_effects/minigun.tres" id="amp"]
+[ext_resource type="Shader" path="res://resources/shaders/straight_rotation.gdshader" id="rotation"]
 
 [resource]
 script = ExtResource("1")
@@ -24,6 +25,7 @@ bullet_data = ExtResource("3")
 muzzle_flash = ExtResource("6")
 muzzle_offset = Vector2(0, -16)
 cannon = ExtResource("7")
+cannon_shader = ExtResource("rotation")
 overheat_shots = 60
 warmup_shots = 30
 overheat_min_cooldown = 0.05

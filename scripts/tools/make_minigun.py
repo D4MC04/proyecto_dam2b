@@ -5,21 +5,25 @@ Uso (desde la raíz del proyecto):
 	python scripts/tools/make_minigun.py --preview D  # solo una lámina ampliada en D
 
 Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de 32x32 del giro: el
-primero es también el reposo), minigun_full_up.png (icono: placa y cañón en reposo),
+primero es también el reposo), minigun_cannon_off_sheet.png (los mismos frames con la luz apagada, que el
+juego funde encima cuando los tubos se paran), minigun_full_up.png (icono: placa y cañón en reposo),
 minigun_flash_sheet.png (3 frames de 16x16), minigun_bullet_sheet.png (2 frames de 4x8) y
 minigun_impact_sheet.png (4 frames de 16x16). La Minigun pesada (minigun_fusion/) la sigue generando
 make_minigun.gd.
 
 Diseño "media luna": un cuello largo con el haz de seis tubos y tres aros que entra en una campana, y la
-campana se abre en curva hacia un cuerpo en arco, todo de una pieza. En el arco va una ranura de luz roja
-de 3 filas por la que corren las balas de energía (punto blanco con halo) de las puntas al centro, un
-píxel por frame y una cada cuatro: como el giro de los tubos, va más deprisa cuanto más rápido dispara.
-La placa es el octógono de metal con una placa elevada (centro alto, sin pozo), cuatro tornillos y una
-barra de luz roja en 45° en cada esquina.
+campana se abre hacia un cuerpo en arco, todo de una pieza. El arco es de tramos rectos (plano en el
+centro, 45° en los hombros y alas verticales) para que no se vea dentado al girar. En su centro va una
+ranura de luz roja por la que corren las balas de energía (punto blanco con halo) de las puntas al centro,
+un píxel por frame y una cada cuatro: como el giro de los tubos, va más deprisa cuanto más rápido dispara.
+A los lados del cuello, tres cartuchos con la punta roja; debajo del arco, el tambor de munición, de una
+pieza, con una luz apagada centrada.
+La placa es una base de metal con la luz alrededor, una corona de ocho barras rojas apagadas (asoma igual
+con cualquier giro) y la plataforma elevada donde se apoya la torreta.
 
 Se dibuja la mitad izquierda del cuerpo (columnas 0-15) y se refleja con los tonos de sombra; las
-curvas salen de tablas de bordes con escalones regulares. Caracteres: '.' vacío, 'O' contorno, '1' a
-'4' metal de sombra a luz, 'z' 'a' 'b' 'c' 'w' rojo de oscuro a casi blanco.
+bordes salen de tablas por columna. Caracteres: '.' vacío, 'O' contorno, '1' a '4' metal de sombra a luz,
+'v' 'z' 'P' 'a' 'b' 'c' 'w' rojo de oscuro a casi blanco.
 """
 import math
 import os
@@ -32,23 +36,24 @@ FRAMES = 4
 
 PAL = {
 	'O': '0c0e16', '1': '343a4a', '2': '606a7c', '3': '96a2b6', '4': 'd2dceb',
-	# Rojo de la Minigun (el de la pesada) y un tono más oscuro para el fondo de la luz
-	'z': '4a0a1c', 'a': '961432', 'b': 'ff3c5a', 'c': 'ffaabe', 'w': 'fff0f4',
+	# Rojo de la Minigun (el de la pesada) y tonos más oscuros para la luz apagada y la corona de la placa
+	'v': '24060f', 'z': '4a0a1c', 'P': '7c1430', 'a': '961432', 'b': 'ff3c5a', 'c': 'ffaabe', 'w': 'fff0f4',
 }
 RED = ['961432', 'ff3c5a', 'ffaabe', 'fff0f4']
 TAU = math.tau
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
-# Bordes del cuerpo en la mitad izquierda: fila del contorno de arriba y de abajo por columna. Las
-# columnas 10-15 de arriba son la campana bajo el cuello; de ahí el borde baja en curva a los hombros y
-# a las puntas de las alas.
-BODY_TOP = {15: 11, 14: 11, 13: 11, 12: 11, 11: 11, 10: 11, 9: 13, 8: 14, 7: 14, 6: 15, 5: 15, 4: 16, 3: 17, 2: 18}
-BODY_BOTTOM = {15: 22, 14: 22, 13: 22, 12: 23, 11: 23, 10: 24, 9: 24, 8: 25, 7: 25, 6: 26, 5: 26, 4: 26, 3: 25, 2: 24}
-# Ranura de luz: fila de su contorno de arriba por columna (la luz en las tres siguientes y el contorno
-# de abajo en la cuarta), con los mismos escalones que los bordes del cuerpo. En la última columna (la 6)
-# la luz baja solo dos filas, para que su borde de abajo no sobresalga, y la tapa va en la columna 5.
-SLOT_TOP = {15: 15, 14: 15, 13: 15, 12: 15, 11: 15, 10: 16, 9: 16, 8: 17, 7: 17, 6: 18}
+# Bordes del cuerpo en la mitad izquierda: fila del contorno de arriba y de abajo por columna. Plano en el
+# centro (bajo el cuello), 45° en el hombro y ala vertical.
+BODY_TOP = {**{x: 11 for x in range(10, 16)}, **{x: 21 - x for x in range(3, 10)}, 2: 19}
+BODY_BOTTOM = {**{x: 21 for x in range(13, 16)}, **{x: 34 - x for x in range(8, 13)}, **{x: 26 for x in range(3, 8)}, 2: 25}
+# Ranura de luz: fila de su contorno de arriba por columna, a media altura del cuerpo (el mismo metal por
+# arriba que por abajo). En el tramo plano la luz mide 3 filas y en el de 45°, 4 (el mismo grosor a la
+# vista); en la última columna (la 6), 3, y la tapa de la punta va en la columna 5.
+SLOT_TOP = {**{x: 14 for x in range(11, 16)}, **{x: 25 - x for x in range(6, 11)}}
 SLOT_CAP = 5
+# Filas de arriba de los tres cartuchos de cada lado del cuello (cada uno de 3x2 px)
+CARTRIDGES = (4, 7, 10)
 # Tonos de la mitad derecha (la luz viene de arriba a la izquierda); el rojo emite y no cambia
 RIGHT = {'4': '3', '3': '2'}
 
@@ -126,52 +131,71 @@ def tube_row(g: Grid, y: int, spin: float, bores: bool, left: int, right: int, c
 		g.put(x, y, '4' if light > 0.8 else '3' if light > 0.35 else '2' if light > -0.1 else '1')
 
 
+def drum(g: Grid) -> None:
+	"""Tambor de munición bajo el arco (mitad izquierda): una sola pieza, con una luz apagada en el centro."""
+	for x in range(9, 16):
+		for i, ch in enumerate('322221'):
+			g.put(x, 22 + i, 'O' if x == 9 else ch)
+		if x > 9:
+			g.put(x, 28, 'O')
+	for y in (24, 25):
+		g.put(13, y, 'aaa')
+
+
+def cartridges(g: Grid) -> None:
+	"""Cartuchos tumbados a un lado del cuello, con la punta roja hacia fuera."""
+	for y in CARTRIDGES:
+		for k in range(-1, 3):
+			g.put(6, y + k, 'OOOOO')
+	for y in CARTRIDGES:
+		g.put(7, y, 'a43')
+		g.put(7, y + 1, 'a32')
+
+
 def fill_body(g: Grid) -> None:
-	"""Mitad izquierda del cuerpo: contorno, canto claro arriba (2 filas), cara media, fila oscura abajo y
-	el lado de fuera un tono claro."""
+	"""Mitad izquierda del cuerpo: contorno, canto claro arriba (más ancho en el tramo de 45°, para que se
+	vea igual de grueso), cara media, fila oscura bajo las alas y el plano y el lado de fuera claro."""
 	mask = {(x, y) for x in BODY_TOP for y in range(BODY_TOP[x], BODY_BOTTOM[x] + 1)}
 	for (x, y) in mask:
 		if not all(((x + dx, y + dy) in mask) or (x + dx >= 16) for dx, dy in N4):
 			g.put(x, y, 'O')
 			continue
 		t, b = y - BODY_TOP[x], BODY_BOTTOM[x] - y
-		if t == 1:
+		edge = 2 if 3 < x < 10 else 1
+		if t <= edge:
 			ch = '4'
-		elif t == 2:
+		elif x == 3 or t <= edge + 1:
 			ch = '3'
-		elif b == 1:
+		elif b == 1 and not 7 < x < 12:
 			ch = '1'
-		elif x == 3:
-			ch = '3'
 		else:
 			ch = '2'
 		g.put(x, y, ch)
 
 
-def light_slot(g: Grid, frame: int) -> None:
-	"""Ranura de 3 filas de luz con las balas: punto blanco en la fila del medio con halo arriba y abajo y
-	estela detrás, corriendo de la punta hacia el centro (1 px por frame, una cada 4)."""
+def light_slot(g: Grid, frame: int, lit: bool) -> None:
+	"""Ranura de luz con las balas: punto blanco en el centro con halo arriba y abajo y estela detrás,
+	corriendo de la punta hacia el centro (1 px por frame, una cada 4). Apagada, solo el fondo oscuro."""
 	for x, y in SLOT_TOP.items():
-		g.put(x, y, 'O')
-		g.put(x, y + 4, 'O')
 		k = (x - frame) % 4
-		if k == 0:
+		if not lit:
+			column = 'vzz'
+		elif k == 0:
 			column = 'cwc'
 		elif k == 3:
 			column = 'bcb'
 		else:
 			column = 'aba'
+		if x < 11:
+			column = column[:2] + column[1:]
+		if x == SLOT_CAP + 1:
+			column = column[:3]
+		g.put(x, y, 'O')
 		for i, ch in enumerate(column):
 			g.put(x, y + 1 + i, ch)
-	# Junto a la punta, el ala lleva el tono claro de su canto de fuera
-	for x in (4, 5):
-		for y in range(19, 24):
-			g.put(x, y, '3')
-	# Tapa de la punta: cierra las filas de la luz hasta el contorno de abajo, sin pasar de él
-	last = SLOT_CAP + 1
-	top = SLOT_TOP[last]
-	for k in range(1, 5):
-		g.put(SLOT_CAP, top + k, 'O')
+		g.put(x, y + 1 + len(column), 'O')
+	for y in range(SLOT_TOP[SLOT_CAP + 1], SLOT_TOP[SLOT_CAP + 1] + 5):
+		g.put(SLOT_CAP, y, 'O')
 
 
 def mirror(g: Grid) -> None:
@@ -182,7 +206,7 @@ def mirror(g: Grid) -> None:
 			g.rows[y][31 - x] = RIGHT.get(ch, ch)
 
 
-def neck(g: Grid, spin: float) -> None:
+def neck(g: Grid, spin: float, lit: bool) -> None:
 	"""Haz de seis tubos (columnas 11-20) con las bocas en la fila 1, aro de boca, aro de en medio y el
 	aro rojo de la boca de la campana."""
 	g.put(11, 0, 'O' * 10)
@@ -191,34 +215,27 @@ def neck(g: Grid, spin: float) -> None:
 	for y in (2, 5):
 		g.put(10, y, 'O4333333321O')
 		g.put(10, y + 1, 'O2111111111O')
-	g.put(10, 9, 'O43abbbba21O')
+	g.put(10, 9, 'O43abbbba21O' if lit else 'O43vzzzzv21O')
 	g.put(10, 10, 'O2111111111O')
 
 
-def cannon(frame: int) -> Grid:
+def cannon(frame: int, lit: bool = True) -> Grid:
 	g = Grid()
+	drum(g)
+	cartridges(g)
 	fill_body(g)
-	# Costado de la campana: la luz baja por su lado
-	g.put(11, 12, '4')
-	g.put(11, 13, '3')
-	light_slot(g, frame)
+	light_slot(g, frame, lit)
 	mirror(g)
-	neck(g, frame / FRAMES)
+	neck(g, frame / FRAMES, lit)
 	close_outline(g)
 	return g
 
 
 # ---------------------------------------------------------------- Placa
 
-def raised(g: Grid, mask: set, face: str, light: str, dark: str, shadow: str = '') -> None:
-	"""Pieza octogonal en relieve: contorno, canto claro arriba y a la izquierda, canto oscuro abajo y a
-	la derecha (las caras en diagonal de arriba a la derecha y de abajo a la izquierda, en la cara) y, si
-	se pide, sombra de 1 px abajo y a la derecha sobre lo de debajo."""
-	if shadow:
-		for (x, y) in mask:
-			for q in ((x + 1, y + 1), (x + 1, y), (x, y + 1)):
-				if q not in mask and g.get(*q) not in '.O':
-					g.put(q[0], q[1], shadow)
+def raised(g: Grid, mask: set, face: str, light: str, dark: str) -> None:
+	"""Pieza octogonal en relieve: contorno, canto claro arriba y a la izquierda y canto oscuro abajo y a
+	la derecha (las caras en diagonal de arriba a la derecha y de abajo a la izquierda, en la cara)."""
 	for (x, y) in mask:
 		if not all((x + dx, y + dy) in mask for dx, dy in N4):
 			g.put(x, y, 'O')
@@ -230,34 +247,29 @@ def raised(g: Grid, mask: set, face: str, light: str, dark: str, shadow: str = '
 
 def plate() -> Grid:
 	g = Grid()
-	raised(g, octagon(1, 1, 30, 30, 9), '2', '3', '1')
-	raised(g, octagon(5, 5, 26, 26, 8), '2', '4', '1', shadow='1')
-	# Barra de luz de cada esquina, en el anillo de fuera y paralela al chaflán: dos diagonales de luz
-	# (x + y = 14 clara y 15 media) de |x - y| <= 4, rodeada entera de contorno (también en las puntas)
-	bar = {(x, y) for x in range(16) for y in range(16) if x + y in (14, 15) and abs(x - y) <= 4}
-	ring = set()
-	for (x, y) in bar:
-		for dx, dy in N4:
-			q = (x + dx, y + dy)
-			if q not in bar:
-				ring.add(q)
-		if abs(x - y) >= 3:
-			for dx, dy in ((1, -1), (-1, 1)):
-				q = (x + dx, y + dy)
-				if q not in bar and abs(q[0] - q[1]) > abs(x - y):
-					ring.add(q)
-	for sx in (0, 1):
-		for sy in (0, 1):
-			def put(x: int, y: int, ch: str) -> None:
-				g.put(x if sx == 0 else 31 - x, y if sy == 0 else 31 - y, ch)
-			for (x, y) in ring:
-				put(x, y, 'O')
-			for (x, y) in bar:
-				put(x, y, 'c' if x + y == 14 else 'b')
-	# Un tornillo en el centro de cada lado del borde de la placa elevada
-	for (x, y) in ((15, 7), (15, 23), (7, 15), (23, 15)):
-		g.put(x, y, '43')
-		g.put(x, y + 1, '31')
+	# Base: anillo de metal con la luz alrededor en tres tonos, por diagonales
+	base = octagon(1, 1, 30, 30, 9)
+	for (x, y) in base:
+		if not all((x + dx, y + dy) in base for dx, dy in N4):
+			g.put(x, y, 'O')
+			continue
+		s = x + y - 31
+		g.put(x, y, '3' if s < -9 else '1' if s > 9 else '2')
+	# Corona: una barra de luz apagada de 2 px por cara, con una junta de metal oscuro en cada vértice
+	# (hundida: 1 px de sombra en la base, abajo y a la derecha)
+	pit = octagon(4, 4, 27, 27, 8)
+	for (x, y) in pit:
+		for q in ((x + 1, y + 1), (x + 1, y), (x, y + 1)):
+			if q not in pit and g.get(*q) not in '.O':
+				g.put(q[0], q[1], '1')
+	for (x, y) in pit:
+		g.put(x, y, 'O')
+	outer, inner, platform = octagon(5, 5, 26, 26, 8), octagon(6, 6, 25, 25, 8), octagon(7, 7, 24, 24, 7)
+	for (x, y) in outer - platform:
+		u, v = abs(x - 15.5), abs(y - 15.5)
+		bar = min(u, v) < 2.6 or abs(u - v) < 4.6
+		g.put(x, y, '1' if not bar else 'P' if (x, y) in inner else 'a')
+	raised(g, platform, '2', '3', '1')
 	return g
 
 
@@ -350,6 +362,7 @@ def build() -> dict:
 	return {
 		'minigun_base.png': base,
 		'minigun_cannon_sheet.png': strip(cannons),
+		'minigun_cannon_off_sheet.png': strip([cannon(f, False).image() for f in range(FRAMES)]),
 		'minigun_full_up.png': icon,
 		'minigun_flash_sheet.png': strip(effect_frames(3, draw_flash, 16, 16)),
 		'minigun_bullet_sheet.png': strip(effect_frames(2, draw_bullet, 4, 8)),
@@ -358,13 +371,13 @@ def build() -> dict:
 
 
 def preview(out_dir: str) -> None:
-	"""Lámina ampliada ×8: la placa, el icono y los cuatro frames del giro con la placa."""
+	"""Lámina ampliada ×8: la placa, los cuatro frames del giro con la placa y la luz apagada."""
 	os.makedirs(out_dir, exist_ok=True)
 	base = plate().image()
 	tiles = [base]
-	for f in range(FRAMES):
+	for grid in [cannon(f) for f in range(FRAMES)] + [cannon(0, False)]:
 		t = base.copy()
-		t.alpha_composite(cannon(f).image())
+		t.alpha_composite(grid.image())
 		tiles.append(t)
 	sheet = Image.new('RGBA', (len(tiles) * (SIZE * 8 + 8), SIZE * 8), (20, 18, 40, 255))
 	for i, t in enumerate(tiles):
