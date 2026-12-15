@@ -16,6 +16,9 @@ const SELECTED_FILL: Color = Color("#13414f")
 const LIFT: int = 8
 const LIFT_SPEED: float = 12.0
 const SHADOW: Color = Color(0, 0, 0, 0.45)
+# Carcasa de tablet.png sin las asas, en píxeles del sprite: filas de arriba y de abajo (por fuera) y
+# sus lados en esas filas (el derecho por fuera), medidos en el sprite.
+const BODY: Dictionary = {"top": 0.0, "bot": 160.0, "tl": 3.0, "tr": 100.5, "bl": 15.0, "br": 126.5}
 # Maqueta de la pantalla (en píxeles de la pantalla de frente), la Navedex a un tercio: margen,
 # celdas del carrusel, alto de las filas de stats y de las pestañas de versión y alto de la vitrina de
 # las torretas.
@@ -96,32 +99,24 @@ func _process(delta: float) -> void:
 		_cycle_time = 0.0
 		navedex.show_next()
 	super(delta)
+	# Sacada para la Navedex: ni corchetes ni línea de escaneo, que se verían crecer con el zoom.
+	if held:
+		hovered = false
 
-## Caja de la tablet sacada (con el ratón encima), en coordenadas de la vista.
-func get_lifted_rect() -> Rect2:
-	return Rect2(_tablet.x, _tablet.y - LIFT, _tablet.w, _tablet.h)
-
-## Terminal de la Navedex (Navedex.FRAME_SIZE) con la forma de la tablet sacada, en la vista: el
-## trapecio que deja su pantalla (Navedex.SCREEN_RECT) justo sobre la de la tablet, con sus lados
-## alargados por arriba y por abajo. MainMenu cambia la tablet por la Navedex con esta forma.
+## Terminal de la Navedex (Navedex.FRAME_SIZE) con la forma de la tablet tal como se ve ahora (con lo
+## que esté sacada), en la vista: su carcasa (Navedex.BODY_RECT) sobre la de la tablet (BODY) y las asas
+## por fuera, a la misma escala de cada fila. MainMenu cambia la tablet por la Navedex con esta forma.
 func get_face() -> SectorsCloseUp.Trapezoid:
-	var origin: Vector2 = get_lifted_rect().position
-	var screen: Rect2 = Rect2(Navedex.SCREEN_RECT)
-	var frame: Vector2 = Vector2(Navedex.FRAME_SIZE)
-	var screen_top: float = origin.y + _screen.top
-	# Filas de la vista por fila del terminal.
-	var rows: float = (_screen.bot + 1 - _screen.top) / screen.size.y
-	var top: float = screen_top - screen.position.y * rows
-	var bottom: float = screen_top + (frame.y - screen.position.y) * rows
-	# Extremos del terminal en la fila `y` de la vista, a partir de los de la pantalla de la tablet.
-	var span: Callable = func(y: float) -> Vector2:
-		var v: float = (y - screen_top) / (_screen.bot + 1 - _screen.top)
-		var left: float = origin.x + lerpf(_screen.tl, _screen.bl, v)
-		var per_pixel: float = (origin.x + lerpf(_screen.tr, _screen.br, v) - left) / screen.size.x
-		return Vector2(left - screen.position.x * per_pixel, left + (frame.x - screen.position.x) * per_pixel)
-	var top_span: Vector2 = span.call(top)
-	var bottom_span: Vector2 = span.call(bottom)
-	return SectorsCloseUp.Trapezoid.new(top, bottom, top_span.x, top_span.y, bottom_span.x, bottom_span.y)
+	var origin: Vector2 = Vector2(_tablet.x, _tablet.y - roundi(_lift * LIFT))
+	var body: Rect2 = Rect2(Navedex.BODY_RECT)
+	var frame_width: float = Navedex.FRAME_SIZE.x
+	# Lados del terminal a partir de los de la carcasa de una fila (izquierdo, derecho).
+	var span: Callable = func(left: float, right: float) -> Vector2:
+		var per_pixel: float = (right - left) / body.size.x
+		return Vector2(origin.x + left - body.position.x * per_pixel, origin.x + right + (frame_width - body.end.x) * per_pixel)
+	var top: Vector2 = span.call(BODY.tl, BODY.tr)
+	var bottom: Vector2 = span.call(BODY.bl, BODY.br)
+	return SectorsCloseUp.Trapezoid.new(origin.y + BODY.top, origin.y + BODY.bot, top.x, top.y, bottom.x, bottom.y)
 
 static func _count_colors(image: Image, block: Rect2i) -> Dictionary[Color, int]:
 	var counts: Dictionary[Color, int] = {}
@@ -158,7 +153,7 @@ func _draw_object() -> void:
 	var lift: int = roundi(_lift * LIFT)
 	var light: Array = OfficeLayout.CENTER.tray_light
 	var light_at: Vector2i = Vector2i(to_local_point(Vector2(light[0], light[1])))
-	OfficePaint.rect(self, Rect2i(light_at, Vector2i(light[2], 1)), OfficePaint.CYAN if hovered else OfficePaint.SCREEN_LINE)
+	OfficePaint.rect(self, Rect2i(light_at, Vector2i(light[2], 1)), OfficePaint.CYAN if hovered or held else OfficePaint.SCREEN_LINE)
 	if lift > 0:
 		var s: Dictionary = _tablet.shadow
 		var shadow: PackedVector2Array = PackedVector2Array([Vector2(s.tl + 2, s.top + 4), Vector2(s.tr + 2, s.top + 4),
