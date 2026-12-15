@@ -43,6 +43,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Avisos con objeto propio y animado antes que una caja de texto, y de uno en uno: el aviso de logro es una medalla colgante y nunca salen dos a la vez.
 - Simplificar es quitar líneas y piezas repetidas (contornos dobles, aros concéntricos, pilotos de más), no el volumen: el bisel, la luz y las caras se quedan, o queda plano y feo. Ejemplo: en la placa de la Tesla de nivel 1, quitar el rombo y dejar metal liso se rechazó; quitar la línea interior del borde y facetar la placa, no.
 - Lo que el jugador tiene que seguir con la vista (balas, ataques, avisos) lleva halo o estela del acento y una velocidad que deje seguirlo.
+- Al guiar al jugador se señala solo aquello de lo que se habla en ese momento, y cambia con el texto. Y si el juego se congela para avisar de un peligro, que el peligro ya se vea y sin textos flotantes a medias. Ejemplo: en el tutorial, NOVA avisa con las naves ya encima del último hueco y solo ellas señaladas; al pedir el cañón, solo el botón y el asteroide.
 - Coherencia de tamaños: lo mismo se ve igual de grande en todas partes (la bala que se carga es la que vuela; los iconos de una misma fila miden lo mismo a la vista).
 
 ### Composición y márgenes

@@ -64,8 +64,9 @@ const INFO_STEPS: Array[Step] = [Step.STATION, Step.STATION_BASE, Step.STATION_H
 # directamente a lo que acaba de hacer el jugador (al elegir una torreta, Mejorar).
 const NO_WAIT_STEPS: Array[Step] = [Step.UPGRADE_PRESS]
 # Pasos que señalan desde la primera página (los demás, desde la última): lo señalado es lo que el
-# jugador acaba de abrir (la ficha de la torreta o de la nave que ha pulsado).
-const HIGHLIGHT_NOW_STEPS: Array[Step] = [Step.TURRET_INFO, Step.ENEMY_INFO]
+# jugador acaba de abrir (la ficha de la torreta o de la nave que ha pulsado). MID_WAVE_BUILD señala
+# primero solo las naves y, en la última página, solo lo que hay que tocar.
+const HIGHLIGHT_NOW_STEPS: Array[Step] = [Step.TURRET_INFO, Step.ENEMY_INFO, Step.MID_WAVE_BUILD]
 # Paso al que lleva pasar cada mensaje informativo.
 const NEXT_AFTER_OK: Dictionary[Step, Step] = {
 	Step.STATION: Step.STATION_BASE,
@@ -85,9 +86,13 @@ const AUTO_CLOSE_STEPS: Array[Step] = [Step.DONE]
 const AUTO_CLOSE_TIME: float = 5.0
 # Segundos por carácter del texto que va apareciendo, como si hablara.
 const TYPE_TIME_PER_CHAR: float = 0.02
-# Créditos de la oleada 1 a los que NOVA congela el juego y pide el cuarto cañón: lo que cuesta, que
-# es lo que dan las naves de antes de la mini oleada que se colaría (ver docs/design/niveles.md).
+# En la oleada 1 NOVA congela el juego y pide el cuarto cañón cuando ya hay para pagarlo (lo que dan las
+# naves de antes de la mini oleada que se colaría) y la primera de esa mini oleada lleva recorridos
+# estos px: ya ha pasado los otros cañones y va derecha al último hueco. No hay ningún "+€" en el aire y
+# el cañón aún llega a tiempo (hasta 985: el margen cubre los pasos que quedan de ese fotograma a ×4; ver
+# docs/design/niveles.md).
 const MID_WAVE_MONEY: int = 100
+const MID_WAVE_PROGRESS: float = 940.0
 # Huecos que se llenan al principio, por orden del camino; el siguiente se pide a mitad de la oleada 1.
 const FIRST_SLOTS: int = 3
 
@@ -183,7 +188,6 @@ func start(level: Level) -> void:
 	state.inspected_changed.connect(_on_inspected_changed)
 	state.sellable_turret_changed.connect(_on_sellable_turret_changed)
 	state.upgrade_requested.connect(_on_upgrade_requested)
-	state.money_changed.connect(_on_money_changed)
 	level.spawner.wave_started.connect(_on_wave_started.unbind(2))
 	level.spawner.wave_cleared.connect(_on_wave_cleared)
 	_set_active(true)
@@ -257,6 +261,7 @@ func _set_active(active: bool) -> void:
 	_sync_preview()
 	_last_ticks = Time.get_ticks_usec()
 	set_process(active)
+	set_physics_process(active)
 	set_process_input(active)
 	queue_redraw()
 
@@ -345,12 +350,18 @@ func _on_upgrade_requested() -> void:
 	if is_instance_valid(first) and first.data not in _level.turrets:
 		_show_step(Step.DONE)
 
-# A mitad de la oleada 1, con el dinero justo para el cuarto cañón (las naves de delante ya han
-# caído y la mini oleada que se colaría aún no ha llegado a él), NOVA congela el juego y lo pide.
-func _on_money_changed(amount: int) -> void:
-	if _active and _step == Step.FIRST_WAVE and amount >= MID_WAVE_MONEY and not _target_slots().is_empty():
-		freeze_requested.emit(true)
-		_show_step(Step.MID_WAVE_BUILD)
+# A mitad de la oleada 1, con las naves que se colarían ya encima del último hueco, NOVA congela el
+# juego y pide el cuarto cañón (si el jugador no lo ha puesto ya por su cuenta). En pasos de física, como
+# el combate: salta siempre en el mismo punto, a cualquier velocidad.
+func _physics_process(_delta: float) -> void:
+	if _step != Step.FIRST_WAVE or _level.game_state.money < MID_WAVE_MONEY or _target_slots().is_empty():
+		return
+	if not _level.spawner.get_alive().any(func(enemy: Enemy) -> bool: return enemy.progress >= MID_WAVE_PROGRESS):
+		return
+	# Si estaba eligiendo dónde construir, se suelta: primero se miran solo las naves.
+	_level.game_state.selected_turret = null
+	freeze_requested.emit(true)
+	_show_step(Step.MID_WAVE_BUILD)
 
 # Lanzar la oleada 1 deja jugar libre hasta que acaba.
 func _on_wave_started() -> void:
@@ -449,6 +460,10 @@ func _placed_turrets() -> Array[Turret]:
 			placed.append(turret)
 	return placed
 
+# En MID_WAVE_BUILD, NOVA aún avisa de las naves (todo menos la última página, que pide el cañón).
+func _showing_leaks() -> bool:
+	return _step == Step.MID_WAVE_BUILD and not _text.is_last_page()
+
 # Huecos de la interfaz del paso actual, en coordenadas de este control.
 func _focus_holes() -> Array[Hole]:
 	var holes: Array[Hole] = []
@@ -458,6 +473,8 @@ func _focus_holes() -> Array[Hole]:
 		Step.CREDITS:
 			holes.append(_control_hole(sidebar.credits_header, true))
 		Step.PICK_TURRET, Step.PLACE_TURRETS, Step.MID_WAVE_BUILD:
+			if _showing_leaks():
+				return holes
 			# Con el cañón ya elegido lo que se pide es el hueco; si se suelta, vuelve a señalarse el botón.
 			if _level.game_state.selected_turret == null:
 				holes.append(_control_hole(sidebar.turret_buttons.get_child(0)
@@ -489,7 +506,15 @@ func _focus_spotlights() -> Array[Spotlight]:
 	match _step:
 		Step.STATION_BASE:
 			_add_sprite_spotlight(spots, _level.base)
-		Step.PLACE_TURRETS, Step.MID_WAVE_BUILD:
+		Step.MID_WAVE_BUILD:
+			# Primero solo las naves que se colarían; al pedir el cañón, solo su hueco.
+			if _showing_leaks():
+				for enemy: Enemy in _level.spawner.get_alive():
+					_add_sprite_spotlight(spots, enemy.sprite)
+			else:
+				for cell: Vector2i in _target_slots():
+					_add_slot_spotlight(spots, cell)
+		Step.PLACE_TURRETS:
 			for cell: Vector2i in _target_slots():
 				_add_slot_spotlight(spots, cell)
 			# Las ya colocadas siguen a la vista, sin borde: ya no hay que tocarlas.
@@ -498,12 +523,6 @@ func _focus_spotlights() -> Array[Spotlight]:
 				slot.outlined = false
 				for sprite: AnimatedSprite2D in [turret.sprite, turret.cannon]:
 					var spot: Spotlight = _add_sprite_spotlight(spots, sprite)
-					if spot != null:
-						spot.outlined = false
-			# Con el juego congelado, también las naves que vienen (sin borde): son las que se colarían.
-			if _step == Step.MID_WAVE_BUILD:
-				for enemy: Enemy in _level.spawner.get_alive():
-					var spot: Spotlight = _add_sprite_spotlight(spots, enemy.sprite)
 					if spot != null:
 						spot.outlined = false
 		Step.UPGRADE_PICK:
