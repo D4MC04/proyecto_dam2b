@@ -5,8 +5,10 @@
 # - Sirve los archivos del panel (tools/balance/) y una API para leer, escribir, listar y borrar archivos
 #   solo dentro de la carpeta del proyecto (nunca en .git). La API pide el token aleatorio que lleva la
 #   dirección del panel, así que otras páginas no pueden usarla.
-# - Se cierra solo IDLE_MINUTES después de cerrar el panel: mientras está abierto, el panel le hace una
-#   petición cada 30 s.
+# - Se cierra solo IDLE_MINUTES después de cerrar la última pestaña del panel (cada pestaña se apunta al
+#   abrirse y avisa al cerrarse). Mientras quede alguna abierta no se para, aunque el navegador la duerma y
+#   deje de hacer peticiones. Si el navegador muere sin avisar, se para tras LOST_HOURS sin peticiones. El
+#   tiempo con el PC suspendido no cuenta.
 # - -Detach: lo relanza oculto y desacoplado, espera a que escuche y escribe «PANEL OK <dirección>» (lo usan
 #   abrir-panel.cmd y Claude). -Popup: los errores salen además en una ventana de aviso (abrir-panel.cmd).
 param(
@@ -29,6 +31,7 @@ function Stop-WithError([string]$text) {
 }
 
 $IDLE_MINUTES = 3
+$LOST_HOURS = 24
 $PANEL_ROOT = $PSScriptRoot
 $PROJECT_ROOT = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path.TrimEnd('\')
 $PROJECT_NAME = Split-Path -Leaf $PROJECT_ROOT
@@ -66,7 +69,8 @@ if ($Detach) {
 # --- Servidor ---
 # En C# (se compila al arrancar con Add-Type, sin instalar nada): el panel hace cientos de peticiones al
 # cargar y PowerShell las atendería despacio y de una en una. Atiende cada petición en el ThreadPool.
-# - GET  /api/info                -> {"name": carpeta}
+# - GET  /api/info[?tab=id]       -> {"name": carpeta}; con tab, apunta esa pestaña como abierta
+# - POST /api/bye?tab=id          -> esa pestaña se ha cerrado
 # - GET  /api/list?dir=a/b        -> [{"name", "kind": "file" | "directory"}]
 # - GET  /api/exists?path=a/b.c   -> {"exists": bool}
 # - GET | PUT (create=1) | DELETE /api/file?path=a/b.c
@@ -94,7 +98,9 @@ public class PanelServer {
 	readonly string projectRoot;
 	readonly string panelRoot;
 	readonly string token;
-	long lastRequest;
+	// Pestañas del panel abiertas, y las que ya se cerraron (un aviso suyo que llegue tarde no las reabre).
+	readonly HashSet<string> tabs = new HashSet<string>();
+	readonly HashSet<string> closedTabs = new HashSet<string>();
 
 	public PanelServer(HttpListener listener, string projectRoot, string panelRoot, string token) {
 		this.listener = listener;
@@ -103,19 +109,41 @@ public class PanelServer {
 		this.token = token;
 	}
 
-	// Atiende peticiones hasta pasar idleMinutes sin ninguna.
-	public void Run(int idleMinutes) {
-		lastRequest = DateTime.UtcNow.Ticks;
+	// Atiende peticiones hasta pasar idleSeconds sin ninguna y sin pestañas abiertas (o lostSeconds, si queda
+	// alguna apuntada). Cuenta las esperas de 1 s, no el reloj: suspender el PC no lo para.
+	public void Run(int idleSeconds, int lostSeconds) {
 		while (true) {
 			IAsyncResult pending = listener.BeginGetContext(null, null);
+			int silence = 0;
 			while (!pending.AsyncWaitHandle.WaitOne(1000)) {
-				if (TimeSpan.FromTicks(DateTime.UtcNow.Ticks - Interlocked.Read(ref lastRequest)).TotalMinutes >= idleMinutes) {
+				silence++;
+				if (silence >= (HasTabs() ? lostSeconds : idleSeconds)) {
 					return;
 				}
 			}
 			HttpListenerContext context = listener.EndGetContext(pending);
-			Interlocked.Exchange(ref lastRequest, DateTime.UtcNow.Ticks);
 			ThreadPool.QueueUserWorkItem(_ => Handle(context));
+		}
+	}
+
+	bool HasTabs() {
+		lock (tabs) {
+			return tabs.Count > 0;
+		}
+	}
+
+	void OpenTab(string tab) {
+		lock (tabs) {
+			if (tab != "" && !closedTabs.Contains(tab)) {
+				tabs.Add(tab);
+			}
+		}
+	}
+
+	void CloseTab(string tab) {
+		lock (tabs) {
+			tabs.Remove(tab);
+			closedTabs.Add(tab);
 		}
 	}
 
@@ -154,7 +182,13 @@ public class PanelServer {
 		string method = context.Request.HttpMethod;
 		Dictionary<string, string> query = ParseQuery(context.Request.Url.Query);
 		if (route == "info" && method == "GET") {
+			OpenTab(Get(query, "tab"));
 			SendJson(context, "{\"name\":" + Json(Path.GetFileName(projectRoot)) + "}");
+			return;
+		}
+		if (route == "bye" && method == "POST") {
+			CloseTab(Get(query, "tab"));
+			SendText(context, 200, "ok");
 			return;
 		}
 		if (route == "list" && method == "GET") {
@@ -359,7 +393,7 @@ if (-not $NoBrowser) { Start-Process $url }
 
 $server = New-Object PanelServer($listener, $PROJECT_ROOT, $PANEL_ROOT, $token)
 try {
-	$server.Run($IDLE_MINUTES)
+	$server.Run($IDLE_MINUTES * 60, $LOST_HOURS * 3600)
 } finally {
 	$listener.Close()
 }

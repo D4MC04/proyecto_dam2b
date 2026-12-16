@@ -27,7 +27,11 @@ const OFFICE_PLANET_POSITION: Vector2 = Vector2(829, 141)
 @export var planet: Sprite2D
 @export var vignette: Sprite2D
 ## En la oficina el planeta va en la ventana; en el inicio, donde diga su paleta.
-@export var in_office: bool = false
+@export var in_office: bool = false:
+	set(value):
+		in_office = value
+		if is_node_ready():
+			_place_planet()
 
 @onready var nebula_image: Sprite2D = $Nebula/Image
 
@@ -37,6 +41,11 @@ func _ready() -> void:
 	nebula_image.texture = NEBULAS[palette]
 	if planet != null:
 		planet.texture = PLANETS[palette]
-		planet.position = OFFICE_PLANET_POSITION if in_office else START_PLANET_POSITIONS[palette]
+	_place_planet()
 	if vignette != null:
 		vignette.texture = VIGNETTES[palette]
+
+
+func _place_planet() -> void:
+	if planet != null:
+		planet.position = OFFICE_PLANET_POSITION if in_office else START_PLANET_POSITIONS[BackgroundPalette.session()]

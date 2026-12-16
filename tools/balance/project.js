@@ -94,7 +94,7 @@ const Project = (() => {
 			try {
 				response = await fetch(`api/${route}?${new URLSearchParams(params)}`, { method, headers: { "X-Panel-Token": token }, body });
 			} catch (e) {
-				throw new Error("El servidor del panel se ha parado (se para solo al cerrar el panel o si la pestaña estuvo mucho rato congelada). Vuelve a abrir tools/balance/abrir-panel.cmd: lo no guardado se pierde.");
+				throw new Error("El servidor del panel se ha parado (¿se ha reiniciado el PC?). Vuelve a abrir tools/balance/abrir-panel.cmd: lo no guardado se pierde.");
 			}
 			if (!response.ok) {
 				throw new Error(`${method} ${params.path || params.dir || route}: ${(await response.text()) || response.status}`);
@@ -119,9 +119,13 @@ const Project = (() => {
 			async remove(relPath) {
 				await call("DELETE", "file", { path: relPath });
 			},
-			// Lo usa el panel cada minuto: avisa si el servidor se ha cerrado y no lo deja pararse por inactividad.
-			async ping() {
-				await call("GET", "info", {});
+			// Apunta la pestaña `tab` como abierta (el servidor no se para mientras quede alguna) y falla si se ha parado.
+			async ping(tab) {
+				await call("GET", "info", { tab });
+			},
+			// La pestaña `tab` se cierra. keepalive: la petición sale aunque la página ya no esté.
+			bye(tab) {
+				fetch(`api/bye?${new URLSearchParams({ tab })}`, { method: "POST", headers: { "X-Panel-Token": token }, keepalive: true }).catch(() => {});
 			},
 		};
 	}
@@ -165,9 +169,10 @@ const Project = (() => {
 		await openDisk(handleDisk(handle));
 	}
 
-	// Abre la carpeta servida por abrir-panel.ps1 (el token viene en la dirección del panel).
-	async function openServer(token) {
-		const response = await fetch("api/info", { headers: { "X-Panel-Token": token } });
+	// Abre la carpeta servida por abrir-panel.ps1 (el token viene en la dirección del panel). Apunta ya la
+	// pestaña `tab` como abierta: el servidor no se para aunque se duerma a media carga.
+	async function openServer(token, tab) {
+		const response = await fetch(`api/info?${new URLSearchParams({ tab })}`, { headers: { "X-Panel-Token": token } });
 		if (!response.ok) {
 			throw new Error(`El servidor del panel no deja leer el proyecto (${response.status}): vuelve a abrir tools/balance/abrir-panel.cmd.`);
 		}
@@ -566,10 +571,15 @@ const Project = (() => {
 	return {
 		openWithHandle,
 		openServer,
-		// Para el aviso periódico del panel servido (no hace nada con una carpeta elegida a mano).
-		async ping() {
+		// Avisos de pestaña abierta y cerrada del panel servido (no hacen nada con una carpeta elegida a mano).
+		async ping(tab) {
 			if (state.root && state.root.ping) {
-				await state.root.ping();
+				await state.root.ping(tab);
+			}
+		},
+		bye(tab) {
+			if (state.root && state.root.bye) {
+				state.root.bye(tab);
 			}
 		},
 		loadDir,
