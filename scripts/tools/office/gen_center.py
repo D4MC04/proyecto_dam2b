@@ -14,12 +14,13 @@ SILL = 262
 TOP = 298
 
 
-def build_center():
-    cv = Canvas(W, H)
-    ys, xs = np.mgrid[0:H, 0:W]
+def build_center(w=W):
+    """Ventanal y consola; con `w` mayor que W siguen por la derecha (para la continuación)."""
+    cv = Canvas(w, H)
+    ys, xs = np.mgrid[0:H, 0:w]
     # --- Estructura del ventanal: distancia hacia fuera desde la hoja más cercana.
-    dist = np.full((H, W), 10 ** 6)
-    cls = np.zeros((H, W), int)
+    dist = np.full((H, w), 10 ** 6)
+    cls = np.zeros((H, w), int)
     for (x0, y0, x1, y1) in PANES:
         d, k = chamfer_terms(xs, ys, x0, y0, x1, y1, tl=PANE_CH, tr=PANE_CH)
         better = d < dist
@@ -61,7 +62,7 @@ def build_center():
                 if inside[y, x] and ((x + y * 2) % 4 == 0 if k < 0.5 else (x + y) % 2 == 0) and k > 0.15:
                     cv.blend(x, y, (64, 224, 240, 22))
     # Los píxeles del cristal quedan transparentes salvo reflejos.
-    clamps = build_console(cv, ys, xs)
+    clamps = build_console(cv, ys, xs, w)
     return cv, ys, xs, clamps
 
 
@@ -116,12 +117,12 @@ def shadow_on_surface(cv, solid, dx=3, dy=7):
     cv.px[sel, :3] = (cv.px[sel, :3] * 0.55).astype(np.uint8)
 
 
-def build_light_bar(cv, ys, xs):
+def build_light_bar(cv, ys, xs, w=W):
     """Barra de luz de lado a lado; devuelve los tramos [x, ancho] que tapan las abrazaderas."""
     for i, col in enumerate(BAR_ROWS):
-        cv.rect(0, SILL + i, W, 1, col)
+        cv.rect(0, SILL + i, w, 1, col)
     # Reflejo del tubo en la carcasa: trama cian tenue en la fila de metal de encima.
-    cv.px[(ys == SILL + 2) & bayer_mask(4)] = C0
+    cv.px[(ys == SILL + 2) & bayer_mask(4, w)] = C0
     clamps = []
     # Anillas: 4 px de metal que abrazan el tubo, con contorno.
     for x in SMALL_CLAMPS:
@@ -135,7 +136,7 @@ def build_light_bar(cv, ys, xs):
     # exacto y una ranura encima y otra debajo, a la misma distancia.
     for x in BIG_CLAMPS:
         y = SILL - 2
-        m = rect_mask(x, y, x + BIG_CLAMP_W, y + BIG_CLAMP_H)
+        m = rect_mask(x, y, x + BIG_CLAMP_W, y + BIG_CLAMP_H, w)
         bevel(cv, m, [OUT, (M3, M2, M0), (M2, M1, M0)], body=M1)
         cv.rect(x + 3, y + 3, BIG_CLAMP_W - 6, 1, M0)
         cv.rect(x + 3, y + BIG_CLAMP_H - 4, BIG_CLAMP_W - 6, 1, M0)
@@ -145,28 +146,30 @@ def build_light_bar(cv, ys, xs):
     return sorted(clamps)
 
 
-def build_console(cv, ys, xs):
-    clamps = build_light_bar(cv, ys, xs)
+def build_console(cv, ys, xs, w=W):
+    clamps = build_light_bar(cv, ys, xs, w)
     # Franja de arriba, junto al cristal: le llega la luz de fuera y lleva los pilotos.
-    cv.rect(0, SURF_TOP, W, SEAM - SURF_TOP, D4)
+    cv.rect(0, SURF_TOP, w, SEAM - SURF_TOP, D4)
     band = (ys >= SURF_TOP) & (ys < SEAM)
-    cv.px[band & bayer_mask(np.clip((SEAM - ys) / BAND_H * 9, 0, 16))] = D5
-    cv.px[band & bayer_mask(np.clip((SURF_TOP + 4 - ys) / 4 * 5, 0, 16))] = C0
+    cv.px[band & bayer_mask(np.clip((SEAM - ys) / BAND_H * 9, 0, 16), w)] = D5
+    cv.px[band & bayer_mask(np.clip((SURF_TOP + 4 - ys) / 4 * 5, 0, 16), w)] = C0
     pal = ["C2", "C2", "A2", "C2", "G2", "C2"]
-    for n, x in enumerate(range(30, W - 30, 50)):
-        led_housing(cv, x, SURF_TOP + (BAND_H - 3) // 2, pal[n % 6], 1.6 if n % 7 == 3 else 0, 14, 3)
+    # Pilotos solo en la vista: la continuación (w > W) no lleva, porque OfficeLights no los encendería.
+    if w == W:
+        for n, x in enumerate(range(30, W - 30, 50)):
+            led_housing(cv, x, SURF_TOP + (BAND_H - 3) // 2, pal[n % 6], 1.6 if n % 7 == 3 else 0, 14, 3)
     for i, col in enumerate([OUT, OUT, D5]):
-        cv.rect(0, SEAM + i, W, 1, col)
+        cv.rect(0, SEAM + i, w, 1, col)
     # Superficie de trabajo: más clara lejos (junto a la luz) y más oscura cerca del jugador.
-    cv.rect(0, SEAM + 3, W, LIP - SEAM - 3, D3)
+    cv.rect(0, SEAM + 3, w, LIP - SEAM - 3, D3)
     near = (ys >= 440) & (ys < LIP)
-    cv.px[near & bayer_mask(np.clip((ys - 440) / 80 * 9, 0, 16))] = D2
+    cv.px[near & bayer_mask(np.clip((ys - 440) / 80 * 9, 0, 16), w)] = D2
     far = (ys >= SEAM + 3) & (ys < SEAM + 20)
-    cv.px[far & bayer_mask(np.clip((SEAM + 20 - ys) / 17 * 6, 0, 16))] = D4
+    cv.px[far & bayer_mask(np.clip((SEAM + 20 - ys) / 17 * 6, 0, 16), w)] = D4
     # Borde delantero redondeado, con una tira de luz.
     for i, col in enumerate(LIP_ROWS):
-        cv.rect(0, LIP + i, W, 1, col)
-    for x in range(20, W - 10, 40):
+        cv.rect(0, LIP + i, w, 1, col)
+    for x in range(20, w - 10, 40):
         cv.rect(x, LIP + 10, 22, 1, C2)
     return clamps
 
@@ -455,8 +458,9 @@ def build_tray(cv, ys, xs):
     return bbox_of(m), plane_corners(X0, y0, X1, y1), [xa, yl, xb - xa, 1]
 
 
-def build_tablet(ys, xs):
-    """Terminal de mano militar apoyado en el plano: carcasa de metal, asas y botones abajo."""
+def build_tablet(ys, xs, lit=0, file="tablet.png"):
+    """Terminal de mano militar apoyado en el plano: carcasa de metal, asas y botones abajo. `lit` es
+    el botón encendido (0 NAVES, 1 TORRETAS): la tablet enseña la pestaña en la que se dejó la Navedex."""
     X0, y0, X1, y1 = TAB
     full = Canvas(W, H)
     # La carcasa va entre las asas.
@@ -485,18 +489,22 @@ def build_tablet(ys, xs):
     full.px[plane_rect(ys, xs, sx0 + 2, ty - 1, sx1 - 2, ty + 2)] = OUT
     full.px[plane_rect(ys, xs, sx0 + 3, ty, sx1 - 3, ty + 1)] = C2
     full.px[plane_rect(ys, xs, sx0 + 3, ty, sx0 + 7, ty + 1) | plane_rect(ys, xs, sx1 - 7, ty, sx1 - 3, ty + 1)] = C1
-    # Botones físicos (NAVES encendido, TORRETAS y VOLVER) con su piloto encima.
+    # Botones físicos (NAVES, TORRETAS y VOLVER; encendido el de `lit`) con su piloto encima.
     bty0, bty1 = y1 - 21, y1 - 8
     bx = bx0 + (bx1 - bx0 - 3 * TAB_BUTTON_W - 2 * TAB_BUTTON_GAP) // 2
     for i in range(3):
-        bm = plane_rect(ys, xs, bx, bty0, bx + TAB_BUTTON_W, bty1)
-        if i == 0:
+        # Rectos (sin seguir la inclinación): en 13 filas la inclinación es un solo salto de 1 px a
+        # media altura, que se lee como un quiebro. Van donde cae su centro en el plano.
+        ymid = (bty0 + bty1) / 2
+        bxa = rnd(to_screen(bx, ymid))
+        bm = (xs >= bxa) & (xs < rnd(to_screen(bx + TAB_BUTTON_W, ymid))) & (ys >= bty0) & (ys < bty1)
+        if i == lit:
             bevel(full, bm, [OUT, (C3, C2, C1)], body=C2)
         else:
             bevel(full, bm, [OUT, (M2, M1, M0)], body=M1)
         lx = rnd(to_screen(bx + TAB_BUTTON_W / 2, bty0 - 4))
         full.rect(lx - 3, bty0 - 6, 6, 3, OUT)
-        full.rect(lx - 2, bty0 - 5, 4, 1, TAB_LEDS[i] if i == 0 else D2)
+        full.rect(lx - 2, bty0 - 5, 4, 1, TAB_LEDS[i] if i == lit else D2)
         bx += TAB_BUTTON_W + TAB_BUTTON_GAP
     solid = face.copy()
     for dd in range(1, len(TAB_EDGE) + 1):
@@ -506,7 +514,7 @@ def build_tablet(ys, xs):
     rows = np.where(full.px[..., 3].any(1))[0]
     x0, x1, y0_, y1_ = int(cols.min()), int(cols.max()) + 1, int(rows.min()), int(rows.max()) + 1
     from PIL import Image
-    Image.fromarray(full.px[y0_:y1_, x0:x1], "RGBA").save(os.path.join(OUT_DIR, "tablet.png"))
+    Image.fromarray(full.px[y0_:y1_, x0:x1], "RGBA").save(os.path.join(OUT_DIR, file))
     return {"x": int(x0), "y": int(y0_), "w": int(x1 - x0), "h": int(y1_ - y0_),
             "screen": quad_of(scr[y0_:y1_, x0:x1]), "shadow": quad_of(solid, 0, 0)}
 
@@ -518,8 +526,12 @@ def main():
     tray, tray_quad, tray_light = build_tray(cv, ys, xs)
     opt = build_options(cv, ys, xs)
     cv.save("center_static.png")
+    # Continuación falsa por la derecha (zoom a la consola de opciones): el marco del ventanal acaba y
+    # siguen la pared, la barra de luz, la consola y su borde delantero, sin piezas encima.
+    save_ext(build_center(EXT_BUILD_W)[0], "center_ext.png")
     opt_close = build_options_close()
     tablet = build_tablet(ys, xs)
+    build_tablet(ys, xs, 1, "tablet_turrets.png")
     meta = {"table_in": table_in, "table_out": table_out, "opt": opt, "opt_close": opt_close, "tablet": tablet, "tray": tray,
             "tray_quad": tray_quad, "tray_light": tray_light, "leds": LEDS, "sill": SILL, "top": SEAM,
             "strip": {"y": TUBE_Y, "h": TUBE_H, "clamps": clamps}}

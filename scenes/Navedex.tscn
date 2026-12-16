@@ -131,7 +131,6 @@ size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 24
 toggle_mode = true
-button_pressed = true
 text = "NAVEDEX_SHIPS"
 
 [node name="TurretsButton" type="Button" parent="Tablet/Buttons"]
@@ -141,6 +140,7 @@ size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 24
 toggle_mode = true
+button_pressed = true
 text = "HEADER_TURRETS"
 
 [node name="VolverButton" type="Button" parent="Tablet/Buttons"]

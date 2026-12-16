@@ -1,6 +1,6 @@
 extends SceneTree
-## Genera los sprites de la Minigun y de la Minigun pesada
-## (assets/sprites/turrets/minigun/ y assets/sprites/turrets/minigun_fusion/).
+## Genera los sprites de la Minigun pesada (assets/sprites/turrets/minigun_fusion/). Los de la Minigun
+## (nivel 1) los genera scripts/tools/make_minigun.py.
 ##
 ## Uso: godot --headless --path . -s scripts/tools/make_minigun.gd
 ##
@@ -12,9 +12,8 @@ extends SceneTree
 ##
 ## Base y cañón se dibujan con plantillas de texto, un carácter por píxel, con las mismas medidas
 ## que el Cañón de plasma: base octogonal de 32 px con hueco central y cañón hasta la fila 25.
-## La Minigun (nivel 1) es casera: cinco tubos finos, chapas remachadas, asa atrás y una lata de
-## munición soldada a la derecha. La pesada (nivel 2) lleva seis tubos gruesos, carcasa con rotor y
-## dos cajas laterales de munición, en rojo y con el aro de la base.
+## La pesada lleva seis tubos gruesos, carcasa con rotor y dos cajas laterales de munición, en rojo y
+## con el aro de la base.
 ## Caracteres: "." vacío, "O" contorno, "1" a "4" metal de sombra a luz, "a" a "c" acento de
 ## oscuro a claro y "w" núcleo casi blanco. Los efectos no llevan contorno.
 
@@ -25,9 +24,7 @@ const CANNON_FRAMES: int = 4
 const OUTLINE: Color = Color("#0c0e16")
 # Metal gris azulado de las torretas, de sombra a luz (ver docs/design/art.md)
 const METAL: PackedColorArray = [Color("#343a4a"), Color("#606a7c"), Color("#96a2b6"), Color("#d2dceb")]
-# Acento de la Minigun: naranja de trazadora, de oscuro a claro, y núcleo casi blanco
-const ORANGE: PackedColorArray = [Color("#a8401a"), Color("#ff7326"), Color("#ffc890"), Color("#fff4e0")]
-# Acento nuevo de la Minigun pesada: rojo, de oscuro a claro, y núcleo casi blanco
+# Acento de la Minigun pesada: rojo, de oscuro a claro, y núcleo casi blanco
 const RED: PackedColorArray = [Color("#961432"), Color("#ff3c5a"), Color("#ffaabe"), Color("#fff0f4")]
 
 # Base: la misma silueta y luz que la del Cañón de plasma (t1_base.png), con luces en las esquinas.
@@ -90,52 +87,32 @@ const TUBE_RIGHT: int = 22
 const TUBE_COUNT: int = 6
 # Parte de cada tubo que es hueco oscuro entre tubos
 const TUBE_GAP: float = 0.3
-# Filas bajo las bocas: "T" tubos, "C"/"c" abrazadera con acento, "R"/"r" abrazadera de acento, "M" de metal
+# Filas bajo las bocas: "T" tubos y "C"/"c" abrazadera con acento
 const HEAVY_TUBE_ROWS: Array[String] = ["T", "T", "C", "c", "T", "T", "T", "T"]
-# Haz de la Minigun casera: cinco tubos finos de x 11 a 20, más largos (bocas en la fila 1)
-const THIN_TUBE_LEFT: int = 11
-const THIN_TUBE_RIGHT: int = 20
-const THIN_TUBE_COUNT: int = 5
-const THIN_TUBE_GAP: float = 0.4
-const THIN_TUBE_TOP: int = 1
-const THIN_TUBE_ROWS: Array[String] = ["T", "T", "T", "T", "R", "r", "T", "T", "T", "M", "T"]
-# Óxido de las chapas de la casera (el marrón de las rocas, ver docs/design/art.md)
-const RUST: Color = Color("#7c5842")
-# Lata de munición soldada a la derecha de la casera
-const CAN_LEFT: int = 25
-const CAN_RIGHT: int = 30
-const CAN_TOP: int = 12
-const CAN_BOTTOM: int = 23
-# Fila central del asa de la casera
-const HANDLE_Y: int = 20
 # Ventana de la cinta de munición en las cajas laterales (filas 16 a 22)
 const BELT_TOP: int = 16
 const BELT_BOTTOM: int = 22
 
 var _image: Image
-var _heavy: bool = false
-var _accent: PackedColorArray = ORANGE
+var _accent: PackedColorArray = RED
 
 
 func _initialize() -> void:
 	var error: Error = OK
-	for heavy: bool in [false, true]:
-		_heavy = heavy
-		_accent = RED if heavy else ORANGE
-		var dir: String = "res://assets/sprites/turrets/%s/" % ("minigun_fusion" if heavy else "minigun")
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
-		var base: Image = _make_base()
-		var cannons: Array[Image] = []
-		for frame: int in CANNON_FRAMES:
-			cannons.append(_make_cannon(frame))
-		var icon: Image = base.duplicate()
-		icon.blend_rect(cannons[0], Rect2i(0, 0, SIZE, SIZE), Vector2i.ZERO)
-		error = maxi(error, _save(base, dir + "minigun_base.png"))
-		error = maxi(error, _save(_sheet(cannons), dir + "minigun_cannon_sheet.png"))
-		error = maxi(error, _save(icon, dir + "minigun_full_up.png"))
-		error = maxi(error, _save(_sheet(_make_frames(3, _draw_flash, EFFECT_SIZE)), dir + "minigun_flash_sheet.png"))
-		error = maxi(error, _save(_sheet(_make_frames(2, _draw_bullet, 0)), dir + "minigun_bullet_sheet.png"))
-		error = maxi(error, _save(_sheet(_make_frames(4, _draw_impact, EFFECT_SIZE)), dir + "minigun_impact_sheet.png"))
+	var dir: String = "res://assets/sprites/turrets/minigun_fusion/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var base: Image = _make_base()
+	var cannons: Array[Image] = []
+	for frame: int in CANNON_FRAMES:
+		cannons.append(_make_cannon(frame))
+	var icon: Image = base.duplicate()
+	icon.blend_rect(cannons[0], Rect2i(0, 0, SIZE, SIZE), Vector2i.ZERO)
+	error = maxi(error, _save(base, dir + "minigun_base.png"))
+	error = maxi(error, _save(_sheet(cannons), dir + "minigun_cannon_sheet.png"))
+	error = maxi(error, _save(icon, dir + "minigun_full_up.png"))
+	error = maxi(error, _save(_sheet(_make_frames(3, _draw_flash, EFFECT_SIZE)), dir + "minigun_flash_sheet.png"))
+	error = maxi(error, _save(_sheet(_make_frames(2, _draw_bullet, 0)), dir + "minigun_bullet_sheet.png"))
+	error = maxi(error, _save(_sheet(_make_frames(4, _draw_impact, EFFECT_SIZE)), dir + "minigun_impact_sheet.png"))
 	quit(error)
 
 
@@ -177,8 +154,7 @@ func _make_base() -> Image:
 	# Luces arriba y abajo
 	_paint_row(15, 2, "ab")
 	_paint_row(15, 29, "aa")
-	if _heavy:
-		_draw_heavy_base()
+	_draw_heavy_base()
 	return _image
 
 
@@ -208,19 +184,10 @@ func _draw_heavy_base() -> void:
 func _make_cannon(frame: int) -> Image:
 	_image = Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	var spin: float = frame / float(CANNON_FRAMES)
-	if _heavy:
-		_draw_pod(-1, frame)
-		_draw_pod(1, frame)
-		_draw_housing()
-		_draw_heavy_tubes(spin)
-	else:
-		# La casera solo lleva la caja de la izquierda: a la derecha va la lata soldada
-		_draw_pod(-1, frame)
-		_draw_housing()
-		_draw_thin_tubes(spin)
-		_draw_plates()
-		_draw_can(frame)
-		_draw_handle()
+	_draw_pod(-1, frame)
+	_draw_pod(1, frame)
+	_draw_housing()
+	_draw_heavy_tubes(spin)
 	_close_outline()
 	return _image
 
@@ -263,80 +230,6 @@ func _draw_heavy_tubes(spin: float) -> void:
 				_paint_row(TUBE_LEFT, y, "333333bb222211")
 			"c":
 				_paint_row(TUBE_LEFT, y, "222222aa111111")
-
-
-## Haz de cinco tubos finos de la casera: bocas en la fila 1, abrazadera de acento y una de metal.
-func _draw_thin_tubes(spin: float) -> void:
-	var width: int = THIN_TUBE_RIGHT - THIN_TUBE_LEFT
-	_draw_tube_row(THIN_TUBE_TOP, spin, true, THIN_TUBE_LEFT, THIN_TUBE_RIGHT, THIN_TUBE_COUNT, THIN_TUBE_GAP)
-	for i: int in THIN_TUBE_ROWS.size():
-		var y: int = THIN_TUBE_TOP + 1 + i
-		match THIN_TUBE_ROWS[i]:
-			"T":
-				_draw_tube_row(y, spin, false, THIN_TUBE_LEFT, THIN_TUBE_RIGHT, THIN_TUBE_COUNT, THIN_TUBE_GAP)
-			"R":
-				_paint_row(THIN_TUBE_LEFT, y, "3" + "b".repeat(width - 1) + "a")
-			"r":
-				_paint_row(THIN_TUBE_LEFT, y, "a".repeat(width + 1))
-			"M":
-				_paint_row(THIN_TUBE_LEFT, y, "3".repeat(width / 2) + "2".repeat(width - width / 2) + "1")
-
-
-## Chapas remachadas sobre la carcasa de la casera: juntas oscuras, remaches claros con sombra abajo
-## a la derecha y dos manchas de óxido.
-func _draw_plates() -> void:
-	for y: int in range(HOUSING_TOP, HOUSING_TOP + HOUSING.size()):
-		for x: int in range(8, 24):
-			if _image.get_pixel(x, y).a == 0.0:
-				continue
-			var seam: bool = (x == 12 and y < 18) or (x == 19 and y > 18) or y == 18
-			if seam:
-				_put(x, y, OUTLINE)
-			elif x in [9, 15, 21] and y in [15, 21]:
-				_put(x, y, METAL[3])
-				_put(x + 1, y + 1, METAL[0])
-			elif (x == 10 and y == 22) or (x == 20 and y == 16):
-				_put(x, y, RUST)
-
-
-## Lata de munición soldada a la derecha de la casera: tapa, cierre y franja de acento pintada, con
-## la cinta de balas de latón entrando en la carcasa (avanza una fila por frame).
-func _draw_can(frame: int) -> void:
-	# Soldadura oscura entre la carcasa y la lata
-	for y: int in range(HOUSING_TOP - 1, HOUSING_TOP + HOUSING.size() + 1):
-		_put(CAN_LEFT - 1, y, OUTLINE)
-	for y: int in range(CAN_TOP, CAN_BOTTOM + 1):
-		for x: int in range(CAN_LEFT, CAN_RIGHT + 1):
-			if x in [CAN_LEFT, CAN_RIGHT] or y in [CAN_TOP, CAN_BOTTOM]:
-				_put(x, y, OUTLINE)
-			elif y == CAN_TOP + 1:
-				_put(x, y, METAL[3])
-			else:
-				_put(x, y, METAL[2] if x < CAN_LEFT + 3 else METAL[1])
-	_paint_row(CAN_LEFT + 1, CAN_TOP + 2, "OOOO")
-	_paint_row(CAN_LEFT + 1, 18, "bbbb")
-	_paint_row(CAN_LEFT + 1, 19, "aaaa")
-	for k: int in 3:
-		_put(CAN_LEFT - 1, 15 + k * 2 + frame % 2, ORANGE[2])
-		_put(CAN_LEFT - 1, 16 + k * 2 + frame % 2, ORANGE[1])
-
-
-## Asa corta sobre la parte de atrás de la carcasa de la casera: barra con luz arriba, dos postes
-## atornillados y tres tiras de cinta en la empuñadura.
-func _draw_handle() -> void:
-	var y: int = HANDLE_Y
-	_paint_row(10, y - 1, "OOOOOOOOOOOO")
-	_paint_row(10, y, "O4444444443O")
-	_paint_row(10, y + 1, "O2222222221O")
-	_paint_row(10, y + 2, "OOOOOOOOOOOO")
-	for x: int in [9, 21]:
-		_paint_row(x, y - 2, "OOO")
-		_paint_row(x, y - 1, "O3O" if x < 16 else "O2O")
-		_paint_row(x, y + 2, "O1O")
-		_paint_row(x, y + 3, "OOO")
-	for x: int in range(13, 19, 2):
-		_put(x, y, METAL[2])
-		_put(x, y + 1, METAL[0])
 
 
 ## Una fila de un haz de `count` tubos entre `left` y `right` (bordes de contorno), girado `spin`

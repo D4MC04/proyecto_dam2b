@@ -20,6 +20,14 @@ func _process(_delta: float) -> void:
 		material = _rest_material
 
 
+## Cambia el shader de giro por otro (ver TurretData.cannon_shader).
+func set_rotation_shader(shader: Shader) -> void:
+	var rotation_material: ShaderMaterial = ShaderMaterial.new()
+	rotation_material.shader = shader
+	_rest_material = rotation_material
+	material = rotation_material
+
+
 ## True si no lleva ningún efecto encima (solo el material de giro).
 func is_resting() -> bool:
 	return material == null or material == _rest_material

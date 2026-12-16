@@ -40,6 +40,8 @@
 [ext_resource type="Script" path="res://scripts/main_menu/AccessCloseUp.gd" id="55_access_close"]
 [ext_resource type="Script" path="res://scripts/main_menu/AccessPanel.gd" id="56_access_panel"]
 [ext_resource type="Script" path="res://scripts/main_menu/DiscoBall.gd" id="57_disco_ball"]
+[ext_resource type="Texture2D" path="res://assets/sprites/office/left_ext.png" id="58_left_continuation"]
+[ext_resource type="Texture2D" path="res://assets/sprites/office/center_ext.png" id="59_center_continuation"]
 
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_radar"]
@@ -140,6 +142,15 @@ offset_right = 960.0
 offset_bottom = 540.0
 mouse_filter = 2
 texture = ExtResource("38_left_room")
+
+[node name="RoomContinuation" type="TextureRect" parent="Office/Views/LeftView"]
+visible = false
+layout_mode = 0
+offset_left = 960.0
+offset_right = 1056.0
+offset_bottom = 540.0
+mouse_filter = 2
+texture = ExtResource("58_left_continuation")
 
 [node name="Lights" type="Control" parent="Office/Views/LeftView"]
 layout_mode = 3
@@ -260,6 +271,15 @@ offset_right = 960.0
 offset_bottom = 540.0
 mouse_filter = 2
 texture = ExtResource("39_center_room")
+
+[node name="RoomContinuation" type="TextureRect" parent="Office/Views/CenterView"]
+visible = false
+layout_mode = 0
+offset_left = 960.0
+offset_right = 1056.0
+offset_bottom = 540.0
+mouse_filter = 2
+texture = ExtResource("59_center_continuation")
 
 [node name="Lights" type="Control" parent="Office/Views/CenterView"]
 layout_mode = 3

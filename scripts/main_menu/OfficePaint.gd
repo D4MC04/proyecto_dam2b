@@ -154,11 +154,12 @@ static func quad_span(quad: Dictionary, row: int) -> Vector2:
 ## Rectángulo `r` de una pantalla pintada de frente, de `source_size`, llevado al trapecio `quad`
 ## fila a fila (cada fila se estira a lo ancho del trapecio). `origin` desplaza el trapecio.
 static func quad_rect(item: CanvasItem, quad: Dictionary, source_size: Vector2i, r: Rect2i, color: Color,
-		origin: Vector2i = Vector2i.ZERO) -> void:
+		origin: Vector2i = Vector2i.ZERO, straight_row: int = -1) -> void:
 	var rows: int = quad.bot - quad.top + 1
 	for y: int in range(maxi(r.position.y, 0), mini(r.end.y, source_size.y)):
 		var row: int = int(float(y) * rows / source_size.y)
-		var span: Vector2 = quad_span(quad, row)
+		# Con `straight_row` todas las filas usan el ancho de esa (pieza pequeña recta, sin escalón).
+		var span: Vector2 = quad_span(quad, row if straight_row < 0 else int(float(straight_row) * rows / source_size.y))
 		var scale: float = (span.y - span.x) / source_size.x
 		var x0: int = roundi(span.x + r.position.x * scale)
 		var x1: int = roundi(span.x + r.end.x * scale)
