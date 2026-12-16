@@ -4,7 +4,7 @@ Uso (desde la raíz del proyecto):
 	python scripts/tools/make_minigun.py              # escribe los PNG
 	python scripts/tools/make_minigun.py --preview D  # solo una lámina ampliada en D
 
-Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de 32x32 del giro),
+Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de 32x34 del giro),
 minigun_cannon_off_sheet.png (los mismos frames con la luz apagada: el primero es el reposo, y el juego los
 funde encima cuando los tubos se paran), minigun_full_up.png (icono: placa y cañón en reposo, apagado),
 minigun_flash_sheet.png (3 frames de 16x16), minigun_bullet_sheet.png (2 frames de 4x8) y
@@ -17,11 +17,12 @@ centro, 45° en los hombros y alas verticales) para que no se vea dentado al gir
 ranura de luz roja por la que corren las balas de energía (punto blanco con halo) de las puntas al centro,
 un píxel por frame y una cada cuatro: como el giro de los tubos, va más deprisa cuanto más rápido dispara.
 A los lados del cuello, tres cartuchos con la punta roja; debajo del arco, el tambor de munición, de una
-pieza, con una luz apagada centrada.
-La placa es una base de metal con la luz alrededor, una corona de ocho barras rojas apagadas (asoma igual
-con cualquier giro) y la plataforma elevada donde se apoya la torreta.
+pieza, con una luz pequeña centrada que se enciende y se apaga con la del arco. El cañón va 1 px más
+arriba que el centro de la placa.
+La placa es una base de metal con la luz alrededor, una corona roja seguida (asoma igual con cualquier
+giro) y la plataforma elevada donde se apoya la torreta.
 
-Se dibuja la mitad izquierda del cuerpo (columnas 0-15) y se refleja con los tonos de sombra; las
+Se dibuja la mitad izquierda del cuerpo (columnas 0-15) y se refleja con los tonos de sombra; los
 bordes salen de tablas por columna. Caracteres: '.' vacío, 'O' contorno, '1' a '4' metal de sombra a luz,
 'v' 'z' 'P' 'a' 'b' 'c' 'w' rojo de oscuro a casi blanco.
 """
@@ -32,6 +33,8 @@ from PIL import Image
 
 OUT_DIR = 'assets/sprites/turrets/minigun/'
 SIZE = 32
+# Alto de los frames del cañón: los de 32 no caben subidos 1 px sobre el centro de la placa (ver raise_cannon)
+CANNON_HEIGHT = 34
 FRAMES = 4
 
 PAL = {
@@ -131,15 +134,17 @@ def tube_row(g: Grid, y: int, spin: float, bores: bool, left: int, right: int, c
 		g.put(x, y, '4' if light > 0.8 else '3' if light > 0.35 else '2' if light > -0.1 else '1')
 
 
-def drum(g: Grid) -> None:
-	"""Tambor de munición bajo el arco (mitad izquierda): una sola pieza, con una luz apagada en el centro."""
+def drum(g: Grid, lit: bool) -> None:
+	"""Tambor de munición bajo el arco (mitad izquierda): una sola pieza con una luz de 4x1 px en el centro,
+	de puntas oscuras, con borde recto. Queda metal por los cuatro lados (2 filas arriba y 2 abajo)."""
 	for x in range(9, 16):
-		for i, ch in enumerate('322221'):
+		for i, ch in enumerate('3222221'):
 			g.put(x, 22 + i, 'O' if x == 9 else ch)
 		if x > 9:
-			g.put(x, 28, 'O')
-	for y in (24, 25):
-		g.put(13, y, 'aaa')
+			g.put(x, 29, 'O')
+	for y in (24, 25, 26):
+		g.put(13, y, 'OOO')
+	g.put(14, 25, 'ab' if lit else 'vz')
 
 
 def cartridges(g: Grid) -> None:
@@ -221,7 +226,7 @@ def neck(g: Grid, spin: float, lit: bool) -> None:
 
 def cannon(frame: int, lit: bool = True) -> Grid:
 	g = Grid()
-	drum(g)
+	drum(g, lit)
 	cartridges(g)
 	fill_body(g)
 	light_slot(g, frame, lit)
@@ -229,6 +234,21 @@ def cannon(frame: int, lit: bool = True) -> Grid:
 	neck(g, frame / FRAMES, lit)
 	close_outline(g)
 	return g
+
+
+def raise_cannon(grid: Grid) -> Image.Image:
+	"""Frame del cañón: el dibujo 1 px por encima del centro (2 filas vacías debajo, con el frame centrado)."""
+	img = Image.new('RGBA', (SIZE, CANNON_HEIGHT), (0, 0, 0, 0))
+	img.paste(grid.image(), (0, 0))
+	return img
+
+
+def assemble(base: Image.Image, cannon_frame: Image.Image) -> Image.Image:
+	"""Placa y cañón centrados en el mismo punto, como en el juego."""
+	img = Image.new('RGBA', (SIZE, CANNON_HEIGHT), (0, 0, 0, 0))
+	img.paste(base, (0, (CANNON_HEIGHT - SIZE) // 2))
+	img.alpha_composite(cannon_frame)
+	return img
 
 
 # ---------------------------------------------------------------- Placa
@@ -255,7 +275,7 @@ def plate() -> Grid:
 			continue
 		s = x + y - 31
 		g.put(x, y, '3' if s < -9 else '1' if s > 9 else '2')
-	# Corona: una barra de luz apagada de 2 px por cara, con una junta de metal oscuro en cada vértice
+	# Corona: un anillo rojo seguido de 2 px, más oscuro por dentro
 	# (hundida: 1 px de sombra en la base, abajo y a la derecha)
 	pit = octagon(4, 4, 27, 27, 8)
 	for (x, y) in pit:
@@ -266,9 +286,7 @@ def plate() -> Grid:
 		g.put(x, y, 'O')
 	outer, inner, platform = octagon(5, 5, 26, 26, 8), octagon(6, 6, 25, 25, 8), octagon(7, 7, 24, 24, 7)
 	for (x, y) in outer - platform:
-		u, v = abs(x - 15.5), abs(y - 15.5)
-		bar = min(u, v) < 2.6 or abs(u - v) < 4.6
-		g.put(x, y, '1' if not bar else 'P' if (x, y) in inner else 'a')
+		g.put(x, y, 'P' if (x, y) in inner else 'a')
 	raised(g, platform, '2', '3', '1')
 	return g
 
@@ -356,13 +374,13 @@ def strip(images: list) -> Image.Image:
 
 def build() -> dict:
 	base = plate().image()
-	cannons = [cannon(f).image() for f in range(FRAMES)]
-	icon = base.copy()
-	icon.alpha_composite(cannon(0, False).image())
+	cannons = [raise_cannon(cannon(f)) for f in range(FRAMES)]
+	cannons_off = [raise_cannon(cannon(f, False)) for f in range(FRAMES)]
+	icon = assemble(base, cannons_off[0])
 	return {
 		'minigun_base.png': base,
 		'minigun_cannon_sheet.png': strip(cannons),
-		'minigun_cannon_off_sheet.png': strip([cannon(f, False).image() for f in range(FRAMES)]),
+		'minigun_cannon_off_sheet.png': strip(cannons_off),
 		'minigun_full_up.png': icon,
 		'minigun_flash_sheet.png': strip(effect_frames(3, draw_flash, 16, 16)),
 		'minigun_bullet_sheet.png': strip(effect_frames(2, draw_bullet, 4, 8)),
@@ -376,12 +394,10 @@ def preview(out_dir: str) -> None:
 	base = plate().image()
 	tiles = [base]
 	for grid in [cannon(f) for f in range(FRAMES)] + [cannon(0, False)]:
-		t = base.copy()
-		t.alpha_composite(grid.image())
-		tiles.append(t)
-	sheet = Image.new('RGBA', (len(tiles) * (SIZE * 8 + 8), SIZE * 8), (20, 18, 40, 255))
+		tiles.append(assemble(base, raise_cannon(grid)))
+	sheet = Image.new('RGBA', (len(tiles) * (SIZE * 8 + 8), CANNON_HEIGHT * 8), (20, 18, 40, 255))
 	for i, t in enumerate(tiles):
-		sheet.alpha_composite(t.resize((SIZE * 8, SIZE * 8), Image.NEAREST), (i * (SIZE * 8 + 8), 0))
+		sheet.alpha_composite(t.resize((t.width * 8, t.height * 8), Image.NEAREST), (i * (SIZE * 8 + 8), 0))
 	sheet.save(os.path.join(out_dir, 'minigun_lamina.png'))
 
 

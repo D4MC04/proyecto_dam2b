@@ -43,6 +43,6 @@ for i in range(60):
 	frame = i % 4 if spin > 0 else 0
 	picture = Image.new('RGBA', (48, 48), (40, 16, 28, 255))
 	picture.alpha_composite(plate, (8, 8))
-	picture.alpha_composite(Image.blend(off[frame], on[frame], spin), (8, 8))
+	picture.alpha_composite(Image.blend(off[frame], on[frame], spin), (8, 7))
 	gif.append(picture.convert('RGB').resize((384, 384), Image.NEAREST))
 gif[0].save(OUT + 'conductos.gif', save_all=True, append_images=gif[1:], duration=80, loop=0)
