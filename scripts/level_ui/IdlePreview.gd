@@ -5,7 +5,7 @@ class_name IdlePreview
 ## Es la forma de enseñar una torreta o una nave fuera del mapa: nunca un frame suelto.
 ## Las funciones estáticas sirven también para AnimatedSprite2D sueltos (TurretButton, VictoryScreen...).
 
-## Animaciones de reposo, por orden de preferencia: torretas (`default`, o `spin` en la Minigun) y naves (`up`).
+## Animaciones de reposo, por orden de preferencia: torretas (`default` o, si no lo tienen, `spin`) y naves (`up`).
 const IDLE_ANIMATIONS: Array[StringName] = [&"default", &"spin", &"up"]
 
 ## Escala entera de los sprites (×1, ×2...).

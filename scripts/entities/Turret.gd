@@ -86,7 +86,13 @@ var _overheat_left: float = 0.0
 var _heat_tinted: bool = false
 var _heat_glow: HeatGlow
 # Tubos rotativos: 0 parados, 1 girando lo bastante para disparar.
-var _spin: float = 0.0
+var _spin: float = 0.0:
+	set(value):
+		_spin = value
+		if _unlit:
+			_unlit.spin = value
+# Luz del cañón apagada mientras los tubos están parados (solo si su SpriteFrames trae "off").
+var _unlit: UnlitCannon
 # Haz de carga (Rail): carga de 0 a 1 y segundos que tarda en llenarse.
 var _beam_charge: float = 0.0
 var _beam_charge_time: float = 0.0
@@ -145,6 +151,8 @@ func _ready() -> void:
 	# La base en bucle si tiene reposo animado (la Armilla gira sus anillos en la base).
 	IdlePreview.play_idle(sprite)
 	cannon.sprite_frames = data.cannon
+	if data.cannon_shader:
+		(cannon as RotatingSprite).set_rotation_shader(data.cannon_shader)
 	if data.beam:
 		_beam_charge_time = _animation_time(data.cannon, &"fire_0", data.beam.fire_frame)
 	if _is_static() or data.beam:
@@ -177,6 +185,10 @@ func _ready() -> void:
 		# Los tubos empiezan parados: la animación corre a la velocidad que marque _update_spin.
 		cannon.speed_scale = 0.0
 		cannon.play(&"spin")
+		if data.cannon.has_animation(&"off"):
+			_unlit = UnlitCannon.new()
+			_unlit.sprite_frames = data.cannon
+			cannon.add_child(_unlit)
 	if data.focus_beam:
 		# El haz continuo no dispara por cooldown: lo lleva su propio nodo.
 		add_child(FocusBeam.new())

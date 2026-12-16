@@ -29,6 +29,8 @@ const UPGRADE_COST_FACTOR: int = 2
 # Opcional: cañón (mirando hacia arriba) que gira hacia el enemigo sobre la base fija de sprite_frames.
 # "default" es el reposo; las animaciones "fire_0", "fire_1"... (sin loop) se alternan en cada disparo.
 @export var cannon: SpriteFrames
+# Opcional: shader de giro del cañón, en vez del de Turret.tscn (smooth_rotation).
+@export var cannon_shader: Shader
 # Opcional: con esto la torreta no dispara balas ni gira el cañón; lanza una onda en área en cada cooldown.
 # El cañón anima "default" (reposo en loop) y "fire_0" (carga, pulso y enfriamiento, sin loop).
 @export var pulse: PulseData
@@ -58,6 +60,7 @@ const UPGRADE_COST_FACTOR: int = 2
 # velocidad que sigue a la cadencia, y los tubos tienen que girar spin_up_time s antes de disparar.
 # Sin objetivo, sobrecalentada o apagada por un EMP frena y tiene que volver a arrancar.
 # Con spin_up_time = 0 (por defecto) no hay giro.
+# Si el cañón trae además "off" (los frames de "spin" con las luces apagadas), se apaga al parar (UnlitCannon).
 @export var spin_up_time: float = 0.0
 # Opcional (torretas de bala): cada disparo es una salva de salvo_count balas separadas salvo_delay s,
 # que alternan de lado como las de dos cañones (muzzle_offset). Solo la primera frena (BulletData.slow_factor).

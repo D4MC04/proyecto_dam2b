@@ -115,6 +115,7 @@ Opcional, solo torretas de bala (Minigun y Minigun pesada). Lo activa `TurretDat
 - Hasta que `_spin` llega a 1 no dispara: se queda lista y la bala sale en cuanto los tubos están a tope y el cañón alineado. Así los tubos empiezan a girar un momento antes del primer disparo.
 - La velocidad de la animación es `_spin × attack_cooldown / cooldown actual` (con sobrecalentamiento, el de `_heat_cooldown`), con tope `SPIN_MAX_SCALE` (5, unos 60 FPS): gira más deprisa cuanto más rápido dispara, y frena al enfriarse o quedarse sin objetivo.
 - Sobrecalentada frena hasta pararse y, al volver, tiene que arrancar otra vez. Un EMP los para en seco (`_spin = 0`).
+- **Luz apagada en reposo** (solo la Minigun de nivel 1): si el `SpriteFrames` del cañón trae la animación `off` (los frames de `spin` con la luz apagada), `Turret` le cuelga un `UnlitCannon` (`scripts/entities/UnlitCannon.gd`), que la pinta encima siguiendo su frame, con opacidad `1 - _spin`: apagada del todo con los tubos parados, sobrecalentada o con un EMP, y encendida al disparar. Usa el material y el tinte del cañón, así que los efectos (holograma, escaneo, calor) lo tratan igual. Es solo visual. Fuera del mapa (tienda, ficha, vistas previas) se ve igual de apagada: su `default` es el primer frame de `off`.
 
 ### Apagada por EMP
 

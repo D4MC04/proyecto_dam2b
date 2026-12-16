@@ -188,7 +188,7 @@ func _draw_ring(item: CanvasItem, grow: float) -> void:
 		OfficePaint.text(item, Vector2i(right - OfficePaint.text_width(count), y), count,
 				OfficePaint.METAL if i == rows.size() - 1 else color)
 
-# Frame del reposo (como en el mapa: "default", o "spin" en la Minigun) que toca ahora; null si no hay.
+# Frame del reposo (como en el mapa, ver IdlePreview) que toca ahora; null si no hay.
 func _idle_frame(frames: SpriteFrames) -> Texture2D:
 	var animation: StringName = IdlePreview.idle_animation(frames)
 	if animation == &"":
