@@ -15,7 +15,7 @@ enum Step { STATION, STATION_BASE, STATION_HEALTH, PREPARE, CREDITS, PICK_TURRET
 		SPEED, SECOND_WARNING, SECOND_WAVE, UPGRADE_PICK, UPGRADE_PRESS, DONE, FREE, POWERS_INTRO, POWERS_USE }
 # Acciones del jugador que el tutorial puede bloquear; cada sitio donde entran pregunta con allows().
 enum Action { SELECT_TURRET, BUILD, RELEASE_TURRET, SELECT_PLACED, TAB_TURRETS, TAB_WAVES, NEXT_WAVE, WAVE_ARROWS,
-		TOGGLE_AUTO, TOGGLE_SPEED, UPGRADE, SELL, POWER_METEOR, POWER_FREEZE, POWER_ORBITAL }
+		TOGGLE_SPEED, UPGRADE, SELL, POWER_METEOR, POWER_FREEZE, POWER_ORBITAL }
 
 # Pasos en los que NOVA pide algo o enseña algo: se oscurece todo menos lo señalado y solo valen las
 # acciones de ALLOWED_ACTIONS (un paso sin entrada no deja ninguna). En los demás todo es libre.
@@ -416,8 +416,6 @@ func _on_wave_cleared(index: int) -> void:
 		next = Step.UPGRADE_PICK
 	else:
 		return
-	# Con AUTO la oleada siguiente llegaría en plena explicación: se apaga.
-	_level.spawner.auto_waves = false
 	_show_step_after_beat(next)
 
 # Un clic en cualquier sitio (o Intro/Espacio) pasa los mensajes: el primero acaba de escribir lo que
