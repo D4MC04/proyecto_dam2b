@@ -55,6 +55,12 @@ func _gui_input(event: InputEvent) -> void:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if over_medal else Control.CURSOR_ARROW
 	super(event)
 
+## Solo la vitrina, sin la peana: lo que señala NOVA en el tutorial de la oficina.
+func hover_rect() -> Rect2i:
+	var bounds: Array = OfficeLayout.RIGHT.case
+	var corner: Vector2i = Vector2i(bounds[0], bounds[1])
+	return Rect2i(corner - Vector2i(position), Vector2i(bounds[2], bounds[3]) - corner)
+
 func _draw_object() -> void:
 	var ids: Array = GameState.ACHIEVEMENTS.keys()
 	var positions: Array = OfficeLayout.RIGHT.medals

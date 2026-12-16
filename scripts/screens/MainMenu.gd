@@ -63,6 +63,7 @@ const CODE_BONUS_MONEY: int = 100
 @onready var left_continuation: TextureRect = $Office/Views/LeftView/RoomContinuation
 @onready var center_continuation: TextureRect = $Office/Views/CenterView/RoomContinuation
 @onready var center_lights: OfficeLights = $Office/Views/CenterView/Lights
+@onready var medal_case: MedalCase = $Office/Views/RightView/MedalCase
 @onready var radar_console: RadarConsole = $Office/Views/CenterView/RadarConsole
 @onready var radar_viewport: SubViewport = $RadarViewport
 @onready var space: Node2D = $Space
@@ -120,7 +121,6 @@ func _ready() -> void:
 	_set_pan(0.0)
 	turn_edges.can_turn = _can_turn
 	turn_edges.turn_requested.connect(_turn)
-	_update_edges()
 	stats_close_up.painter = combat_scoreboard.painter
 	access_panel.close_up = access_close_up
 	archive_tablet.navedex = navedex
@@ -156,7 +156,15 @@ func _ready() -> void:
 	await _arrive()
 	# La primera vez en la oficina después del nivel de emergencia, NOVA la enseña.
 	if not GameState.office_tutorial_done:
-		office_tutorial.start(GameState.tutorial_won, radar_console, options_console)
+		office_tutorial.start(GameState.tutorial_won, {
+			OfficeTutorial.Step.RADAR: radar_console,
+			OfficeTutorial.Step.NAVEDEX: archive_tablet,
+			OfficeTutorial.Step.OPTIONS: options_console,
+			OfficeTutorial.Step.STATS: combat_scoreboard,
+			OfficeTutorial.Step.DOOR: exit_door,
+			OfficeTutorial.Step.MEDALS: medal_case,
+			OfficeTutorial.Step.DONE: radar_console,
+		})
 
 # Con la mesa del radar acercada, un clic izquierdo fuera de ella cierra Sectores (como Escape). Los clics
 # dentro de la mesa siguen a la pantalla. No cierra con el zoom o un salto en marcha ni con el tutorial.
@@ -183,15 +191,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			quit_confirm.show()
 			exit_door.held = true
 		return
-	if not _can_turn():
-		return
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.physical_keycode == KEY_LEFT:
+	if key.physical_keycode == KEY_LEFT and _can_turn(-1):
 		get_viewport().set_input_as_handled()
 		_turn(-1)
-	elif key.physical_keycode == KEY_RIGHT:
+	elif key.physical_keycode == KEY_RIGHT and _can_turn(1):
 		get_viewport().set_input_as_handled()
 		_turn(1)
 
@@ -203,27 +209,30 @@ func _turn(step: int) -> void:
 	if target == _view:
 		return
 	_view = target
-	_update_edges()
 	if _turn_tween:
 		_turn_tween.kill()
 	_turn_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_turn_tween.tween_method(_set_pan, views.position.x, (View.CENTER - _view) * VIEW_WIDTH, TURN_TIME)
-	_turn_tween.finished.connect(func() -> void: office_tutorial.on_turned(_view - View.CENTER))
+	_turn_tween.finished.connect(_on_turned)
+	office_tutorial.on_turn_started(TURN_TIME)
+
+func _on_turned() -> void:
+	office_tutorial.on_turned(_view - View.CENTER)
+	# De un lado al otro en el tutorial, dejar el ratón en el borde sigue girando al pasar por el centro.
+	if office_tutorial.allows_turn(-1) or office_tutorial.allows_turn(1):
+		turn_edges.rearm()
 
 # Desplaza las vistas y el espacio de detrás del ventanal, en píxeles enteros.
 func _set_pan(offset: float) -> void:
 	views.position.x = roundf(offset)
 	space.position.x = roundf(offset)
 
-# Solo se puede girar hacia los bordes que tienen una vista detrás.
-func _update_edges() -> void:
-	turn_edges.can_turn_left = _view != View.LEFT
-	turn_edges.can_turn_right = _view != View.RIGHT
-
-# Se puede girar si no hay panel, zoom, salto ni pregunta de salir. Con el tutorial de la oficina, solo
-# cuando NOVA pide girar.
-func _can_turn() -> bool:
-	if office_tutorial.is_running() and not office_tutorial.allows_turn():
+# Se puede girar hacia `step` (-1 izquierda, 1 derecha) si hay una vista detrás y no hay panel, zoom, salto
+# ni pregunta de salir. Con el tutorial de la oficina, solo cuando y hacia donde NOVA lo pide.
+func _can_turn(step: int) -> bool:
+	if _view == (View.LEFT if step < 0 else View.RIGHT):
+		return false
+	if office_tutorial.is_running() and not office_tutorial.allows_turn(step):
 		return false
 	return not (_panel or quit_confirm.visible or _zooming or _jumping or _leaving)
 

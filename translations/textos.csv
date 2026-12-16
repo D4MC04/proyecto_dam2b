@@ -203,13 +203,18 @@ TUTORIAL_UPGRADE_PRESS,Ahora pulsa el botón de mejora para convertirlo en un Ca
 TUTORIAL_DONE,"¡Así se hace!|Si la cosa se complica, también puedes mejorar torretas durante el combate.|Solo nos queda una oleada. ¡A por ellos, comandante!","That's it!|Remember, you can also upgrade the cannons during combat.|Only one wave left. Let's get them, commander!"
 TUTORIAL_POWERS_INTRO,"Comandante, el mando nos ha cedido su primer poder: el meteorito.|Lo tienes en el panel izquierdo, en PODERES. Más adelante llegarán otros.","Commander, command has granted us our first power: the meteor.|You'll find it in the left panel, under POWERS. More will come later."
 TUTORIAL_POWERS_USE,"Pulsa su botón o Q, apunta con el ratón y haz clic para lanzarlo. Clic derecho cancela.|Después tarda un rato en recargarse: guárdalo para cuando la cosa se ponga fea.","Press its button or Q, aim with the mouse and click to launch it. Right-click cancels.|It then takes a while to recharge: save it for when things get rough."
-OFFICE_TUTORIAL_WELCOME_WON,"¡Lo lograste, comandante! La estación sigue en pie gracias a ti.|Ya estás de vuelta en tu oficina. Te enseño cómo funciona.","You did it, commander! The station is still standing thanks to you.|You're back in your office. Let me show you how it works."
-OFFICE_TUTORIAL_WELCOME,"Comandante, aquí NOVA. Ya estás de vuelta en tu oficina.|Te enseño cómo funciona, será solo un momento.","Commander, NOVA here. You're back in your office.|Let me show you how it works, it'll only take a moment."
-OFFICE_TUTORIAL_TURN,Lleva el ratón al borde de la pantalla para girar la silla. Mira a uno de los lados.,Move the mouse to the edge of the screen to turn your chair. Look to one side.
-OFFICE_TUTORIAL_TURN_OTHER,"Te queda el otro lado por ver, comandante. Échale un vistazo.","There's still the other side to see, commander. Take a look."
-OFFICE_TUTORIAL_RADAR,En la mesa de Sectores eliges a qué sector saltar para defenderlo.,On the Sectors table you choose which sector to jump to and defend.
-OFFICE_TUTORIAL_OPTIONS,"En esta consola ajustas el sonido, el idioma y la pantalla.","On this console you adjust sound, language and display."
-OFFICE_TUTORIAL_DONE,"Lo demás, explóralo tú. La mesa de Sectores te espera, comandante.","The rest is yours to explore. The Sectors table awaits, commander."
+OFFICE_TUTORIAL_WELCOME_WON,"¡Lo lograste, comandante! La estación sigue en pie gracias a ti.|Ya estás de vuelta en tu oficina. Deja que te la enseñe.","You did it, commander! The station is still standing thanks to you.|You're back in your office. Let me show you around."
+OFFICE_TUTORIAL_WELCOME,"¡Ya estás de vuelta, comandante! Deja que te enseñe tu oficina.","You're back, commander! Let me show you around your office."
+OFFICE_TUTORIAL_RADAR,En esta mesa eliges a qué sector saltar para defenderlo.,On this table you choose which sector to jump to and defend.
+OFFICE_TUTORIAL_NAVEDEX,"En esta tableta tienes la Navedex, con los datos de cada nave y torreta.","This tablet holds the Navedex, with data on every ship and turret."
+OFFICE_TUTORIAL_OPTIONS,"Y en esta consola ajustas el sonido, el idioma y la pantalla.","And on this console you adjust sound, language and display."
+OFFICE_TUTORIAL_TURN,Pero eso no es todo: lleva el ratón a uno de los bordes para ver el resto de tu oficina.,But that's not all: move the mouse to one of the edges to see the rest of your office.
+OFFICE_TUTORIAL_STATS,En este monitor puedes ver las estadísticas de tus batallas.,On this monitor you can see the stats from your battles.
+OFFICE_TUTORIAL_DOOR,Y por esta puerta vuelves a la pantalla de inicio.,And this door takes you back to the title screen.
+OFFICE_TUTORIAL_MEDALS,En esta vitrina irás reuniendo las medallas de tus logros.,This case is where the medals for your achievements will go.
+OFFICE_TUTORIAL_OTHER_SIDE,"Ahora gira hacia el otro lado, que aún queda algo por ver.","Now turn to the other side, there's still something left to see."
+OFFICE_TUTORIAL_BACK,Eso es todo. Ya puedes volver al centro.,That's everything. You can turn back to the center now.
+OFFICE_TUTORIAL_DONE,"La mesa de Sectores te espera. ¡Mucha suerte, comandante!","The Sectors table awaits. Good luck, commander!"
 HUD_EMERGENCY,SECTOR 0,SECTOR 0
 HUD_EMERGENCY_NAME,Señal de Socorro,Distress Call
 ACH_FIRST_WIN_NAME,Primera victoria,First victory
