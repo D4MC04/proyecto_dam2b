@@ -20,6 +20,10 @@ uniform vec4 holo_color : source_color = vec4(0.251, 0.878, 0.941, 1.0);
 uniform float holo_alpha : hint_range(0.0, 1.0) = 0.55;
 // Filas de estela por debajo de la línea.
 uniform float trail_length = 5.0;
+// Reloj del parpadeo y de las scanlines: segundos que dura la animación y en cuál empieza. Va con `progress`
+// y no con TIME para que se pare con el juego (pausa).
+uniform float build_time = 0.8;
+uniform float clock_start = 0.0;
 
 varying float world_y;
 
@@ -91,7 +95,7 @@ void fragment() {
 		}
 
 		// Scanlines que se desplazan, filas que se apagan y parpadeo general (todo a pasos, no suave).
-		float t = floor(TIME * 14.0);
+		float t = floor((clock_start + progress * build_time) * 14.0);
 		if (mod(row + t, 3.0) < 1.0) {
 			alpha *= 0.5;
 			tone *= 0.85;
