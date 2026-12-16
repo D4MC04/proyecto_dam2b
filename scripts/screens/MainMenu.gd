@@ -163,7 +163,6 @@ func _ready() -> void:
 			OfficeTutorial.Step.STATS: combat_scoreboard,
 			OfficeTutorial.Step.DOOR: exit_door,
 			OfficeTutorial.Step.MEDALS: medal_case,
-			OfficeTutorial.Step.DONE: radar_console,
 		})
 
 # Con la mesa del radar acercada, un clic izquierdo fuera de ella cierra Sectores (como Escape). Los clics

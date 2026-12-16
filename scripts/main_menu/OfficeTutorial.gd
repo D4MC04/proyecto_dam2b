@@ -332,11 +332,6 @@ func _focus_quad(target: OfficeObject) -> PackedVector2Array:
 	var quad: PackedVector2Array = PackedVector2Array()
 	for i: int in 4:
 		quad.append((to_local * corners[i] + grow[i] * HIGHLIGHT_GROW).round())
-	# Lo que llega por abajo al recuadro de NOVA (la puerta) se corta antes, para que no se vea el borde detrás.
-	if quad[0].y < box.position.y:
-		var limit: float = box.position.y - HIGHLIGHT_GROW * 2.0
-		quad[2].y = minf(quad[2].y, limit)
-		quad[3].y = minf(quad[3].y, limit)
 	return quad
 
 # Flecha de "sigue" abajo a la derecha del recuadro: un triángulo que apunta abajo y sube y baja.
