@@ -14,8 +14,12 @@ const BalanceApp = (() => {
 		SpritesTab,
 	];
 
-	// Cada 30 s el panel servido avisa al servidor: sin avisos, se para solo a los 3 min (al cerrar el panel).
+	// El panel servido apunta su pestaña en el servidor, que no se para hasta que avisa de que se cierra (aunque
+	// el navegador la duerma). Cada 30 s lo repite, para enterarse si el servidor se ha parado.
 	const PING_MS = 30 * 1000;
+	// sessionStorage: id de esta pestaña, para retirarlo si el navegador la descarga sin avisar y la recarga.
+	const TAB_KEY = "panel-tab";
+	let tabId = null;
 
 	// Cómo se vuelve a abrir el proyecto con «Recargar» (null si aún no hay ninguno).
 	let opener = null;
@@ -54,8 +58,22 @@ const BalanceApp = (() => {
 		});
 		updateButtons();
 		if (serverToken) {
-			loadProject(() => Project.openServer(serverToken));
+			const discardedTab = document.wasDiscarded ? sessionStorage.getItem(TAB_KEY) : null;
+			newTabId();
+			loadProject(() => Project.openServer(serverToken, tabId)).then(() => {
+				if (discardedTab) {
+					Project.bye(discardedTab);
+				}
+			});
 			window.setInterval(ping, PING_MS);
+			window.addEventListener("pagehide", () => Project.bye(tabId));
+			// Vuelta con «Atrás» a la página guardada: ya se había despedido, así que se apunta de nuevo.
+			window.addEventListener("pageshow", (e) => {
+				if (e.persisted) {
+					newTabId();
+					ping();
+				}
+			});
 			// Al volver a la pestaña, avisa ya: si el servidor se paró mientras estaba congelada, se ve al momento.
 			document.addEventListener("visibilitychange", () => {
 				if (!document.hidden) {
@@ -65,9 +83,14 @@ const BalanceApp = (() => {
 		}
 	}
 
+	function newTabId() {
+		tabId = crypto.randomUUID();
+		sessionStorage.setItem(TAB_KEY, tabId);
+	}
+
 	async function ping() {
 		try {
-			await Project.ping();
+			await Project.ping(tabId);
 		} catch (e) {
 			setStatus(e.message || String(e), "error");
 		}

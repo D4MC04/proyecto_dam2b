@@ -11,8 +11,8 @@ class_name TutorialHints
 signal freeze_requested(frozen: bool)
 
 enum Step { STATION, STATION_BASE, STATION_HEALTH, PREPARE, CREDITS, PICK_TURRET, TURRET_INFO, PLACE_TURRETS,
-		OPEN_WAVES, INSPECT_ENEMY, ENEMY_INFO, START_WAVE, FIRST_WAVE, MID_WAVE_BUILD, SPEED, SECOND_WAVE,
-		UPGRADE_PICK, UPGRADE_PRESS, DONE, FREE, POWERS_INTRO, POWERS_USE }
+		OPEN_WAVES, INSPECT_ENEMY, ENEMY_INFO, START_WAVE, FIRST_WAVE, MID_WAVE_BUILD, FIRST_CLEARED,
+		SPEED, SECOND_WARNING, SECOND_WAVE, UPGRADE_PICK, UPGRADE_PRESS, DONE, FREE, POWERS_INTRO, POWERS_USE }
 # Acciones del jugador que el tutorial puede bloquear; cada sitio donde entran pregunta con allows().
 enum Action { SELECT_TURRET, BUILD, RELEASE_TURRET, SELECT_PLACED, TAB_TURRETS, TAB_WAVES, NEXT_WAVE, WAVE_ARROWS,
 		TOGGLE_AUTO, TOGGLE_SPEED, UPGRADE, SELL, POWER_METEOR, POWER_FREEZE, POWER_ORBITAL }
@@ -21,8 +21,8 @@ enum Action { SELECT_TURRET, BUILD, RELEASE_TURRET, SELECT_PLACED, TAB_TURRETS, 
 # acciones de ALLOWED_ACTIONS (un paso sin entrada no deja ninguna). En los demás todo es libre.
 const FOCUS_STEPS: Array[Step] = [Step.STATION, Step.STATION_BASE, Step.STATION_HEALTH, Step.PREPARE,
 		Step.CREDITS, Step.PICK_TURRET, Step.TURRET_INFO, Step.PLACE_TURRETS, Step.OPEN_WAVES, Step.INSPECT_ENEMY,
-		Step.ENEMY_INFO, Step.START_WAVE, Step.MID_WAVE_BUILD, Step.SPEED, Step.UPGRADE_PICK, Step.UPGRADE_PRESS,
-		Step.POWERS_INTRO, Step.POWERS_USE]
+		Step.ENEMY_INFO, Step.START_WAVE, Step.MID_WAVE_BUILD, Step.FIRST_CLEARED, Step.SPEED,
+		Step.SECOND_WARNING, Step.UPGRADE_PICK, Step.UPGRADE_PRESS, Step.POWERS_INTRO, Step.POWERS_USE]
 const ALLOWED_ACTIONS: Dictionary[Step, Array] = {
 	Step.PICK_TURRET: [Action.SELECT_TURRET, Action.TAB_TURRETS],
 	Step.PLACE_TURRETS: [Action.SELECT_TURRET, Action.BUILD, Action.RELEASE_TURRET, Action.TAB_TURRETS],
@@ -50,7 +50,9 @@ const TEXTS: Dictionary[Step, String] = {
 	Step.ENEMY_INFO: "TUTORIAL_ENEMY_INFO",
 	Step.START_WAVE: "TUTORIAL_START_WAVE",
 	Step.MID_WAVE_BUILD: "TUTORIAL_MID_WAVE_BUILD",
+	Step.FIRST_CLEARED: "TUTORIAL_FIRST_CLEARED",
 	Step.SPEED: "TUTORIAL_SPEED",
+	Step.SECOND_WARNING: "TUTORIAL_SECOND_WARNING",
 	Step.UPGRADE_PICK: "TUTORIAL_UPGRADE_PICK",
 	Step.UPGRADE_PRESS: "TUTORIAL_UPGRADE_PRESS",
 	Step.DONE: "TUTORIAL_DONE",
@@ -59,15 +61,16 @@ const TEXTS: Dictionary[Step, String] = {
 }
 # Pasos que no esperan una acción del juego: se pasan con un clic en cualquier sitio (o Intro/Espacio).
 const INFO_STEPS: Array[Step] = [Step.STATION, Step.STATION_BASE, Step.STATION_HEALTH, Step.PREPARE,
-		Step.CREDITS, Step.TURRET_INFO, Step.ENEMY_INFO, Step.SPEED, Step.DONE, Step.POWERS_INTRO, Step.POWERS_USE]
+		Step.CREDITS, Step.TURRET_INFO, Step.ENEMY_INFO, Step.FIRST_CLEARED, Step.SPEED,
+		Step.SECOND_WARNING, Step.DONE, Step.POWERS_INTRO, Step.POWERS_USE]
 # Pasos que piden hacer algo y aun así dejan hacerlo mientras NOVA habla: lo que se pide sigue
 # directamente a lo que acaba de hacer el jugador (al elegir una torreta, Mejorar).
 const NO_WAIT_STEPS: Array[Step] = [Step.UPGRADE_PRESS]
-# Pasos que señalan desde la primera página (los demás, desde la última): lo señalado es lo que el
-# jugador acaba de abrir (la ficha de la torreta o de la nave que ha pulsado). MID_WAVE_BUILD señala
-# primero solo las naves y, en la última página, solo lo que hay que tocar.
+# Pasos que señalan desde el principio (los demás, desde el último trozo del mensaje): lo señalado es lo
+# que el jugador acaba de abrir (la ficha de la torreta o de la nave que ha pulsado). MID_WAVE_BUILD señala
+# primero solo las naves y, en el último trozo, solo lo que hay que tocar.
 const HIGHLIGHT_NOW_STEPS: Array[Step] = [Step.TURRET_INFO, Step.ENEMY_INFO, Step.MID_WAVE_BUILD]
-# Paso al que lleva pasar cada mensaje informativo.
+# Paso al que lleva pasar cada mensaje informativo (SPEED se salta si el jugador ya ha usado sus flechas).
 const NEXT_AFTER_OK: Dictionary[Step, Step] = {
 	Step.STATION: Step.STATION_BASE,
 	Step.STATION_BASE: Step.STATION_HEALTH,
@@ -76,7 +79,9 @@ const NEXT_AFTER_OK: Dictionary[Step, Step] = {
 	Step.CREDITS: Step.PICK_TURRET,
 	Step.TURRET_INFO: Step.PLACE_TURRETS,
 	Step.ENEMY_INFO: Step.START_WAVE,
-	Step.SPEED: Step.SECOND_WAVE,
+	Step.FIRST_CLEARED: Step.SPEED,
+	Step.SPEED: Step.SECOND_WARNING,
+	Step.SECOND_WARNING: Step.SECOND_WAVE,
 	Step.DONE: Step.FREE,
 	Step.POWERS_INTRO: Step.POWERS_USE,
 	Step.POWERS_USE: Step.FREE,
@@ -95,6 +100,10 @@ const MID_WAVE_MONEY: int = 100
 const MID_WAVE_PROGRESS: float = 940.0
 # Huecos que se llenan al principio, por orden del camino; el siguiente se pide a mitad de la oleada 1.
 const FIRST_SLOTS: int = 3
+
+# Segundos reales de respiro antes de que NOVA hable de otra cosa al montar los primeros cañones y al
+# acabar una oleada: da tiempo a ver cómo se construye el último cañón y cómo cae la última nave.
+const BEAT_TIME: float = 1.0
 
 # Oscurecido de los pasos con foco: negro a esta opacidad, que entra y sale en DIM_FADE_TIME.
 const DIM_ALPHA: float = 0.6
@@ -132,6 +141,10 @@ var _level: Level
 # Casillas de torreta ordenadas por dónde las encuentra el camino (la primera, la que recibe antes a las naves).
 var _path_slots: Array[Vector2i] = []
 var _typing: Tween
+# El jugador ya ha usado las flechas de velocidad en esta partida: NOVA no se las explica.
+var _speed_known: bool = false
+# Respiro en marcha antes del paso siguiente (ver _show_step_after_beat).
+var _beat: Tween
 var _dim_tween: Tween
 var _dim_alpha: float = 0.0
 # Segundos reales desde que empezó el tutorial: mueven el parpadeo y la flecha.
@@ -165,10 +178,12 @@ class Spotlight:
 	# El material del sprite en el mapa (el holograma al construir), o null.
 	var material: Material
 
-# Hueco de la interfaz: lo que hay debajo se ve sin oscurecer; con borde, parpadea alrededor.
+# Hueco de la interfaz: lo que hay debajo se ve sin oscurecer, con o sin borde.
 class Hole:
 	var rect: Rect2
 	var border: bool
+	# El borde parpadea (lo que hay que pulsar) o se queda fijo (el botón de la torreta ya elegida).
+	var blinking: bool = true
 
 	func _init(hole_rect: Rect2, has_border: bool) -> void:
 		rect = hole_rect
@@ -211,9 +226,12 @@ func is_running() -> bool:
 
 ## Si el paso actual deja hacer `action`. Sin tutorial en marcha o fuera de los pasos con foco todo vale
 ## (menos vender, en todo el nivel de emergencia). En un paso con foco no se deja nada hasta que NOVA acaba
-## de hablar (salvo en NO_WAIT_STEPS); lo señalado, en cambio, se ve desde que empieza la última página.
+## de hablar (salvo en NO_WAIT_STEPS); lo señalado, en cambio, se ve desde que empieza el último trozo. En el
+## respiro entre dos pasos no se deja nada.
 func allows(action: Action) -> bool:
 	if action == Action.SELL and _no_selling:
+		return false
+	if _in_beat():
 		return false
 	if not _active or _step not in FOCUS_STEPS:
 		return true
@@ -249,7 +267,11 @@ func _refresh_children() -> void:
 func _set_active(active: bool) -> void:
 	if _step == Step.MID_WAVE_BUILD:
 		freeze_requested.emit(false)
+	if _beat:
+		_beat.kill()
+		_beat = null
 	_active = active
+	_speed_known = false
 	_no_selling = false
 	_step = Step.FREE
 	_arrow_wanted = false
@@ -275,6 +297,16 @@ func _show_step(step: Step) -> void:
 	if is_focus != was_focus:
 		_fade_dim(DIM_ALPHA if is_focus else 0.0)
 	queue_redraw()
+
+# Como _show_step, tras un respiro en el que ya no se señala nada (todo se desmarca a la vez) y el jugador
+# no puede hacer nada (p. ej. lanzar la oleada). Lo oscuro y el recuadro siguen como estaban.
+func _show_step_after_beat(step: Step) -> void:
+	_beat = create_tween().set_ignore_time_scale()
+	_beat.tween_interval(BEAT_TIME)
+	_beat.tween_callback(_show_step.bind(step))
+
+func _in_beat() -> bool:
+	return _beat != null and _beat.is_running()
 
 # Empieza un mensaje: se parte por sus marcas (solo cortan las del texto) y se escribe el primer trozo.
 func _say(message: String) -> void:
@@ -325,7 +357,7 @@ func _on_turret_placed() -> void:
 		return
 	_level.game_state.selected_turret = null
 	if _step == Step.PLACE_TURRETS:
-		_show_step(Step.OPEN_WAVES)
+		_show_step_after_beat(Step.OPEN_WAVES)
 	else:
 		freeze_requested.emit(false)
 		_show_step(Step.FIRST_WAVE)
@@ -367,20 +399,26 @@ func _physics_process(_delta: float) -> void:
 func _on_wave_started() -> void:
 	_advance_from(Step.START_WAVE, Step.FIRST_WAVE)
 
-# Al acabar la oleada 1 NOVA enseña la velocidad y, al acabar la 2, pide mejorar el primer cañón.
+## El jugador ha pulsado una flecha de velocidad (LevelUI).
+func on_speed_arrow_pressed() -> void:
+	if allows(Action.TOGGLE_SPEED):
+		_speed_known = true
+
+# Al acabar la oleada 1 NOVA enseña la velocidad (si hace falta) y avisa de la 2; al acabar esta, pide
+# mejorar el primer cañón.
 func _on_wave_cleared(index: int) -> void:
 	if not _active:
 		return
 	var next: Step = Step.FREE
 	if index == 0 and _step == Step.FIRST_WAVE:
-		next = Step.SPEED
+		next = Step.FIRST_CLEARED
 	elif index == 1 and _step == Step.SECOND_WAVE:
 		next = Step.UPGRADE_PICK
 	else:
 		return
 	# Con AUTO la oleada siguiente llegaría en plena explicación: se apaga.
 	_level.spawner.auto_waves = false
-	_show_step(next)
+	_show_step_after_beat(next)
 
 # Un clic en cualquier sitio (o Intro/Espacio) pasa los mensajes: el primero acaba de escribir lo que
 # toca y el siguiente sigue tras la pausa, pasa de página o, al final de un mensaje informativo, de paso. Se lo come,
@@ -409,8 +447,12 @@ func _input(event: InputEvent) -> void:
 		_advance_info()
 
 func _advance_info() -> void:
-	if NEXT_AFTER_OK.has(_step):
-		_show_step(NEXT_AFTER_OK[_step])
+	if not NEXT_AFTER_OK.has(_step):
+		return
+	var next: Step = NEXT_AFTER_OK[_step]
+	if next == Step.SPEED and _speed_known:
+		next = NEXT_AFTER_OK[Step.SPEED]
+	_show_step(next)
 
 func _process(_delta: float) -> void:
 	# En tiempo real (ni el ×2 ni el juego congelado cambian el parpadeo ni la flecha).
@@ -422,9 +464,11 @@ func _process(_delta: float) -> void:
 		_show_step(Step.INSPECT_ENEMY)
 	_holes.clear()
 	_spots.clear()
-	# Lo señalado se ve desde que empieza la última página del mensaje (antes, todo oscuro), salvo en
-	# HIGHLIGHT_NOW_STEPS, que se ve desde la primera.
-	if _step in FOCUS_STEPS and (_step in HIGHLIGHT_NOW_STEPS or _text.is_last_page()):
+	if _step == Step.MID_WAVE_BUILD:
+		_finish_effects()
+	# Lo señalado se ve desde que empieza el último trozo del mensaje, que es el que lo pide (antes, todo
+	# oscuro), salvo en HIGHLIGHT_NOW_STEPS, que se ve desde el primero.
+	if _step in FOCUS_STEPS and not _in_beat() and (_step in HIGHLIGHT_NOW_STEPS or not _text.has_more()):
 		_holes = _focus_holes()
 		_spots = _focus_spotlights()
 	_sync_material_layers()
@@ -432,6 +476,12 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 	if continue_arrow.visible:
 		continue_arrow.queue_redraw()
+
+# Con el juego congelado, los impactos y fogonazos que pilla a medias acaban en vez de quedarse quietos.
+func _finish_effects() -> void:
+	for node: Node in get_tree().get_nodes_in_group(Effect.GROUP):
+		if node is Effect:
+			(node as Effect).finish_in_real_time()
 
 func _blink_on() -> bool:
 	return fmod(_time, HIGHLIGHT_BLINK_TIME * 2.0) < HIGHLIGHT_BLINK_TIME
@@ -460,9 +510,9 @@ func _placed_turrets() -> Array[Turret]:
 			placed.append(turret)
 	return placed
 
-# En MID_WAVE_BUILD, NOVA aún avisa de las naves (todo menos la última página, que pide el cañón).
+# En MID_WAVE_BUILD, NOVA aún avisa de las naves (todo menos el último trozo, que pide el cañón).
 func _showing_leaks() -> bool:
-	return _step == Step.MID_WAVE_BUILD and not _text.is_last_page()
+	return _step == Step.MID_WAVE_BUILD and _text.has_more()
 
 # Huecos de la interfaz del paso actual, en coordenadas de este control.
 func _focus_holes() -> Array[Hole]:
@@ -475,10 +525,11 @@ func _focus_holes() -> Array[Hole]:
 		Step.PICK_TURRET, Step.PLACE_TURRETS, Step.MID_WAVE_BUILD:
 			if _showing_leaks():
 				return holes
-			# Con el cañón ya elegido lo que se pide es el hueco; si se suelta, vuelve a señalarse el botón.
-			if _level.game_state.selected_turret == null:
-				holes.append(_control_hole(sidebar.turret_buttons.get_child(0)
-						if sidebar.turrets_page.visible else sidebar.turrets_tab, true))
+			# Con el cañón ya elegido el botón sigue señalado, con el borde fijo: lo que parpadea es el hueco.
+			var button: Hole = _control_hole(sidebar.turret_buttons.get_child(0)
+					if sidebar.turrets_page.visible else sidebar.turrets_tab, true)
+			button.blinking = _level.game_state.selected_turret == null
+			holes.append(button)
 		Step.TURRET_INFO, Step.ENEMY_INFO:
 			# Un panel entero no se enmarca: basta con que no se oscurezca.
 			holes.append(_control_hole(info_panel, false))
@@ -618,10 +669,9 @@ func _draw() -> void:
 		if spot.texture != null and spot.outlined and spot.material == null:
 			_draw_spotlight(spot)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	if blink:
-		for hole: Hole in holes:
-			if hole.border:
-				draw_rect(hole.rect, HIGHLIGHT_COLOR, false, 1.0)
+	for hole: Hole in holes:
+		if hole.border and (blink or not hole.blinking):
+			draw_rect(hole.rect, HIGHLIGHT_COLOR, false, 1.0)
 
 func _draw_spotlight(spot: Spotlight) -> void:
 	draw_set_transform_matrix(spot.transform)

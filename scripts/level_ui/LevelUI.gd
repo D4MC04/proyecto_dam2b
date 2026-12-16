@@ -102,6 +102,8 @@ func _ready() -> void:
 	sidebar.tutorial_hints = tutorial_hints
 	turret_actions.tutorial_hints = tutorial_hints
 	tutorial_hints.freeze_requested.connect(_on_freeze_requested)
+	sidebar.speed_down_arrow.pressed.connect(tutorial_hints.on_speed_arrow_pressed)
+	sidebar.speed_up_arrow.pressed.connect(tutorial_hints.on_speed_arrow_pressed)
 	set_state(UiState.PLAYING)
 
 # El contador de FPS solo se ve (y solo se actualiza) con la opción show_fps activada.
