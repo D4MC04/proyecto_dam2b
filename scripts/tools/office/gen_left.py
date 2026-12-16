@@ -243,6 +243,8 @@ def main():
     access = build_access(cv)
     screen = build_stats(cv)
     cv.save("left_static.png")
+    # Continuación falsa por la derecha (zoom al monitor de stats): la habitación, que sigue igual.
+    save_ext(build_side_room(EXT_BUILD_W), "left_ext.png")
     build_leaves(plane)
     build_corridor(plane)
     meta = {

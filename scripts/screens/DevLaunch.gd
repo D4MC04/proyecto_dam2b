@@ -18,6 +18,8 @@ class_name DevLaunch
 #   --subtitle=N       la pantalla de título enseña el subtítulo N (TITLE_SUBTITLE_00N) en vez de uno al azar.
 #   --medals           todos los logros conseguidos, en bronce, plata y oro por turnos (los de una sola
 #                      fase, en oro), para ver la vitrina de la oficina con todos los metales.
+#   --ships=N          las N primeras naves de la Navedex (en su orden) ya vistas, para probar la ficha
+#                      de naves con unas descubiertas y otras no.
 # No se carga ninguna ranura, así que no se guarda nada.
 
 const EMERGENCY: String = "emergency"
@@ -54,6 +56,10 @@ static func make_start_scene(main_menu: PackedScene, game_scene: PackedScene) ->
 	GameState.tutorial_done = not emergency
 	GameState.tutorial_won = true
 	GameState.office_tutorial_done = not (office_tutorial or emergency)
+	var ships: String = get_arg("ships")
+	if ships.is_valid_int():
+		for file: String in Navedex.ENEMY_FILES.slice(0, ships.to_int()):
+			GameState.seen_enemies.append(file + ".tres")
 	if get_arg("medals") != "":
 		_give_all_medals()
 	if level == null:

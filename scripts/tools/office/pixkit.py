@@ -11,6 +11,13 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT_DIR = os.path.join(ROOT, "assets", "sprites", "office")
 os.makedirs(OUT_DIR, exist_ok=True)
 W, H = 960, 540
+# Continuación falsa de las vistas por la derecha (left_ext.png, center_ext.png): al acercarse al
+# monitor de stats o a la consola de opciones se ve un poco más allá del borde derecho de la vista (72 px
+# como mucho), y ahí MainMenu enseña esto en vez del borde de la vista de al lado. Se dibuja con la
+# habitación más ancha (EXT_BUILD_W, para que las placas de después no acaben en el borde del lienzo)
+# y se guardan sus EXT_W columnas de después del borde.
+EXT_W = 96
+EXT_BUILD_W = W + 240
 
 
 def c(h, a=255):
@@ -63,6 +70,11 @@ class Canvas:
 
     def save(self, name):
         Image.fromarray(self.px, "RGBA").save(os.path.join(OUT_DIR, name))
+
+
+def save_ext(cv, name):
+    """Guarda las EXT_W columnas de `cv` que van después del borde derecho de la vista."""
+    Image.fromarray(np.ascontiguousarray(cv.px[:, W:W + EXT_W]), "RGBA").save(os.path.join(OUT_DIR, name))
 
 
 LEDS = []
@@ -252,15 +264,16 @@ PLATE_W = 120
 PLATE_SPLIT = 250  # junta horizontal de las placas
 
 
-def build_side_room():
-    cv = Canvas(W, H)
-    ys, xs = np.mgrid[0:H, 0:W]
+def build_side_room(w=W):
+    """Habitación de las vistas laterales; con `w` mayor que W sigue por la derecha (para la continuación)."""
+    cv = Canvas(w, H)
+    ys, xs = np.mgrid[0:H, 0:w]
     # --- Techo: placas en perspectiva.
-    cv.rect(0, 0, W, CEIL, D1)
+    cv.rect(0, 0, w, CEIL, D1)
     for y in (10, 22):
-        cv.rect(0, y, W, 2, OUT)
-        cv.rect(0, y + 2, W, 1, D3)
-    for xb in range(-360, W + 360, 120):
+        cv.rect(0, y, w, 2, OUT)
+        cv.rect(0, y + 2, w, 1, D3)
+    for xb in range(-360, w + 360, 120):
         for y in range(0, CEIL):
             k = (VP[1] - y) / (VP[1] - CEIL)
             x = int(round(VP[0] + (xb - VP[0]) * k))
@@ -270,35 +283,35 @@ def build_side_room():
     # --- Moldura de arriba con una ranura de luz que baña la pared.
     rows = [OUT, OUT, D6, D6, D5, D5, D4, D4, D4, D4, D3, D3, D2, OUT, OUT, C1, C2, C1, OUT, D5, D4, D2, OUT, OUT]
     for i, col in enumerate(rows):
-        cv.rect(0, CEIL + i, W, 1, col)
+        cv.rect(0, CEIL + i, w, 1, col)
     top = CEIL + len(rows)
     # --- Pared: placas grandes con bisel y junta de 2 px.
-    cv.rect(0, top, W, SKIRT - top, D2)
-    for x0 in range(0, W, PLATE_W):
+    cv.rect(0, top, w, SKIRT - top, D2)
+    for x0 in range(0, w, PLATE_W):
         for (ya, yb) in ((top, PLATE_SPLIT), (PLATE_SPLIT, SKIRT)):
-            m = rect_mask(x0, ya, x0 + PLATE_W, yb)
+            m = rect_mask(x0, ya, x0 + PLATE_W, yb, w)
             bevel(cv, m, [OUT, (D5, D4, D1), (D4, D3, D1), (D3, D2, D2)], body=D2)
             for (rx, ry) in ((x0 + 9, ya + 9 if ya != top else ya + 8), (x0 + PLATE_W - 10, ya + 9 if ya != top else ya + 8),
                              (x0 + 9, yb - 10), (x0 + PLATE_W - 10, yb - 10)):
                 rivet(cv, rx, ry)
     # Luz de la moldura bajando por la pared y penumbra cerca del suelo.
-    wash = (ys >= top) & (ys < top + 28) & bayer_mask(np.clip((top + 28 - ys) / 28 * 7, 0, 16))
+    wash = (ys >= top) & (ys < top + 28) & bayer_mask(np.clip((top + 28 - ys) / 28 * 7, 0, 16), w)
     wall = (ys >= top) & (ys < SKIRT)
     tint = wash & wall & np.all(cv.px[..., :3] == D2[:3], axis=-1)
     cv.px[tint] = D3
-    low = wall & (ys > SKIRT - 60) & bayer_mask(np.clip((ys - (SKIRT - 60)) / 60 * 8, 0, 16)) & np.all(cv.px[..., :3] == D2[:3], axis=-1)
+    low = wall & (ys > SKIRT - 60) & bayer_mask(np.clip((ys - (SKIRT - 60)) / 60 * 8, 0, 16), w) & np.all(cv.px[..., :3] == D2[:3], axis=-1)
     cv.px[low] = D1
     # --- Zócalo: sale de la pared (cara de arriba con luz) y lleva una tira de luz.
     rows = [OUT, D6, D6, D5, D4, D4, D4, D4, D4, OUT, C0, C1, C1, C0, OUT, D4, D4, D4, D4, D3, D3, D3, D3, D2, D2, D2, D1, D1, OUT, OUT, OUT, OUT, OUT, OUT]
     rows = rows[:FLOOR - SKIRT]
     for i, col in enumerate(rows):
-        cv.rect(0, SKIRT + i, W, 1, col)
-    for x in range(14, W, 32):
+        cv.rect(0, SKIRT + i, w, 1, col)
+    for x in range(14, w, 32):
         cv.rect(x, SKIRT + 11, 18, 2, C2)
-    for x0 in range(0, W, PLATE_W):
+    for x0 in range(0, w, PLATE_W):
         cv.rect(x0, SKIRT + 15, 2, 13, OUT)
     # --- Suelo de placas en perspectiva, con rejilla en las del medio.
-    cv.rect(0, FLOOR, W, H - FLOOR, D2)
+    cv.rect(0, FLOOR, w, H - FLOOR, D2)
     seams_y = [474, 488, 510]
     fl = ys >= FLOOR
     # Placas: índice de fila y columna en perspectiva.
@@ -309,9 +322,9 @@ def build_side_room():
     grate = fl & ((col + row) % 2 == 0) & (ys % 4 < 2)
     cv.px[grate] = D1
     for y in seams_y:
-        cv.rect(0, y, W, 2, OUT)
-        cv.rect(0, y + 2, W, 1, D4)
-    for xc in range(-1200, W + 1300, 56):
+        cv.rect(0, y, w, 2, OUT)
+        cv.rect(0, y + 2, w, 1, D4)
+    for xc in range(-1200, w + 1300, 56):
         for y in range(FLOOR, H):
             kk = (y - VP[1]) / (FLOOR - VP[1])
             x = int(round(VP[0] + (xc - VP[0]) * kk))
@@ -319,9 +332,9 @@ def build_side_room():
             cv.put(x + 1, y, OUT)
             cv.put(x + 2, y, D4)
     # Reflejo de la tira del zócalo en el suelo.
-    refl = fl & (ys < FLOOR + 10) & bayer_mask(np.clip((FLOOR + 10 - ys) / 10 * 6, 0, 16))
+    refl = fl & (ys < FLOOR + 10) & bayer_mask(np.clip((FLOOR + 10 - ys) / 10 * 6, 0, 16), w)
     cv.px[refl] = C0
-    cv.rect(0, FLOOR, W, 1, OUT)
+    cv.rect(0, FLOOR, w, 1, OUT)
     return cv
 
 
