@@ -90,7 +90,6 @@ func _ready() -> void:
 	turret_actions.sell_requested.connect(_on_sell_requested)
 	turret_actions.upgrade_requested.connect(_on_upgrade_requested)
 	sidebar.next_wave_requested.connect(_on_next_wave_requested)
-	sidebar.auto_waves_toggled.connect(_on_auto_waves_toggled)
 	sidebar.speed_change_requested.connect(_on_speed_change_requested)
 	info_panel.meteor_button.pressed.connect(_use_power.bind(Powers.Power.METEOR))
 	info_panel.freeze_button.pressed.connect(_use_power.bind(Powers.Power.FREEZE))
@@ -258,7 +257,6 @@ func _connect_spawner(spawner: Spawner) -> void:
 	_spawner = spawner
 	sidebar.build_waves(spawner.waves)
 	sidebar.set_current_wave(spawner.get_wave_index())
-	sidebar.show_auto_waves(spawner.auto_waves)
 	_refresh_wave_controls()
 	for connection: Array in _spawner_connections(spawner):
 		connection[0].connect(connection[1])
@@ -267,7 +265,6 @@ func _spawner_connections(spawner: Spawner) -> Array[Array]:
 	return [
 		[spawner.wave_started, _on_wave_started],
 		[spawner.wave_cleared, _on_wave_cleared],
-		[spawner.auto_waves_changed, sidebar.show_auto_waves],
 	]
 
 func _on_wave_started(index: int, total: int) -> void:
@@ -300,10 +297,6 @@ func _refresh_wave_controls() -> void:
 func _on_next_wave_requested() -> void:
 	if is_instance_valid(_spawner):
 		_spawner.start_next_wave()
-
-func _on_auto_waves_toggled(enabled: bool) -> void:
-	if is_instance_valid(_spawner):
-		_spawner.auto_waves = enabled
 
 # La fila de velocidad solo cambia la velocidad jugando; set_state sigue siendo quien escribe Engine.time_scale.
 func _on_speed_change_requested(speed: float) -> void:
@@ -416,8 +409,6 @@ func _handle_shortcut(event: InputEvent) -> bool:
 			return true
 	if event.is_action_pressed("next_wave"):
 		sidebar.press_next_wave()
-	elif event.is_action_pressed("toggle_auto"):
-		sidebar.auto_wave_button.button_pressed = not sidebar.auto_wave_button.button_pressed
 	elif event.is_action_pressed("speed_up"):
 		sidebar.step_speed(1)
 	elif event.is_action_pressed("speed_down"):

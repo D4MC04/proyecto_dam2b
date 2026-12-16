@@ -6,8 +6,6 @@ signal turret_selected(data: TurretData)
 signal inspect_requested(data: Resource)
 ## Petición de lanzar la siguiente oleada.
 signal next_wave_requested
-## Petición de cambiar el modo AUTO; no guarda el estado.
-signal auto_waves_toggled(enabled: bool)
 ## Petición de subir o bajar un paso la velocidad (×1, ×2, ×4), con su valor; no guarda el estado.
 signal speed_change_requested(speed: float)
 
@@ -43,11 +41,9 @@ const CONTROL_HOVER_BG_COLOR: Color = Color("#16243c")
 const CONTROL_DISABLED_BG_COLOR: Color = Color("#0a0f1a")
 const NEXT_BORDER_COLOR: Color = Color("#1c7496")
 const NEXT_GLOW_COLOR: Color = Color("#befaff")
-const AUTO_HOVER_BORDER_COLOR: Color = Color("#96641e")
-const AUTO_ON_BORDER_COLOR: Color = Color("#ecb23c")
-const AUTO_ON_HOVER_BORDER_COLOR: Color = Color("#ffe082")
+const SPEED_ON_BORDER_COLOR: Color = Color("#ecb23c")
 # Fondo de pestaña mezclado al 25 % con el ámbar, como la torreta seleccionada.
-const AUTO_ON_BG_COLOR: Color = Color("#453d2b")
+const SPEED_ON_BG_COLOR: Color = Color("#453d2b")
 const CONTROL_ICON_DIM_COLOR: Color = Color(1, 1, 1, 0.3)
 # Rejilla de torretas con la selección bloqueada.
 const LOCKED_GRID_COLOR: Color = Color(1, 1, 1, 0.5)
@@ -88,7 +84,6 @@ const ARROW_COLOR: Color = Color(0.82, 0.91, 1.0)
 @onready var footer_wave_label: Label = %FooterWaveLabel
 @onready var footer_status_label: Label = %FooterStatusLabel
 @onready var next_wave_button: Button = %NextWaveButton
-@onready var auto_wave_button: Button = %AutoWaveButton
 @onready var speed_down_arrow: Button = %SpeedDownArrow
 @onready var speed_label: Label = %SpeedLabel
 @onready var speed_up_arrow: Button = %SpeedUpArrow
@@ -134,7 +129,6 @@ func _ready() -> void:
 	turrets_tab.toggled.connect(_on_tab_toggled)
 	_style_wave_controls()
 	next_wave_button.pressed.connect(_on_next_wave_pressed)
-	auto_wave_button.toggled.connect(_on_auto_toggled)
 	speed_down_arrow.pressed.connect(step_speed.bind(-1))
 	speed_up_arrow.pressed.connect(step_speed.bind(1))
 	prev_wave_arrow.pressed.connect(_on_wave_arrow_pressed.bind(-1))
@@ -288,10 +282,6 @@ func set_next_wave_available(available: bool, inviting: bool) -> void:
 		_next_pulse = null
 		_next_normal_style.border_color = NEXT_BORDER_COLOR
 
-## Refleja el modo AUTO del Spawner sin volver a emitir auto_waves_toggled.
-func show_auto_waves(enabled: bool) -> void:
-	auto_wave_button.set_pressed_no_signal(enabled)
-
 ## Refleja la velocidad de LevelUI (×1, ×2 o ×4) sin volver a emitir speed_change_requested.
 func show_speed(speed: float) -> void:
 	_speed = speed
@@ -323,13 +313,6 @@ func press_next_wave() -> void:
 	if tutorial_hints == null or tutorial_hints.allows(TutorialHints.Action.NEXT_WAVE):
 		next_wave_requested.emit()
 
-# Los interruptores bloqueados por el tutorial se devuelven a su estado sin emitir nada.
-func _on_auto_toggled(enabled: bool) -> void:
-	if tutorial_hints != null and not tutorial_hints.allows(TutorialHints.Action.TOGGLE_AUTO):
-		auto_wave_button.set_pressed_no_signal(not enabled)
-		return
-	auto_waves_toggled.emit(enabled)
-
 ## Pide la velocidad un paso arriba (1) o abajo (-1), sin dar la vuelta: lo usan las flechas y los atajos.
 func step_speed(step: int) -> void:
 	if tutorial_hints != null and not tutorial_hints.allows(TutorialHints.Action.TOGGLE_SPEED):
@@ -350,16 +333,6 @@ func _style_wave_controls() -> void:
 	next_wave_button.add_theme_stylebox_override("disabled", ClippedBoxStyle.create(CONTROL_DISABLED_BG_COLOR, TAB_BORDER_COLOR))
 	next_wave_button.add_theme_color_override("font_disabled_color", CONTROL_ICON_DIM_COLOR)
 
-	var auto_on: ClippedBoxStyle = ClippedBoxStyle.create(AUTO_ON_BG_COLOR, AUTO_ON_BORDER_COLOR)
-	# AUTO y la velocidad comparten colores: apagado gris azulado, encendido ámbar.
-	auto_wave_button.add_theme_stylebox_override("normal", ClippedBoxStyle.create(TAB_BG_COLOR, TAB_BORDER_COLOR))
-	auto_wave_button.add_theme_stylebox_override("hover", ClippedBoxStyle.create(CONTROL_HOVER_BG_COLOR, AUTO_HOVER_BORDER_COLOR))
-	auto_wave_button.add_theme_stylebox_override("pressed", auto_on)
-	auto_wave_button.add_theme_stylebox_override("hover_pressed", ClippedBoxStyle.create(AUTO_ON_BG_COLOR, AUTO_ON_HOVER_BORDER_COLOR))
-	auto_wave_button.add_theme_color_override("font_color", CONTROL_ICON_DIM_COLOR)
-	auto_wave_button.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0.6))
-	auto_wave_button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	auto_wave_button.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
 	for arrow: Button in [prev_wave_arrow, next_wave_arrow, speed_down_arrow, speed_up_arrow]:
 		arrow.add_theme_stylebox_override("normal", ClippedBoxStyle.create(TAB_BG_COLOR, NEXT_BORDER_COLOR))
 		arrow.add_theme_stylebox_override("hover", ClippedBoxStyle.create(CONTROL_HOVER_BG_COLOR, TAB_ACTIVE_BORDER_COLOR))
@@ -381,7 +354,7 @@ func _style_wave_controls() -> void:
 		for icon_color: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
 			arrow.add_theme_color_override(icon_color, ARROW_COLOR)
 		arrow.add_theme_color_override("icon_disabled_color", CONTROL_ICON_DIM_COLOR)
-	for button: Button in [next_wave_button, auto_wave_button, prev_wave_arrow, next_wave_arrow, speed_down_arrow, speed_up_arrow]:
+	for button: Button in [next_wave_button, prev_wave_arrow, next_wave_arrow, speed_down_arrow, speed_up_arrow]:
 		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	show_speed(_speed)
 
@@ -396,7 +369,7 @@ func _make_arrow_icon(points_right: bool) -> ImageTexture:
 
 # El centro de la fila de velocidad no se pulsa: gris azulado en ×1, ámbar en ×2 y ×4.
 func _style_speed_label(fast: bool) -> void:
-	speed_label.add_theme_stylebox_override("normal", ClippedBoxStyle.create(AUTO_ON_BG_COLOR if fast else TAB_BG_COLOR, AUTO_ON_BORDER_COLOR if fast else TAB_BORDER_COLOR))
+	speed_label.add_theme_stylebox_override("normal", ClippedBoxStyle.create(SPEED_ON_BG_COLOR if fast else TAB_BG_COLOR, SPEED_ON_BORDER_COLOR if fast else TAB_BORDER_COLOR))
 	speed_label.add_theme_color_override("font_color", Color.WHITE if fast else CONTROL_ICON_DIM_COLOR)
 
 func _style_tab(tab: Button) -> void:
