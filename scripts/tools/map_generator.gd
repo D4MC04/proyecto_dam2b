@@ -36,6 +36,9 @@ extends SceneTree
 ##                               roca de la orilla de dentro de la U que pasa junto a esa casilla va
 ##                               en el punto de la orilla más cercano a ella (y no un poco hacia un
 ##                               lado al azar), con aire hasta las piezas de al lado
+##   inset = 7,17                roca pequeña de la orilla que asoma demasiado al pasillo (opcional; varias
+##                               casillas en la línea): se mete los 2 o 3 px que da su desplazamiento (ver
+##                               JITTER) hacia el campo, sin cambiar nada más del mapa
 ## Las líneas vacías y las que empiezan por "#" se ignoran.
 
 const DEFAULT_MAP_SIZE: Vector2i = Vector2i(43, 33)
@@ -268,6 +271,8 @@ class LevelLayout:
 	var landmarks: Dictionary[Vector2i, int] = {}
 	# Puntas de U fijas: casilla en la que va la primera roca de su orilla de dentro
 	var tips: Array[Vector2i] = []
+	# Rocas pequeñas que se meten hacia el campo porque asoman demasiado al pasillo
+	var insets: Array[Vector2i] = []
 
 
 ## Dibujo de una pieza puesta con una alternativa: centros de los píxeles opacos de su contorno y
@@ -482,6 +487,8 @@ func _parse(text: String) -> LevelLayout:
 				layout.landmarks[_parse_cells(parts[1])[0]] = index
 			"tip":
 				layout.tips.append_array(_parse_cells(value))
+			"inset":
+				layout.insets.append_array(_parse_cells(value))
 			"rocks":
 				layout.rocks = value.split(" ", false)
 				for family: String in layout.rocks:
@@ -554,6 +561,7 @@ func _build_map(layout: LevelLayout) -> Node2D:
 	_place_medium(scenery)
 	_place_small(scenery)
 	_fill_holes(scenery)
+	_inset_rocks(scenery, layout.insets)
 	_place_gravel(gravel)
 	_fill_logic(logic, path_cells, layout)
 
@@ -1447,6 +1455,21 @@ func _is_hole(center: Vector2i) -> bool:
 			if _solid.has(cell):
 				solid += 1
 	return solid < HOLE_MIN_SOLID
+
+
+## Mete hacia el campo las rocas de 1x1 de esas casillas: les pone el desplazamiento de JITTER que más
+## las aleja del camino. Va con todo ya puesto y sin azar, para no cambiar nada más del mapa.
+func _inset_rocks(layer: TileMapLayer, cells: Array[Vector2i]) -> void:
+	for cell: Vector2i in cells:
+		var atlas: Vector2i = layer.get_cell_atlas_coords(cell)
+		if layer.get_cell_source_id(cell) != ROCKS or (layer.tile_set.get_source(ROCKS) as TileSetAtlasSource).get_tile_size_in_atlas(atlas) != Vector2i.ONE:
+			push_error("No hay ninguna roca pequeña que meter en %s" % cell)
+			continue
+		var best: int = 0
+		for i: int in JITTER.size():
+			if _path_distance(_cell_center(cell) + Vector2(JITTER[i])) > _path_distance(_cell_center(cell) + Vector2(JITTER[best])):
+				best = i
+		layer.set_cell(cell, ROCKS, atlas, best)
 
 
 ## Gravilla de la familia de la zona por todo el campo y alguna estrella que parpadea; el pasillo
