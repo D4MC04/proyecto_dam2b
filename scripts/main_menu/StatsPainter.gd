@@ -22,6 +22,8 @@ const BAR_WIDTH: int = 14
 const BAR_MAX: int = 160
 ## Alto de la fila de torretas bajo las barras.
 const TURRET_ROW: int = 32
+# Opacidad del fondo que tapa las torretas sin construir (se ven al 35 %).
+const UNBUILT_COVER: float = 0.65
 # Anillo y su leyenda, a la derecha de las barras.
 const RING_RECT: Rect2i = Rect2i(344, 110, 148, 237)
 const RING_INNER: int = 26
@@ -134,13 +136,16 @@ func _draw_bars(item: CanvasItem, grow: float) -> void:
 		OfficePaint.text_centered(item, center, base - height - 14, UiFormat.abbreviate(roundi(count * grow)),
 				OfficePaint.CYAN_LIGHT if lit else OfficePaint.CYAN)
 		var data: TurretData = turrets[i].data
-		var tint: Color = Color.WHITE if count > 0 or lit else Color(1, 1, 1, 0.35)
 		@warning_ignore("integer_division")
 		var at: Vector2 = Vector2(center, base + 4 + TURRET_ROW / 2)
 		for frames: SpriteFrames in [data.sprite_frames, data.cannon]:
 			var texture: Texture2D = _idle_frame(frames)
 			if texture:
-				item.draw_texture(texture, (at - texture.get_size() / 2.0).floor(), tint)
+				item.draw_texture(texture, (at - texture.get_size() / 2.0).floor())
+		if count == 0 and not lit:
+			# Se apaga con el fondo por encima y no con un tinte: así la placa no se ve a través del cañón.
+			@warning_ignore("integer_division")
+			OfficePaint.rect(item, Rect2i(center - BAR_STEP / 2, base + 4, BAR_STEP, TURRET_ROW), Color(CHART_BG, UNBUILT_COVER))
 
 # Anillo de los sectores de la campaña, que gira despacio: una porción por cada marca de estrellas (3 en
 # ámbar, 2 en cian, 1 en cian oscuro y sin ganar en gris), con los ganados en medio y la leyenda con

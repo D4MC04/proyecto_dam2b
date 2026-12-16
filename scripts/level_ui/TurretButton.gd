@@ -58,8 +58,9 @@ const BRACKET_INSET: int = 3
 const BRACKET_LENGTH: int = 7
 
 @onready var icon_rect: Control = %IconRect
-# CanvasGroup: el apagado sin dinero se aplica a la torreta entera, sin que la base se vea a través del cañón.
-@onready var icon_group: CanvasGroup = %IconGroup
+# El apagado sin dinero y el de la rejilla en pausa se aplican a la torreta entera, sin que la base se vea a
+# través del cañón.
+@onready var icon_group: OpacityGroup = %IconGroup
 @onready var base_sprite: AnimatedSprite2D = %BaseSprite
 @onready var cannon_sprite: AnimatedSprite2D = %CannonSprite
 @onready var cost_label: Label = %CostLabel

@@ -654,15 +654,15 @@ func _draw() -> void:
 	_draw_dim(rects)
 	var blink: bool = _blink_on()
 	# Primero lo que no lleva contorno, luego los contornos y encima lo que los lleva: así el contorno
-	# rodea solo la silueta de lo señalado (la torreta y su asteroide, juntos).
+	# rodea solo la silueta de lo señalado (la torreta y su asteroide, juntos). Los que llevan material los
+	# dibuja solo su capa hija (_sync_material_layers), encima de esto: si no, se verían por debajo.
 	for spot: Spotlight in spots:
-		if spot.texture != null and not spot.outlined:
+		if spot.texture != null and not spot.outlined and spot.material == null:
 			_draw_spotlight(spot)
 	for spot: Spotlight in spots:
 		if spot.texture != null and spot.outlined and (blink or not spot.blinking):
 			draw_set_transform_matrix(spot.transform)
 			draw_texture(_outline_texture(spot.texture, spot.region), spot.rect.position - Vector2.ONE, HIGHLIGHT_COLOR)
-	# Los que llevan material los dibuja su capa hija (_sync_material_layers), encima de esto.
 	for spot: Spotlight in spots:
 		if spot.texture != null and spot.outlined and spot.material == null:
 			_draw_spotlight(spot)
@@ -695,13 +695,18 @@ func _sync_material_layers() -> void:
 		var layer: Node2D = _material_layers.get(material)
 		if layer == null:
 			layer = Node2D.new()
-			layer.material = material
 			add_child(layer)
 			move_child(layer, 0)
-			layer.draw.connect(_draw_material_layer.bind(layer))
+			# El dibujo va en un hijo: el holograma necesita un grupo, como en el mapa, y el dueño no puede dibujar.
+			var pieces: Node2D = Node2D.new()
+			pieces.material = material
+			pieces.draw.connect(_draw_material_layer.bind(layer, pieces))
+			layer.add_child(pieces)
+			if Turret.is_hologram(material):
+				Turret.set_hologram_group(layer, true)
 			_material_layers[material] = layer
 		_layer_spots[layer] = groups[material]
-		layer.queue_redraw()
+		(layer.get_child(0) as Node2D).queue_redraw()
 
 # La vista previa de construir (BuildManager) se pinta en el mundo, debajo del oscurecido. Mientras
 # este se ve, se sube a PreviewHolder, que lleva la transformación del mundo y se recorta al área del
@@ -717,10 +722,10 @@ func _sync_preview() -> void:
 		preview_holder.transform = (preview_clip.get_global_transform_with_canvas().affine_inverse()
 				* get_viewport().get_canvas_transform())
 
-func _draw_material_layer(layer: Node2D) -> void:
+func _draw_material_layer(layer: Node2D, pieces: Node2D) -> void:
 	for spot: Spotlight in _layer_spots.get(layer, []):
-		layer.draw_set_transform_matrix(spot.transform)
-		layer.draw_texture_rect_region(spot.texture, spot.rect, spot.region)
+		pieces.draw_set_transform_matrix(spot.transform)
+		pieces.draw_texture_rect_region(spot.texture, spot.rect, spot.region)
 
 # Contorno blanco de 1 px alrededor de los píxeles opacos de una región de textura (se tiñe al
 # dibujarlo): una imagen 2 px más grande con un píxel en cada transparente que toca uno opaco. Cada
