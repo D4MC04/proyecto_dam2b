@@ -1,7 +1,7 @@
 extends Node2D
 class_name Debris
-# Restos de una nave al morir: destello blanco, anillo de humo y trozos que salen volando.
-# También hace de chispas de un golpe (solo trozos, sin destello ni humo).
+# Restos de una nave al morir: destello blanco y trozos que salen volando.
+# También hace de chispas de un golpe (solo trozos, sin destello).
 # Se libera solo y sigue el time_scale del juego.
 
 const DURATION: float = 0.5
@@ -11,10 +11,8 @@ const SPEED_MIN: float = 50.0
 const SPEED_MAX: float = 130.0
 # Cuánto frena por segundo (0 = no frena, 1 = se para del todo).
 const DRAG: float = 0.9
-const SMOKE_COLOR: Color = Color("#9aa0b4")
 const SPARK_COUNT: int = 4
 const FLASH_SIZE: float = 16.0
-const SMOKE_RADIUS: float = 12.0
 
 var _pieces: Array[Dictionary] = []
 var _time: float = 0.0
@@ -71,11 +69,6 @@ func _draw() -> void:
 	if _time <= 0.0 and not _sparks:
 		var half: float = FLASH_SIZE * _scale / 2.0
 		draw_rect(Rect2(-half, -half, half * 2.0, half * 2.0), Color.WHITE)
-	# Anillo de humo: crece y se desvanece.
-	if not _sparks:
-		var smoke: Color = SMOKE_COLOR
-		smoke.a = 1.0 - t
-		draw_arc(Vector2.ZERO, SMOKE_RADIUS * _scale * (0.3 + 0.7 * t), 0.0, TAU, 24, smoke, 2.0, false)
 	# Trozos: opacos la primera mitad y se desvanecen en la segunda.
 	var alpha: float = 1.0 if t < 0.5 else (1.0 - t) * 2.0
 	for piece: Dictionary in _pieces:

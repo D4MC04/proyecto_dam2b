@@ -322,7 +322,7 @@ Los textos visibles están en `translations/textos.csv` (columnas `keys,es,en`),
 - `TurretData` y `EnemyData` guardan en `name` y `description` claves (`TURRET_<archivo>_NAME` / `_DESC`, `ENEMY_<archivo>_NAME` / `_DESC`; los tres fragmentos de la Divisora comparten `ENEMY_FRAGMENTO_DIVISORA_*`). Para enseñarlos se usa `get_inspect_name()` / `get_inspect_description()`, que ya traducen; `RunStats.top_turret_name` guarda la clave y la traduce `RunSummary`.
 - `StatEntry` recibe el nombre del stat como clave (`STAT_...`) y lo traduce al crearse; las etiquetas de tipo (`TAG_...`) las traduce `get_inspect_tag()`. Ambos caben en 9 caracteres también en inglés.
 - Los logros de `GameState.ACHIEVEMENTS` son pares de claves (`ACH_<ID>_NAME`, `ACH_<ID>_DESC`, esta con `%d` para la meta y, si la meta puede ser 1, `ACH_<ID>_DESC_ONE`); las fases, `ACH_PHASE_BRONZE`, `ACH_PHASE_SILVER` y `ACH_PHASE_GOLD`.
-- Se quedan sin traducir el título "ASTRO ARTILLERY", "NOVA", "VSync", "AUTO", "ON" / "OFF", los "×1" / "×2" y los números.
+- Se quedan sin traducir el título "ASTRO ARTILLERY", "NOVA", "VSync", "ON" / "OFF", los "×1" / "×2" y los números.
 
 Para añadir un idioma: una columna nueva en el CSV, su `.translation` en `project.godot` y su código en `Settings.LANGUAGES`.
 

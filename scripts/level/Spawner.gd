@@ -15,8 +15,6 @@ signal wave_spawn_finished(index: int)
 signal wave_cleared(index: int)
 ## Se emite cuando se limpia la última oleada.
 signal all_waves_cleared
-## Se emite al cambiar `auto_waves`.
-signal auto_waves_changed(enabled: bool)
 
 const ENEMY_SCENE: PackedScene = preload("res://scenes/entities/Enemy.tscn")
 ## Al partirse: segundos que se ve agrietada, separación en px entre trozos al salir (de lado,
@@ -26,25 +24,11 @@ const SPLIT_GAP: float = 11.0
 const SPLIT_PUSH: float = 6.0
 const SPLIT_PUSH_TIME: float = 0.12
 const SPLIT_RETURN_TIME: float = 0.35
-## Pausa entre que el nivel queda limpio y el arranque de la siguiente oleada con AUTO.
-const AUTO_WAVE_DELAY: float = 1.5
 ## Segundos entre el arranque de una oleada y su tiempo 0 (las entradas cuentan desde ahí).
 const WAVE_START_DELAY: float = 2.5
 
 ## Último enemigo que llegó a la estación (null si ninguno).
 var last_leaker: EnemyData
-
-## Con AUTO activo, la siguiente oleada empieza sola cuando el nivel queda limpio.
-var auto_waves: bool = false:
-	set(value):
-		if auto_waves == value:
-			return
-		auto_waves = value
-		if auto_waves:
-			_try_schedule_auto_wave()
-		else:
-			_auto_countdown = -1.0
-		auto_waves_changed.emit(auto_waves)
 
 var paths: Array[Path2D]
 var waves: Array[WaveData]
@@ -57,8 +41,6 @@ var _spawning: bool = false
 var _alive: Dictionary[Enemy, bool] = {}
 # Naves muertas que aún tienen que soltar sus piezas (ver _split).
 var _pending_splits: int = 0
-# Segundos que faltan para que AUTO lance la siguiente oleada; negativo si no hay cuenta atrás.
-var _auto_countdown: float = -1.0
 func setup(p: Array[Path2D], w: Array[WaveData]) -> void:
 	paths = p
 	waves = w
@@ -67,7 +49,6 @@ func setup(p: Array[Path2D], w: Array[WaveData]) -> void:
 func start_next_wave() -> bool:
 	if not can_start_next_wave():
 		return false
-	_auto_countdown = -1.0
 	_wave_index += 1
 	_entries = waves[_wave_index].get_entries()
 	_elapsed = -WAVE_START_DELAY
@@ -121,10 +102,6 @@ func get_alive_count() -> int:
 	return _alive.size()
 
 func _physics_process(delta: float) -> void:
-	if _auto_countdown >= 0.0:
-		_auto_countdown -= delta
-		if _auto_countdown < 0.0:
-			start_next_wave()
 	if not _spawning:
 		return
 	var waiting: bool = _elapsed < 0.0
@@ -214,11 +191,5 @@ func _check_cleared() -> void:
 	if _wave_index < 0 or not is_clear():
 		return
 	wave_cleared.emit(_wave_index)
-	if has_waves_left():
-		_try_schedule_auto_wave()
-	else:
+	if not has_waves_left():
 		all_waves_cleared.emit()
-
-func _try_schedule_auto_wave() -> void:
-	if auto_waves and is_clear() and has_waves_left() and _auto_countdown < 0.0:
-		_auto_countdown = AUTO_WAVE_DELAY

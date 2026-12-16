@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dls3jq2gexy0j" path="res://scripts/level_ui/OverlayOptionButton.gd" id="2_option"]
 [ext_resource type="Script" path="res://scripts/level_ui/VictoryScreen.gd" id="3_script"]
 [ext_resource type="Script" uid="uid://cu5uq2sgohj00" path="res://scripts/level_ui/OverlayFrame.gd" id="4_frame"]
+[ext_resource type="Script" path="res://scripts/level_ui/OpacityGroup.gd" id="5_opacity"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_kind"]
 content_margin_bottom = 3.0
@@ -76,11 +77,14 @@ unique_name_in_owner = true
 visible = false
 centered = false
 
-[node name="BaseSprite" type="AnimatedSprite2D" parent="Center/Frame/Margin/Box/UnlockPage/IconCenter/IconFrame/IconMargin/IconRect"]
+[node name="TurretGroup" type="CanvasGroup" parent="Center/Frame/Margin/Box/UnlockPage/IconCenter/IconFrame/IconMargin/IconRect"]
+script = ExtResource("5_opacity")
+
+[node name="BaseSprite" type="AnimatedSprite2D" parent="Center/Frame/Margin/Box/UnlockPage/IconCenter/IconFrame/IconMargin/IconRect/TurretGroup"]
 unique_name_in_owner = true
 visible = false
 
-[node name="CannonSprite" type="AnimatedSprite2D" parent="Center/Frame/Margin/Box/UnlockPage/IconCenter/IconFrame/IconMargin/IconRect"]
+[node name="CannonSprite" type="AnimatedSprite2D" parent="Center/Frame/Margin/Box/UnlockPage/IconCenter/IconFrame/IconMargin/IconRect/TurretGroup"]
 unique_name_in_owner = true
 visible = false
 
