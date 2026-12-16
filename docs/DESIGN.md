@@ -4,7 +4,7 @@ Describe lo que hace el código hoy. El detalle de cada sistema está en `docs/d
 
 ## Visión general
 
-Turret defense 2D hecho en Godot 4.7 con GDScript. El jugador elige un nivel, compra torretas con dinero y las coloca en casillas fijas del mapa. Los enemigos llegan por oleadas, que el jugador lanza con un botón (o solas en modo AUTO); dentro de cada oleada salen según una lista de tiempos y recorren caminos fijos. Matar enemigos da dinero. Cada enemigo que llega al final de su camino quita vida a la estación espacial; si la estación llega a 0, se pierde la partida; si se limpia la última oleada, se gana el nivel.
+Turret defense 2D hecho en Godot 4.7 con GDScript. El jugador elige un nivel, compra torretas con dinero y las coloca en casillas fijas del mapa. Los enemigos llegan por oleadas, que el jugador lanza con un botón o su atajo; dentro de cada oleada salen según una lista de tiempos y recorren caminos fijos. Matar enemigos da dinero. Cada enemigo que llega al final de su camino quita vida a la estación espacial; si la estación llega a 0, se pierde la partida; si se limpia la última oleada, se gana el nivel.
 
 - Resolución base: 960x540 px (ventana 1920x1080, escala ×2, escalado `canvas_items` con `scale_mode` entero y aspecto `keep`: en pantallas mayores salen bandas negras en vez de estirar), filtro de texturas "nearest".
 - Tamaño de casilla: 16x16 px.
@@ -31,7 +31,7 @@ Turret defense 2D hecho en Godot 4.7 con GDScript. El jugador elige un nivel, co
 
 ## Decidido
 
-- Las oleadas no se solapan: la siguiente solo se puede lanzar (con el botón o con AUTO) cuando no quedan enemigos de la anterior por salir ni vivos.
+- Las oleadas no se solapan: la siguiente solo se puede lanzar (con el botón o su atajo) cuando no quedan enemigos de la anterior por salir ni vivos.
 - Los caminos de los mapas no se dibujan (ni carriles, ni bandas, ni flechas): los marca el espacio libre por donde se ve que pueden pasar las naves entre los asteroides.
 
 ## Abierto
