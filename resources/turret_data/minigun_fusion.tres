@@ -10,6 +10,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Turret/DobleLaserShoot.wav" id="snd"]
 [ext_resource type="Resource" path="res://resources/amp_effects/minigun.tres" id="amp"]
 [ext_resource type="Resource" path="res://resources/turret_data/minigun_level3.tres" id="level3"]
+[ext_resource type="Shader" path="res://resources/shaders/straight_rotation.gdshader" id="rotation"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/minigun_fusion_transform.tres" id="transform"]
 
 [resource]
 script = ExtResource("1")
@@ -21,8 +23,10 @@ sprite_frames = ExtResource("5")
 attack_range = ExtResource("2")
 bullet_data = ExtResource("3")
 muzzle_flash = ExtResource("6")
-muzzle_offset = Vector2(0, -13)
+muzzle_offset = Vector2(0, -23)
 cannon = ExtResource("7")
+cannon_shader = ExtResource("rotation")
+upgrade_frames = ExtResource("transform")
 overheat_shots = 90
 warmup_shots = 45
 overheat_min_cooldown = 0.04

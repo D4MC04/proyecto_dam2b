@@ -17,6 +17,8 @@ const IDLE_ANIMATIONS: Array[StringName] = [&"default", &"spin", &"up"]
 var _sprites: Array[AnimatedSprite2D] = []
 # Imagen fija si no hay animación (algo inspeccionable que solo tiene icono).
 var _fallback: Texture2D
+# Lo que pintan las capas, medido desde su centro común (los frames pueden traer filas vacías).
+var _drawn: Rect2
 
 ## Animación de reposo de unos frames; vacía si no hay.
 static func idle_animation(frames: SpriteFrames) -> StringName:
@@ -59,6 +61,7 @@ func show_frames(layers: Array[SpriteFrames], fallback: Texture2D = null) -> voi
 		add_child(sprite)
 		_sprites.append(sprite)
 		play_idle(sprite)
+	_drawn = _measure_drawn()
 	_layout()
 	queue_redraw()
 
@@ -70,13 +73,31 @@ func get_content_size() -> Vector2:
 	return content * scale_factor
 
 # Todas las capas centradas en el mismo punto, como en el mapa (Turret), y en píxeles enteros:
-# se colocan por la esquina para que un sprite de lado impar no quede a medio píxel.
+# se colocan por la esquina para que un sprite de lado impar no quede a medio píxel. Si lo que pintan es más
+# alto que el Control (la Minigun pesada asoma por arriba), se centran por el dibujo y no por el frame.
 func _layout() -> void:
+	var shift: Vector2 = Vector2.ZERO
+	if _drawn.size.y * scale_factor > size.y:
+		shift.y = -roundf(_drawn.get_center().y * scale_factor)
 	for sprite: AnimatedSprite2D in _sprites:
 		sprite.centered = false
 		sprite.scale = Vector2.ONE * scale_factor
-		sprite.position = ((size - idle_size(sprite.sprite_frames) * scale_factor) / 2.0).floor()
+		sprite.position = ((size - idle_size(sprite.sprite_frames) * scale_factor) / 2.0).floor() + shift
 
 func _draw() -> void:
 	if _fallback != null:
 		draw_texture(_fallback, ((size - _fallback.get_size()) / 2.0).floor())
+
+func _measure_drawn() -> Rect2:
+	var drawn: Rect2 = Rect2()
+	for sprite: AnimatedSprite2D in _sprites:
+		var animation: StringName = idle_animation(sprite.sprite_frames)
+		if animation == &"":
+			continue
+		var image: Image = sprite.sprite_frames.get_frame_texture(animation, 0).get_image()
+		if image.is_compressed():
+			image.decompress()
+		var used: Rect2 = Rect2(image.get_used_rect())
+		used.position -= Vector2(image.get_size()) / 2.0
+		drawn = used if drawn.size == Vector2.ZERO else drawn.merge(used)
+	return drawn

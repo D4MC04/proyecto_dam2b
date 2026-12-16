@@ -8,8 +8,8 @@ Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de
 minigun_cannon_off_sheet.png (los mismos frames con la luz apagada: el primero es el reposo, y el juego los
 funde encima cuando los tubos se paran), minigun_full_up.png (icono: placa y cañón en reposo, apagado),
 minigun_flash_sheet.png (3 frames de 16x16), minigun_bullet_sheet.png (2 frames de 4x8) y
-minigun_impact_sheet.png (4 frames de 16x16). La Minigun pesada (minigun_fusion/) la sigue generando
-make_minigun.gd.
+minigun_impact_sheet.png (4 frames de 16x16). La Minigun pesada (minigun_fusion/) la genera
+make_minigun_heavy.py, que parte de las piezas de aquí: si se cambian, volver a lanzarlo también.
 
 Diseño "media luna": un cuello largo con el haz de seis tubos y tres aros que entra en una campana, y la
 campana se abre hacia un cuerpo en arco, todo de una pieza. El arco es de tramos rectos (plano en el
@@ -39,7 +39,7 @@ FRAMES = 4
 
 PAL = {
 	'O': '0c0e16', '1': '343a4a', '2': '606a7c', '3': '96a2b6', '4': 'd2dceb',
-	# Rojo de la Minigun (el de la pesada) y tonos más oscuros para la luz apagada y la corona de la placa
+	# Rojo de la Minigun y tonos más oscuros para la luz apagada y la corona de la placa
 	'v': '24060f', 'z': '4a0a1c', 'P': '7c1430', 'a': '961432', 'b': 'ff3c5a', 'c': 'ffaabe', 'w': 'fff0f4',
 }
 RED = ['961432', 'ff3c5a', 'ffaabe', 'fff0f4']
