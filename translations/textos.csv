@@ -69,11 +69,11 @@ TURRET_DISINTEGRATOR_LEVEL3_NAME,Reactor,Reactor
 TURRET_DISINTEGRATOR_LEVEL3_DESC,Haz continuo que alcanza su máxima potencia en la mitad de tiempo. Fusión de dos Disintegrator.,Continuous beam that reaches full power in half the time. Fusion of two Disintegrators.
 TURRET_MINER_NAME,Minero,Miner
 TURRET_MINER_DESC,No dispara: durante las oleadas perfora asteroides y saca oro.,Doesn't shoot: during waves it drills asteroids and digs up gold.
-TURRET_MINIGUN_NAME,Minigun,Minigun
+TURRET_MINIGUN_NAME,Ametralladora,Minigun
 TURRET_MINIGUN_DESC,"Empieza lenta y acelera hasta una lluvia de balas, pero se sobrecalienta y para un momento.","Starts slow and spins up into a hail of bullets, but overheats and stops for a moment."
-TURRET_MINIGUN_FUSION_NAME,Minigun pesada,Heavy Minigun
+TURRET_MINIGUN_FUSION_NAME,Ametralladora II,Minigun II
 TURRET_MINIGUN_FUSION_DESC,"Más daño y alcance, dispara aún más rápido y aguanta más antes de sobrecalentarse.","More damage and range, fires even faster and lasts longer before overheating."
-TURRET_MINIGUN_LEVEL3_NAME,Minigun pesada III,Heavy Minigun III
+TURRET_MINIGUN_LEVEL3_NAME,Ametralladora III,Minigun III
 TURRET_MINIGUN_LEVEL3_DESC,"Más daño y alcance, dispara aún más rápido y aguanta más antes de sobrecalentarse.","More damage and range, fires even faster and lasts longer before overheating."
 TURRET_ORBITER_NAME,Orbitador,Orbiter
 TURRET_ORBITER_DESC,Genera cargas de plasma que giran a su alrededor y golpean a la primera nave que tocan.,Creates plasma charges that orbit around it and strike the first ship they touch.

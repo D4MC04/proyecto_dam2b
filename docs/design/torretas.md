@@ -29,7 +29,7 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 | Fusionada | Sustituye a | Coste | Daño | Alcance | Cadencia (s) | Diferencia |
 |---|---|---|---|---|---|---|
 | Cañón doble | Cañón de plasma | 200 | 5 | 70 | 0,15 | Tres lanzas que se turnan (`muzzle_offsets`), ráfaga rápida |
-| Minigun pesada | Minigun | 400 | 14 | 96 | 0,3 → 0,04 | Sobrecalentamiento mejor: 90 disparos, parada de 2 s |
+| Ametralladora II | Ametralladora | 400 | 5 | 85 | 0,3 → 0,04 | Sobrecalentamiento mejor: 125 disparos, parada de 2 s |
 | Cryo ventisca | Cryo | 500 | 12 | 96 | 2,0 | Onda mayor (`wave_scale` 1,5), frena al 35 % durante 4,5 s. Aspecto de vórtice: el aro del cañón acelera durante la recarga (ver [art.md](art.md)) |
 | Lanzamisiles | Lanzacohetes | 500 | 100 | 80 | 1,5 | Un solo cohete más gordo que el del nivel 1 (antes era una salva de 2 × 50) que explota en área de 25 px. Cohete de 300 px/s con estela y humo |
 | Tormenta | Tesla | 700 | 50 | 120 | 1,3 | Cadena de 6 objetivos, saltos de 80 px |
@@ -42,7 +42,7 @@ La fusionada es otro `TurretData` (`resources/turret_data/<x>_fusion.tres`) con 
 | Nivel 3 | Coste | Cambios respecto al nivel 2 |
 |---|---|---|
 | Lanza dorada (diseño propio) | 400 | Cuatro cañones que disparan por turnos, de izquierda a derecha (`muzzle_offsets`); daño 5 → 7, cadencia 0,15 → 0,12 s, alcance 70 → 80; dardo de 340 px/s con estela (`trail_frames`) y chispazo oro (`impact_frames`). Sprites propios en `turret_level3/` (ver [art.md](art.md)) |
-| Minigun pesada III | 800 | Daño 14 → 17, alcance 96 → 104, cadencia 0,3 → 0,25 (mínima 0,04 → 0,035), 105 disparos hasta sobrecalentarse, parada 1,5 s, tubos 0,275 s. Sprites, bala, impacto y animación de mejora propios (`minigun_level3/`, ver [art.md](art.md) › "Minigun pesada III"); el ataque no cambia |
+| Ametralladora III | 800 | Cadencia 0,3 → 0,25 (mínima 0,04 → 0,03), 150 disparos hasta sobrecalentarse, parada 1,5 s, tubos 0,25 s. Sprites, bala, impacto y animación de mejora propios (`minigun_level3/`, ver [art.md](art.md) › "Minigun pesada III"); el ataque no cambia |
 | Lanzamisiles II | 1000 | Un solo cohete gigante de 120 de daño (antes salva de 2 × 60), alcance 80 → 90 (área y velocidad igual que el nivel 2). Ya tiene sus sprites propios (`turret2_level3/`) y su animación de mejora |
 | Doble remolino (diseño propio) | 1000 | Daño 12 → 18, cadencia 2,0 → 1,8 s, alcance 96 → 112 (`wave_scale` 1,75, `start_radius` y `growth` 14 para que el borde llegue a 112), frena al 30 % durante 5 s (con el Amplificador, al tope de 0,25). Sin mecánica nueva (decisión del usuario): una sola onda, como el nivel 2. Sprites propios en `cryo_level3/` (engranaje de 6 dientes con dos aros que giran en sentidos contrarios, ver [art.md](art.md)); onda, impacto y escarcha del nivel 2 |
 | Lámpara de plasma (diseño propio) | 1400 | Daño 50 → 60, 7 objetivos (8 por la fórmula, se deja en 7), saltos de 88 px, alcance 120 → 125. Sin mecánica nueva (excepción pedida). Sprites propios en `tesla_level3/` (ver [art.md](art.md)) |
@@ -98,20 +98,20 @@ Las de onda, rayo y órbita (y el Minero) empiezan su animación (`_start_strike
 
 ### Sobrecalentamiento
 
-Opcional, solo torretas de bala (Minigun y Minigun pesada). Lo activa `TurretData.overheat_shots > 0`; sin configurar no cambia nada.
+Opcional, solo torretas de bala (Ametralladora y sus mejoras). Lo activa `TurretData.overheat_shots > 0`; sin configurar no cambia nada.
 
 - `Turret._heat` va de 0 a 1 y sube `1 / overheat_shots` en cada disparo. El siguiente cooldown es `lerp(attack_cooldown, overheat_min_cooldown, t²)` con `t = min(balas / warmup_shots, 1)` (`balas = _heat × overheat_shots`): empieza lento, acelera, y tras `warmup_shots` disparos seguidos dispara a tope hasta sobrecalentarse. `warmup_shots` no puede pasar de `overheat_shots` (con 0 o de más se usa `overheat_shots`); subir `overheat_shots` no retrasa la llegada, solo alarga el tramo a tope. Tras enfriarse un poco sin objetivo, el calor parcial sigue contando como balas.
 - Al llegar a 1 se sobrecalienta: no apunta ni dispara durante `overheat_time` s y base y cañón parpadean entre rojo (`HEAT_TINT`) y rojo brillante (`OVERHEAT_FLASH`) cada 0,12 s. Luego `_heat` vuelve a 0 y dispara a la cadencia base.
 - Calor visible: `HeatGlow` (`scripts/entities/HeatGlow.gd`, hijo del cañón en `muzzle_offset`, se crea con el primer calor) pinta en píxeles un halo naranja `#ff7326` que crece de 4 a 14 px de radio y se hace más opaco con `_heat`, y chispas de 1 px (amarillo → naranja → rojo, 0,5 s de vida) que salen en todas direcciones a `heat² × 30` por segundo. Sobrecalentada, el halo palpita y salen 60 chispas más por segundo.
 - Sin objetivo se enfría poco a poco: pierde todo el calor en `overheat_cool_time` s.
 - Base y cañón se tiñen de blanco a rojo según el calor. Con el EMP todo esto se congela (no se enfría ni cuenta la parada).
-- Valores: Minigun 0,4 → 0,05 s, 60 disparos (calentamiento 30), parada 3 s; Minigun pesada 0,3 → 0,04 s, 90 disparos (calentamiento 45), parada 2 s. Ambas se enfrían en 3 s. El halo de calor sale en la boca de los tubos (`muzzle_offset` (0, -13)).
+- Valores: Ametralladora 0,35 → 0,05 s, 100 disparos (calentamiento 25), parada 2,5 s; Ametralladora II 0,3 → 0,04 s, 125 disparos (calentamiento 25), parada 2 s; Ametralladora III 0,25 → 0,03 s, 150 disparos (calentamiento 25), parada 1,5 s. Las tres se enfrían en 5 s. El halo de calor sale en la boca de los tubos (`muzzle_offset` (0, -13)).
 
 ### Tubos rotativos
 
-Opcional, solo torretas de bala (Minigun y Minigun pesada). Lo activa `TurretData.spin_up_time > 0`; el cañón tiene, en vez de `fire_0`/`fire_1`, una animación `spin` en bucle (4 frames a 12 FPS) que se reproduce siempre y cuya velocidad (`speed_scale`) lleva `Turret._update_spin`.
+Opcional, solo torretas de bala (Ametralladora y sus mejoras). Lo activa `TurretData.spin_up_time > 0`; el cañón tiene, en vez de `fire_0`/`fire_1`, una animación `spin` en bucle (4 frames a 12 FPS) que se reproduce siempre y cuya velocidad (`speed_scale`) lleva `Turret._update_spin`.
 
-- `Turret._spin` va de 0 (parados) a 1 (listos). Con objetivo y sin sobrecalentar sube en `spin_up_time` s (Minigun 0,35, Minigun pesada 0,3); si no, baja en `SPIN_DOWN_TIME` (0,6 s).
+- `Turret._spin` va de 0 (parados) a 1 (listos). Con objetivo y sin sobrecalentar sube en `spin_up_time` s (Ametralladora 0,35, II 0,3, III 0,25); si no, baja en `SPIN_DOWN_TIME` (0,6 s).
 - Hasta que `_spin` llega a 1 no dispara: se queda lista y la bala sale en cuanto los tubos están a tope y el cañón alineado. Así los tubos empiezan a girar un momento antes del primer disparo.
 - La velocidad de la animación es `_spin × attack_cooldown / cooldown actual` (con sobrecalentamiento, el de `_heat_cooldown`), con tope `SPIN_MAX_SCALE` (5, unos 60 FPS): gira más deprisa cuanto más rápido dispara, y frena al enfriarse o quedarse sin objetivo. Al pararse sigue, como mínimo a `SPIN_SETTLE_SCALE` (0,4), hasta el primer frame, el único con los tubos simétricos: así el reposo es siempre el mismo.
 - Sobrecalentada frena hasta pararse y, al volver, tiene que arrancar otra vez. Un EMP los para en seco (`_spin = 0`).
@@ -165,7 +165,7 @@ Recursos en `resources/turret_data/`:
 | Archivo | Nombre | Coste | Cooldown (s) | Rango (px) | Giro (°/s) | Ataque |
 |---|---|---|---|---|---|---|
 | `turret` | Cañón de plasma | 100 | 0,25 | 60 | 300 | Bala: 5 de daño, 300 px/s |
-| `minigun` | Minigun | 200 | 0,4 | 80 | 300 | Bala trazadora: 8 de daño, 400 px/s. Sobrecalentamiento: 0,4 → 0,05 s, 60 disparos (a tope desde el 30), parada de 3 s. Sonido provisional: `Turret/DobleLaserShoot.wav` |
+| `minigun` | Ametralladora | 200 | 0,35 | 85 | 300 | Bala trazadora: 5 de daño, 400 px/s. Sobrecalentamiento: 0,35 → 0,05 s, 100 disparos (a tope desde el 25), parada de 2,5 s. Sonido provisional: `Turret/DobleLaserShoot.wav` |
 | `cryo` | Cryo | 250 | 2,0 | 64 | no gira | Onda: 6 de daño, velocidad al 55 % durante 3,5 s |
 | `rocket_launcher` | Lanzacohetes | 250 | 1,5 | 100 | 300 | Cohete: 35 de daño y explota en área de 25 px, 300 px/s |
 | `tesla` | Tesla | 350 | 1,3 | 110 | no gira | Cadena: 30 de daño, 3 enemigos, saltos de 64 px |
@@ -179,7 +179,7 @@ Balance de costes: de 100 € la torreta base (Cañón de plasma) a 500 € la m
 
 - **El DPS a un objetivo baja con el área.** Una torreta que pega a varios a la vez tiene que hacer poco daño a cada uno, y se aprovecha más cuanto más junto va el enemigo (las oleadas del final sacan 30-58 naves por varios caminos). La referencia es el Cañón de plasma (0,20 DPS/€ a un objetivo, sin área). Con área pequeña y fiable (Lanzacohetes, Tesla, Orbitador) el DPS/€ a un objetivo ronda 0,04-0,09 y el efectivo con el nº de objetivos habituales queda en 0,15-0,20; con área enorme (Cryo) cae a 0,01 a un objetivo y 0,07 efectivo, porque ahí lo que se paga es el frenado y el pico de 20 enemigos de un pulso, no el daño. Igualar el DPS a un objetivo haría de la Cryo la mejor torreta del juego.
 - **El DPS solo no vale.** Se mira además la utilidad (la Cryo da +82 % de tiempo en alcance a todas las torretas que cubren la zona, pero no se acumula: con una por zona basta; el Orbitador pega a los camuflados; la Tesla no falla y alcanza a los camuflados al saltar; el Amplificador y el Minero no atacan), la situacionalidad (Minigun: el DPS depende de la rampa y la parada; Disintegrator: depende del tiempo sobre el mismo enemigo), el alcance y el posicionamiento.
-- **Situacionales.** La Minigun parte de 19 DPS (como un Cañón de plasma) y solo llega a su pico (160 DPS) tras unos 9 s seguidos con objetivo, durante 1,5 s, antes de parar 3 s: su DPS medio de ciclo (35) es lo que se compara, no el pico. El Disintegrator hace 35 contra lo que muere rápido y 140 contra un enemigo duro que no suelta, así que se compara con la media de 6 s sobre el mismo enemigo (96). El Orbitador guarda 4 cargas entre oleadas (ráfaga de 200 de daño base), pero su ritmo sostenido son 0,6 cargas/s.
+- **Situacionales.** La Ametralladora parte de 14 DPS y solo llega a su pico (100 DPS) tras unos 9 s seguidos con objetivo, durante 1,25 s, antes de parar 2,5 s: su DPS medio de ciclo (39) es lo que se compara, no el pico. El Disintegrator hace 35 contra lo que muere rápido y 140 contra un enemigo duro que no suelta, así que se compara con la media de 6 s sobre el mismo enemigo (96). El Orbitador guarda 4 cargas entre oleadas (ráfaga de 200 de daño base), pero su ritmo sostenido son 0,6 cargas/s.
 - **El Rail sí tiene mucho DPS** (80 a un objetivo y 160 efectivo, 0,32 DPS/€, bastante más que las demás): cuesta lo más, tarda 2,5 s entre disparos y su haz solo aprovecha varios enemigos si están alineados, así que exige colocarlo bien; contra naves pequeñas el daño sobrante se pierde (200 contra un Dart de 25 de vida), y se luce contra lo duro (Acorazado, Ariete, Nodriza). El Rail Gauss multiplica eso.
 - **Lo que justifica la cara es la casilla.** Los huecos son limitados (17-30 por nivel, ver `resources/map_data/`): en niveles avanzados se prefiere la cara porque saca más de una casilla (DPS por casilla de 20 en el Cañón de plasma a 234-350 en el Aniquilador y el Rail Gauss) y suma alcance, área o perforación, no porque las baratas sean malas por euro.
 - **Cañón de plasma:** básico pero digno. Alcance de 60 px (el menor), 5 de daño y sin área; su mejora llega a 72 px. Rinde 20 DPS por 100 € (3 Cañones de plasma ≈ 1 Lanzacohetes a 300 € contra grupos, y mejor contra un único enemigo duro), pero ocupa tres casillas y necesita estar pegado al camino. Sirve para aprender; con pocas casillas ya no tiene argumentos.
@@ -195,8 +195,8 @@ DPS efectivo = DPS a un objetivo × objetivos que se estiman golpeados por dispa
 | Cañón de plasma | 100 (100) | 1 | 20 (20) | 20 (20) | 0,20 (0,20) | 0,20 (0,20) |
 | Cañón doble | 300 (300) | 1 | 53 (47) | 53 (47) | 0,18 (0,16) | 0,18 (0,16) |
 | Lanza dorada | 700 (700) | 1 | 58 (50) | 58 (50) | 0,08 (0,07) | 0,08 (0,07) |
-| Minigun | 200 (200) | 1 | 35 (27), pico 160 | 35 (27) | 0,18 (0,13) | 0,18 (0,13) |
-| Minigun pesada | 600 (600) | 1 | 91 (65), pico 350 | 91 (65) | 0,15 (0,11) | 0,15 (0,11) |
+| Ametralladora | 200 (200) | 1 | 39 (35), pico 100 | 39 (35) | 0,20 (0,18) | 0,20 (0,18) |
+| Ametralladora II | 600 (600) | 1 | 55 (91), pico 125 | 55 (91) | 0,09 (0,15) | 0,09 (0,15) |
 | Cryo | 250 (250) | 6 | 3 (2) | 18 (15) + frena 45 % | 0,012 (0,010) | 0,07 (0,06) |
 | Cryo ventisca | 750 (750) | 9 | 6 (4) | 54 (36) + frena 65 % | 0,008 (0,005) | 0,07 (0,05) |
 | Doble remolino | 1750 (1750) | 12 | 10 (8) | 120 (90) + frena 70 % | 0,006 (0,004) | 0,07 (0,05) |
@@ -224,7 +224,7 @@ Torreta de apoyo (`amplifier.tres`, desde el nivel 8). De momento solo tiene un 
 |---|---|---|---|
 | Cañón de plasma | `RANGE` | +25 % / +40 % de alcance | `Turret._update_range`: el detector usa un círculo propio más grande (la forma de `data` es compartida) |
 | Lanzacohetes | `SPLASH` | +50 % / +80 % de área | `Bullet`: radio de la explosión, que se genera a ese radio (ver "Bala") |
-| Minigun | `HEAT` | ×2 / ×3 | `Turret._heat_cooldown`: `warmup_shots` se divide; llega a la cadencia máxima en 15 / 10 disparos (la pesada en 22 / 15) |
+| Ametralladora | `HEAT` | ×2 / ×3 | `Turret._heat_cooldown`: `warmup_shots` se divide; llega a la cadencia máxima en 13 / 8 disparos (los tres niveles tienen `warmup_shots` 25) |
 | Cryo | `SLOW` | +20 % / +30 % de frenado | `Pulse._slow_factor`: velocidad × (1 − valor), sin bajar de `AmpEffect.MIN_SLOW_FACTOR` (0,25) |
 | Tesla | `TARGETS` | +2 / +3 objetivos | `Chain.spawn` |
 | Rail | `CHARGE` | ×2 / ×3 | `Turret._update_beam`: se carga (y se descarga) así de rápido |
