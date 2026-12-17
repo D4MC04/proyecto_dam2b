@@ -11,14 +11,19 @@ La dificultad sale de **las oleadas** (qué naves, cuántas, en qué orden, con 
 Los mapas ya están hechos y no se tocan: se diseñan las oleadas sobre el mapa que hay (caminos, longitudes y casillas como vienen). Si algún día hace falta un mapa nuevo, lo dirá el usuario.
 
 ## Estructura de una oleada
-- Una oleada son **mini oleadas** (grupos `SpawnGroup`) con estructura, nunca naves al azar.
-- **Números redondos (siempre).** Ver un 6 de algo da TOC.
-  - Tamaño de un grupo (mini oleada): 3 o un múltiplo de 5 (5, 10, 15, 20...). 1 solo para la Mothership; nunca 1 de una nave normal, ni 2, 4, 6, 8...
-  - Total de cada nave en una oleada, y total de naves de la oleada: 1 (solo Mothership), 3, 5, 8 y, desde 10, los que acaban en 0, 2, 5 u 8 (10, 12, 15, 18, 20, 22, 25, 28, 30...). Un grupo de 3 y otro de 5 de la misma nave valen (8); dos de 3 no (6). Ejemplo: en la 4 del nivel 2, 3 + 3 Corsairs se quedó en 3 Corsairs y la segunda pasada la abren 5 Wasps.
-  - Se comprueba en cada oleada que se toque antes de darla por buena.
+- Una oleada son **mini oleadas** con estructura, nunca naves al azar. Una mini oleada es un grupo (`SpawnGroup`) de una sola nave o varios grupos pegados (mixta, ver "Mini oleadas mixtas").
+- **Números redondos (siempre).** Ver un 6 de algo da TOC. De cada nave van **1, 3 o un múltiplo de 5** (5, 10, 15, 20...), y nunca 2, 4, 6, 8, 12...:
+  - En cada mini oleada, sea de una sola nave o mixta.
+  - En el total de cada nave en la oleada. Ejemplo: repetir dos veces (3 Corsairs + 1 Damper) no vale, quedan 6 Corsairs y 2 Dampers; (3 Corsairs + 1 Damper), (1 Damper + 3 Frigates) y (1 Damper + otra nave) sí.
+  - El total de todas las naves de la oleada juntas no tiene que cumplirlo.
+  - El **1** es solo para un minijefe (Mothership), que puede ir solo, o para una nave pesada o con mecánica (Ram, Juggernaut, Damper, Shell, Payload, Specter...) **dentro de una mini oleada mixta**. Nunca 1 Frigate, 1 Cruiser ni otra nave normal, y nunca una pesada suelta sin nada al lado.
+  - Se comprueba en cada oleada que se toque antes de darla por buena. Los niveles 1 y 2 son anteriores a esta regla y tienen totales de 8, 12 o 18.
 - Las naves frágiles y baratas van en grupos grandes. Los Darts van de 10 en 10, porque 5 apenas aparentan amenaza. Su papel es distraer a las torretas, y eso pesa más cuantos más caminos hay. Por eso van detrás de algo que aguante: si abren la oleada sin nada delante, solo salen para morir (pasó en la 9 del nivel 1 con 20 Darts al principio). La excepción son las primeras oleadas, que presentan el Dart.
 - Dos grupos seguidos de la misma nave por el mismo camino no tienen sentido: son un grupo más grande. Por caminos distintos, sí.
 - **Motivos**: una secuencia de grupos que se repite, 2 o 3 veces, para dar estructura. Ejemplo: la 6 del nivel 1, (5 Frigate · 10 Dart) ×2. Una sola pasada vale si es larga, si es una oleada temprana o si tiene un objetivo puntual (la 3 del nivel 1).
+- **Mini oleadas mixtas**: naves distintas que se leen como un solo grupo, hechas solo con grupos seguidos por el mismo camino y pausas cortas (0,5-1 s), sin tocar código. Sirven para meter una nave pesada sin que sea un abuso: 3 Rams juntas matan aunque pares 2; 3 Corsairs con 1 Ram, no.
+  - La pesada va delante del todo, al fondo del todo o en medio si queda simétrico. También vale alternar, con los números de siempre: Corsair, Shell ×3 (3 y 3), nunca ×2. Y un bocadillo: Damper, 5 Corsairs, Damper, si en la oleada hay otra Damper que haga 3.
+  - Con la misma velocidad la formación aguanta todo el camino (Ram, Corsair y Shell van a 100; Damper y Juggernaut, a 75). Con otra velocidad también vale, pero se deshace: ver "Alcances".
 - Pausas (`pause_after`) siempre en múltiplos de 0,25 s, también las negativas.
 - Las pausas son una herramienta de diseño, no un relleno:
   - Separan los motivos.
@@ -34,6 +39,11 @@ Los mapas ya están hechos y no se tocan: se diseñan las oleadas sobre el mapa 
 - Hay que alternar los dos contextos, y otros. Si la dinámica es siempre la misma (siempre solapado, siempre separado), una familia de torretas gana a todas las demás. Pero tampoco puede ser monótono: grupos separados que nunca interactúan aburren.
 - Regla de oro: no hay counters exclusivos. Una torreta puede contrarrestar especialmente a una nave (el Orbitador contra grupos de Specters, sin estar pensado para eso), pero tiene que seguir siendo útil cuando esa nave no está. Y ninguna nave se diseña para que solo la mate una torreta.
 
+- **A qué disparan las torretas**: a la nave más cercana a la estación, y no la sueltan hasta que muere o sale del alcance. Una torreta buena contra una nave (la Minigun contra la Damper) no sirve si esa nave pasa tapada por otras diez. No se puede depender de que la pesada vaya siempre sola, así que se alternan los casos:
+  - **Pesada delante**: las torretas se enganchan a ella y las de detrás pasan. Premia tener daño de sobra y de varios tipos.
+  - **Pesada detrás o más lenta que su escolta**: se queda sola y las torretas la cogen limpia. Es la forma de presentarla.
+  - **Pesada tapada** por naves rápidas que la adelantan: la más dura; para cuando el jugador ya la conoce.
+
 ## Sorpresa y mixups
 - Lo que ya ha funcionado una vez no se repite en la siguiente oleada: el jugador ya se lo espera y se siente poco pensado. Ejemplo: el Streak abre la 8 del nivel 1 por sorpresa, y abrir también la 9 con Streaks se siente cutre. Hay que cambiar algo: el sitio de la oleada, el camino, lo que lo acompaña...
 - El "remate" (un grupo rápido al final, cuando el jugador cree que ya ha terminado) es el truco natural del Streak, pero se puede usar con otras naves en otros niveles. Igual que todo lo demás, sin repetirlo seguido.
@@ -43,6 +53,8 @@ Los mapas ya están hechos y no se tocan: se diseñan las oleadas sobre el mapa 
 - Una nave nueva se **presenta**: aparece en un punto lógico de la oleada y de forma que se entienda qué amenaza supone y cuál es su punto débil. Antes de presentarla, el jugador tiene que tener las herramientas para responder.
   - Streak (la más rápida, escurridiza): sale la primera de su oleada, sola, y las torretas no la alcanzan. Pone en alerta al jugador. Castiga al que ha abusado del Lanzacohetes (bueno contra grupos) y premia al Cañón de plasma.
   - Frigate: se presenta cuando el jugador ya conoce el Corsair, así que se lee como "un Corsair mejorado", y en una oleada bastante difícil, para que se note la amenaza.
+- **Naves que son una amenaza considerable** (tanques, Damper, Shell, Payload, minijefes...): la primera vez no salen nunca 3 juntas. Se **cuela una** en una mini oleada mixta, para que el jugador se asuste ("esta nave me lo atraviesa todo, ¿por qué?"), mire sus datos y piense cómo prepararse. Como mucho 3 en la oleada, cada una en una mini oleada distinta. Perder casi todo porque llegan 3 de golpe de algo que no conoces es injusto, no difícil. Ejemplo: en el nivel 3, la 4 trae un solo Shell detrás de 3 Corsairs y la 6, una sola Damper detrás de 5.
+  - No es para todas. El Streak, rápido y frágil, se presenta en grupo: uno solo no es nada. Y con el Specter cambia cómo se juega: en grupo con otras naves recibe daño de área de rebote; si van solo Specters, casi solo responde el Orbitador.
 - Presentar no es una tontería: corta, clara y usando bien la nave. Ejemplo: la 3 del nivel 1, con 3 Corsairs y 5 Wasps, enseña que el Corsair aguanta mucho más que lo visto hasta entonces.
 - Después de presentar viene la **prueba**: en la oleada siguiente, o como mucho saltándose una. Si en la prueba el jugador no neutraliza la nave, es culpa suya.
 - Aparte están la **prueba de umbral** (comprueba que dominas todo lo presentado hasta ahí; en el nivel 1, la 5: "con Corsair, Wasp y Dart esto es lo mejor que puedo montar, ¿puedes con ello?") y la **prueba final** (la última oleada).
@@ -70,6 +82,7 @@ Los mapas ya están hechos y no se tocan: se diseñan las oleadas sobre el mapa 
 - `starting_money`: se puede tocar, en múltiplos de 50. Solo debería subir con los niveles por tener más caminos que cubrir, no para compensar dificultad (las torretas no tienen power creep).
 
 ## Varios caminos
+- **Los dos caminos pesan parecido desde la primera oleada hasta la última**, para que convenga reforzarlos por igual. Que el jugador pueda concentrarlo todo en el camino peligroso es un fallo de diseño. Con dos caminos, cada uno se lleva entre el 40 y el 60 % de la vida de cada oleada (nivel 3: el corto, un 46 % en total).
 - El reparto entre caminos es proporcional en **amenaza** (no en número de naves), en cada oleada y en el nivel entero. No vale una oleada entera con casi todo por un camino.
 - Los caminos más cortos (más cerca de la estación) reciben menos amenaza, en proporción a su longitud. Un camino a un tercio de distancia no puede recibir lo mismo que el largo.
 - Que lo que viene por cada camino no se pueda dar por sabido: si por A vienen siempre tanques y por B siempre masas, el jugador especializa y el nivel lo gana saber lo que viene, no la estrategia. Hay que invertir las pruebas (pocos tanques por A y muchas rápidas frágiles por B, y luego al revés), dentro de una oleada o entre oleadas. Saber lo que viene ayuda, pero no resuelve el nivel ni trozos de él.
