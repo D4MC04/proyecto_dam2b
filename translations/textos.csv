@@ -326,7 +326,14 @@ SECTOR_9_NAME,Frontera Muerta,Dead Frontier
 QUIT_CONFIRM_TITLE,¿VOLVER AL INICIO?,BACK TO THE TITLE?
 UNLOCK_TURRET,TORRETA NUEVA,NEW TURRET
 UNLOCK_SECTOR,SECTOR NUEVO,NEW SECTOR
-UNLOCK_SECTOR_TEXT,Ya puedes desplegar tu flota en él desde la mesa de Sectores.,You can now deploy your fleet there from the Sectors table.
+UNLOCK_POWER,PODER NUEVO,NEW POWER
+POWER_METEOR_NAME,Meteorito,Meteor
+POWER_METEOR_DESC,Lanza una roca en llamas que arrasa todas las naves de la zona donde cae.,Drops a flaming rock that wrecks every ship where it lands.
+POWER_ORBITAL_NAME,Rayo orbital,Orbital beam
+POWER_ORBITAL_DESC,Un satélite barre una fila entera del mapa con un rayo gigante que daña a todas las naves que toca.,A satellite sweeps a whole row of the map with a giant beam that hits every ship it touches.
+POWER_FREEZE_NAME,Congelación,Freeze
+POWER_FREEZE_DESC,Frena durante unos segundos a todas las naves del mapa.,Slows every ship on the map for a few seconds.
+UNLOCK_SECTOR_TEXT,Ya puedes desplegar tu flota en él desde la mesa de sectores.,You can now deploy your fleet there from the Sectors table.
 BTN_NEXT,Siguiente,Next
 TITLE_SUBTITLE_001,Ahora con un 40 % más de espacio,Now with 40% more space
 TITLE_SUBTITLE_002,Los asteroides no se apartan solos,Asteroids won't move themselves
