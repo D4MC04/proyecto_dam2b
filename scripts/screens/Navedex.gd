@@ -263,10 +263,6 @@ func _step(step: int) -> void:
 func get_body_rect() -> Rect2:
 	return Rect2(tablet.position, Vector2(FRAME_SIZE * SCALE))
 
-## Pantalla del terminal (con su borde), la parte que enseña la tablet de la oficina.
-func get_screen_rect() -> Rect2:
-	return Rect2(tablet.position + Vector2(SCREEN_RECT.grow(1).position * SCALE), Vector2(SCREEN_RECT.grow(1).size * SCALE))
-
 ## Abierta (en la tablet de cerca o acercándose) el mini nivel de la vitrina va en vivo; cerrada, la
 ## tablet de la oficina la enseña quieta (y sin sonar).
 func set_live(live: bool) -> void:

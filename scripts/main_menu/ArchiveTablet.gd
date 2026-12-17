@@ -13,9 +13,6 @@ extends OfficeObject
 const LIFT: int = 8
 const LIFT_SPEED: float = 12.0
 const SHADOW: Color = Color(0, 0, 0, 0.45)
-# Carcasa de tablet.png sin las asas, en píxeles del sprite: filas de arriba y de abajo (por fuera) y
-# sus lados en esas filas (el derecho por fuera), medidos en el sprite.
-const BODY: Dictionary = {"top": 0.0, "bot": 160.0, "tl": 3.0, "tr": 100.5, "bl": 15.0, "br": 126.5}
 # Línea de escaneo con el ratón encima: velocidad (filas por segundo), alto y color.
 const SCAN_SPEED: float = 50.0
 const SCAN_HEIGHT: int = 2
@@ -34,11 +31,15 @@ var _cycle_time: float = 0.0
 var _lift: float = 0.0
 var _tablet: Dictionary
 var _screen: Dictionary
+# Lo que baja el terminal para quedar centrado en alto donde estaba tablet.png (es más bajo que ella).
+var _drop: float = 0.0
 
 func _ready() -> void:
 	super()
 	_tablet = OfficeLayout.CENTER.tablet
 	_screen = _tablet.screen
+	var face: SectorsCloseUp.Trapezoid = get_face()
+	_drop = roundf(_tablet.y + _tablet.h / 2.0 - (face.top + face.bottom) / 2.0)
 	_screen_view = TiltedScreen.new()
 	_screen_view.name = "Screen"
 	add_child(_screen_view)
@@ -66,47 +67,47 @@ func _process(delta: float) -> void:
 	if held:
 		hovered = false
 
-# Esquina de arriba a la izquierda de tablet.png tal como se ve ahora (con lo que esté sacada), en la vista.
+# Esquina de arriba a la izquierda de la caja de tablet.png tal como se ve ahora (centrada en alto y
+# con lo que esté sacada), en la vista.
 func _origin() -> Vector2:
-	return Vector2(_tablet.x, _tablet.y - roundi(_lift * LIFT))
+	return Vector2(_tablet.x, _tablet.y + _drop - roundi(_lift * LIFT))
 
-## Terminal de la Navedex (Navedex.FRAME_SIZE) con la forma de la tablet tal como se ve ahora, en la
-## vista: su carcasa (Navedex.BODY_RECT) sobre la de la tablet (BODY) y las asas por fuera, a la misma
-## escala de cada fila. MainMenu cambia la tablet por la Navedex con esta forma.
+## Terminal de la Navedex (Navedex.FRAME_SIZE) en la oficina tal como se ve ahora, en la vista: con su
+## pantalla (Navedex.SCREEN_RECT, con su borde) sobre el trapecio de la pantalla de tablet.png y lo demás a la
+## misma escala de cada fila, así que guarda sus proporciones y las letras no se estiran.
 func get_face() -> SectorsCloseUp.Trapezoid:
 	var origin: Vector2 = _origin()
-	var body: Rect2 = Rect2(Navedex.BODY_RECT)
-	var frame_width: float = Navedex.FRAME_SIZE.x
-	# Lados del terminal a partir de los de la carcasa de una fila (izquierdo, derecho).
-	var span: Callable = func(left: float, right: float) -> Vector2:
-		var per_pixel: float = (right - left) / body.size.x
-		return Vector2(origin.x + left - body.position.x * per_pixel, origin.x + right + (frame_width - body.end.x) * per_pixel)
-	var top: Vector2 = span.call(BODY.tl, BODY.tr)
-	var bottom: Vector2 = span.call(BODY.bl, BODY.br)
-	return SectorsCloseUp.Trapezoid.new(origin.y + BODY.top, origin.y + BODY.bot, top.x, top.y, bottom.x, bottom.y)
-
-## Pantalla de tablet.png tal como se ve ahora, en la vista: ahí cae la de la Navedex (Navedex.get_screen_rect()).
-func get_screen_face() -> SectorsCloseUp.Trapezoid:
-	var origin: Vector2 = _origin()
-	return SectorsCloseUp.Trapezoid.new(origin.y + _screen.top, origin.y + _screen.bot + 1, origin.x + _screen.tl,
-			origin.x + _screen.tr, origin.x + _screen.bl, origin.x + _screen.br)
+	var screen: Rect2 = Rect2(Navedex.SCREEN_RECT.grow(1))
+	var frame: Vector2 = Vector2(Navedex.FRAME_SIZE)
+	var screen_top: float = origin.y + _screen.top
+	var screen_rows: float = _screen.bot + 1 - _screen.top
+	# Filas de la vista por fila del terminal.
+	var rows: float = screen_rows / screen.size.y
+	var top: float = screen_top - screen.position.y * rows
+	var bottom: float = screen_top + (frame.y - screen.position.y) * rows
+	# Lados del terminal en la fila `y` de la vista, a partir de los de la pantalla (alargados).
+	var span: Callable = func(y: float) -> Vector2:
+		var v: float = (y - screen_top) / screen_rows
+		var left: float = origin.x + lerpf(_screen.tl, _screen.bl, v)
+		var per_pixel: float = (origin.x + lerpf(_screen.tr, _screen.br, v) - left) / screen.size.x
+		return Vector2(left - screen.position.x * per_pixel, left + (frame.x - screen.position.x) * per_pixel)
+	var top_span: Vector2 = span.call(top)
+	var bottom_span: Vector2 = span.call(bottom)
+	return SectorsCloseUp.Trapezoid.new(top, bottom, top_span.x, top_span.y, bottom_span.x, bottom_span.y)
 
 func _draw_object() -> void:
 	var lift: int = roundi(_lift * LIFT)
 	var light: Array = OfficeLayout.CENTER.tray_light
 	var light_at: Vector2i = Vector2i(to_local_point(Vector2(light[0], light[1])))
 	OfficePaint.rect(self, Rect2i(light_at, Vector2i(light[2], 1)), OfficePaint.CYAN if hovered or held else OfficePaint.SCREEN_LINE)
+	var face: SectorsCloseUp.Trapezoid = get_face().transformed(Vector2.ONE, -position)
 	if lift > 0:
-		var s: Dictionary = _tablet.shadow
-		var shadow: PackedVector2Array = PackedVector2Array([Vector2(s.tl + 2, s.top + 4), Vector2(s.tr + 2, s.top + 4),
-				Vector2(s.br + 2, s.bot + 2), Vector2(s.bl + 2, s.bot + 2)])
-		for i: int in shadow.size():
-			shadow[i] = to_local_point(shadow[i])
-		draw_colored_polygon(shadow, SHADOW)
-	# Como en el zoom (MainMenu._set_tilted_zoom con `tilt` 1): contorno y pantalla en su sitio.
+		# La sombra, donde estaría la tablet sin sacar, un poco a la derecha y por debajo de su borde de arriba.
+		draw_colored_polygon(PackedVector2Array([Vector2(face.tl + 2, face.top + lift + 4), Vector2(face.tr + 2, face.top + lift + 4),
+				Vector2(face.br + 2, face.bottom + lift), Vector2(face.bl + 2, face.bottom + lift)]), SHADOW)
+	# Igual que el panel de cerca al empezar a enderezarse (MainMenu._set_tilted_zoom con `tilt` 1).
 	if navedex != null:
-		_screen_view.place(get_face().transformed(Vector2.ONE, -position), navedex.get_body_rect(),
-				get_screen_face().transformed(Vector2.ONE, -position), navedex.get_screen_rect())
+		_screen_view.place(face, navedex.get_body_rect())
 	_scan_layer.queue_redraw()
 
 # Línea de escaneo que baja por la pantalla con el ratón encima, fila a fila del trapecio.
