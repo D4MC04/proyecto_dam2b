@@ -8,11 +8,12 @@ Abre Godot para probar lo de este chat. Nota del usuario (puede estar vacía): $
 
 1. **Punto de prueba.** Elige los argumentos de prueba del juego (solo funcionan en depuración, no cargan ranura y no guardan nada; los lee `scripts/screens/DevLaunch.gd`):
    - `--level=N`: nivel N (1 = primer sector) ya empezado. `--level=emergency`: el nivel de emergencia.
-   - `--wave=N` (con `--level`): las oleadas anteriores a la N se dan por jugadas; la siguiente es la N.
+   - `--wave=N` (con `--level`): las oleadas anteriores a la N se dan por jugadas; la siguiente es la N (y con N mayor que 1 no sale el mini tutorial de los poderes).
    - `--money=N` (con `--level`): dinero inicial. Para probar torretas, mejoras o fusiones, pon de sobra (`--money=99999`).
    - `--office`: la oficina sin tutoriales. `--office-tutorial`: la oficina con su tutorial.
    - `--progress=N`: nivel más alto desbloqueado (radar y sectores de la oficina).
-   - `--turrets=archivo@x,y;...` (con `--level`): torretas ya puestas, gratis (archivo de `resources/turret_data/` sin `.tres`; `x,y` = casilla de `resources/map_data/level_N.txt`). Para repetir un setup de una captura.
+   - `--turrets=archivo@x,y;...` (con `--level`): torretas ya puestas, gratis (archivo de `resources/turret_data/` sin `.tres`; `x,y` = casilla de `resources/map_data/level_N.txt`). Con `@grados` detrás, el cañón empieza girado así (0 = arriba, en el sentido del reloj): `turret@9,8@234.5`. Para repetir un setup de una captura; si tiene que ser idéntico, saca los ángulos comparando la captura con la torreta dibujada a cada ángulo, no a ojo.
+   - `--speed=N` (con `--level`): velocidad de partida (1, 2 o 4), también al repetir con `--retry`.
    - `--retry` (con `--level`): «Rendirse» vuelve a empezar en la misma oleada, con el mismo dinero y torretas.
    - `--subtitle=N`: la pantalla de título con el subtítulo N en vez de uno al azar (11 = el easter egg `1337`).
    - `--medals` (con `--office`): todos los logros conseguidos, en bronce, plata y oro por turnos, para ver la vitrina de medallas.

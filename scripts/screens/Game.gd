@@ -77,6 +77,7 @@ func _setup_level() -> void:
 		ui.start_emergency(level)
 	else:
 		ui.start_powers_tutorial(level)
+	DevLaunch.apply_to_ui(ui, level_data)
 
 func _on_level_lost() -> void:
 	GameState.flush()

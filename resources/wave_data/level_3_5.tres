@@ -1,82 +1,74 @@
 [gd_resource type="Resource" script_class="WaveData" format=3 uid="uid://b2qkj50osoolg"]
 
 [ext_resource type="Script" uid="uid://dclc5suu1kxn3" path="res://scripts/resources/SpawnGroup.gd" id="1_oa6c4"]
-[ext_resource type="Resource" uid="uid://ddbvifh0ad88b" path="res://resources/enemy_data/nave_agresiva.tres" id="2_3aju4"]
 [ext_resource type="Resource" uid="uid://bfiipacu4434d" path="res://resources/enemy_data/wasp.tres" id="3_q1xbr"]
 [ext_resource type="Script" uid="uid://bov3v8pbstdra" path="res://scripts/resources/WaveData.gd" id="4_qaoue"]
 [ext_resource type="Resource" uid="uid://d2xfg8qmcw3va" path="res://resources/enemy_data/nave_normal.tres" id="5_fw8ei"]
 [ext_resource type="Resource" uid="uid://bakq6nmr73sl0" path="res://resources/enemy_data/dart_rojo.tres" id="5_q8g8v"]
+[ext_resource type="Resource" uid="uid://dgfq6h7o6qtu8" path="res://resources/enemy_data/ariete.tres" id="enemy_ariete"]
+[ext_resource type="Resource" path="res://resources/enemy_data/shell.tres" id="enemy_shell"]
 
-[sub_resource type="Resource" id="Resource_p4vc6"]
+[sub_resource type="Resource" id="Resource_g01"]
 script = ExtResource("1_oa6c4")
-enemy_data = ExtResource("2_3aju4")
-count = 3
-pause_after = -3.2
-
-[sub_resource type="Resource" id="Resource_qaoue"]
-script = ExtResource("1_oa6c4")
-enemy_data = ExtResource("2_3aju4")
-count = 3
+enemy_data = ExtResource("enemy_ariete")
 pause_after = 1.5
 path_index = 1
 
-[sub_resource type="Resource" id="Resource_q1xbr"]
+[sub_resource type="Resource" id="Resource_g02"]
+script = ExtResource("1_oa6c4")
+enemy_data = ExtResource("5_q8g8v")
+count = 10
+path_index = 1
+
+[sub_resource type="Resource" id="Resource_g03"]
+script = ExtResource("1_oa6c4")
+enemy_data = ExtResource("5_fw8ei")
+pause_after = 1.0
+
+[sub_resource type="Resource" id="Resource_g04"]
+script = ExtResource("1_oa6c4")
+enemy_data = ExtResource("enemy_shell")
+pause_after = 1.0
+
+[sub_resource type="Resource" id="Resource_g05"]
+script = ExtResource("1_oa6c4")
+enemy_data = ExtResource("5_fw8ei")
+pause_after = 1.0
+
+[sub_resource type="Resource" id="Resource_g06"]
+script = ExtResource("1_oa6c4")
+enemy_data = ExtResource("enemy_shell")
+pause_after = 1.0
+
+[sub_resource type="Resource" id="Resource_g07"]
+script = ExtResource("1_oa6c4")
+enemy_data = ExtResource("5_fw8ei")
+pause_after = 1.0
+
+[sub_resource type="Resource" id="Resource_g08"]
+script = ExtResource("1_oa6c4")
+enemy_data = ExtResource("enemy_shell")
+
+[sub_resource type="Resource" id="Resource_g09"]
 script = ExtResource("1_oa6c4")
 enemy_data = ExtResource("3_q1xbr")
 count = 5
-pause_after = -2.0
-
-[sub_resource type="Resource" id="Resource_q8g8v"]
-script = ExtResource("1_oa6c4")
-enemy_data = ExtResource("5_q8g8v")
-count = 3
-pause_after = 0.4
+pause_after = 2.5
 path_index = 1
 
-[sub_resource type="Resource" id="Resource_fw8ei"]
-script = ExtResource("1_oa6c4")
-enemy_data = ExtResource("5_fw8ei")
-pause_after = 0.4
-path_index = 1
-
-[sub_resource type="Resource" id="Resource_0gva0"]
-script = ExtResource("1_oa6c4")
-enemy_data = ExtResource("5_q8g8v")
-count = 3
-pause_after = 1.5
-path_index = 1
-
-[sub_resource type="Resource" id="Resource_vjfkg"]
-script = ExtResource("1_oa6c4")
-enemy_data = ExtResource("5_fw8ei")
-count = 3
-pause_after = -1.0
-
-[sub_resource type="Resource" id="Resource_wruop"]
+[sub_resource type="Resource" id="Resource_g10"]
 script = ExtResource("1_oa6c4")
 enemy_data = ExtResource("3_q1xbr")
-count = 4
-pause_after = 1.5
-path_index = 1
+count = 10
+pause_after = 2.5
 
-[sub_resource type="Resource" id="Resource_gqy8j"]
+[sub_resource type="Resource" id="Resource_g11"]
 script = ExtResource("1_oa6c4")
-enemy_data = ExtResource("5_q8g8v")
-count = 3
-pause_after = 0.4
-
-[sub_resource type="Resource" id="Resource_c5lp6"]
-script = ExtResource("1_oa6c4")
-enemy_data = ExtResource("5_fw8ei")
-pause_after = 0.4
-
-[sub_resource type="Resource" id="Resource_m72sm"]
-script = ExtResource("1_oa6c4")
-enemy_data = ExtResource("5_q8g8v")
-count = 3
+enemy_data = ExtResource("3_q1xbr")
+count = 5
 pause_after = 0.0
+path_index = 1
 
 [resource]
 script = ExtResource("4_qaoue")
-health_multiplier = 1.7
-groups = Array[ExtResource("1_oa6c4")]([SubResource("Resource_p4vc6"), SubResource("Resource_qaoue"), SubResource("Resource_q1xbr"), SubResource("Resource_q8g8v"), SubResource("Resource_fw8ei"), SubResource("Resource_0gva0"), SubResource("Resource_vjfkg"), SubResource("Resource_wruop"), SubResource("Resource_gqy8j"), SubResource("Resource_c5lp6"), SubResource("Resource_m72sm")])
+groups = Array[ExtResource("1_oa6c4")]([SubResource("Resource_g01"), SubResource("Resource_g02"), SubResource("Resource_g03"), SubResource("Resource_g04"), SubResource("Resource_g05"), SubResource("Resource_g06"), SubResource("Resource_g07"), SubResource("Resource_g08"), SubResource("Resource_g09"), SubResource("Resource_g10"), SubResource("Resource_g11")])

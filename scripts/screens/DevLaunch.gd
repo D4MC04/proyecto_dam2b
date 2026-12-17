@@ -7,13 +7,17 @@ class_name DevLaunch
 #   --office-tutorial  oficina con su tutorial (como tras ganar el nivel de emergencia).
 #   --office           oficina sin tutoriales.
 #   --level=N          nivel N (1 = primer sector) ya empezado; --level=emergency, el nivel de emergencia.
-#   --wave=N           con --level: las oleadas anteriores a la N se dan por jugadas (la siguiente es la N).
+#   --wave=N           con --level: las oleadas anteriores a la N se dan por jugadas (la siguiente es la N),
+#                      y con N mayor que 1 también el mini tutorial de los poderes.
 #   --money=N          con --level: dinero inicial N.
 #   --progress=N       nivel más alto desbloqueado (current_level de GameState).
 #   --wave-data=RUTA   con --level: la siguiente oleada es este WaveData (res://...), para probar una
 #                      oleada hecha a mano (p. ej. en scenes/dev_preview/, que no se sube).
 #   --turrets=LISTA    con --level: torretas ya puestas, gratis, «archivo@x,y» separadas por «;» (archivo de
 #                      resources/turret_data/ sin .tres; x,y = casilla del mapa). P. ej. turret@9,8;rail@1,28
+#                      Con «@ángulo» detrás, el cañón empieza girado esos grados (0 = arriba, en el sentido
+#                      del reloj), como se quedó en una partida: turret@9,8@234.5
+#   --speed=N          con --level: velocidad del juego de partida (1, 2 o 4), también al repetir con --retry.
 #   --retry            con --level: «Rendirse» vuelve a empezar en la misma oleada, con el mismo dinero y torretas.
 #   --subtitle=N       la pantalla de título enseña el subtítulo N (TITLE_SUBTITLE_00N) en vez de uno al azar.
 #   --medals           todos los logros conseguidos, en bronce, plata y oro por turnos (los de una sola
@@ -56,6 +60,9 @@ static func make_start_scene(main_menu: PackedScene, game_scene: PackedScene) ->
 	GameState.tutorial_done = not emergency
 	GameState.tutorial_won = true
 	GameState.office_tutorial_done = not (office_tutorial or emergency)
+	# Con oleadas ya jugadas, NOVA ya ha explicado los poderes: se empieza directamente en la oleada.
+	if get_arg("wave").to_int() > 1:
+		GameState.powers_tutorial_done = true
 	var ships: String = get_arg("ships")
 	if ships.is_valid_int():
 		for file: String in Navedex.ENEMY_FILES.slice(0, ships.to_int()):
@@ -109,6 +116,12 @@ static func apply_to_level(level: Level, data: LevelData) -> void:
 		level.spawner.waves = level.spawner.waves.duplicate()
 		level.spawner.waves[level.spawner.get_wave_index() + 1] = load(wave_data)
 
+## Aplica --speed a la interfaz del nivel recién preparado, solo si es el pedido con --level.
+static func apply_to_ui(ui: LevelUI, data: LevelData) -> void:
+	var speed: float = get_arg("speed").to_float()
+	if data != null and data == get_level() and LevelUI.SPEEDS.has(speed):
+		ui.sidebar.speed_change_requested.emit(speed)
+
 # Coloca las torretas de --turrets como si se compraran, pero sin gastar dinero.
 static func _place_turrets(level: Level) -> void:
 	var saved_money: int = level.game_state.money
@@ -126,5 +139,11 @@ static func _place_turrets(level: Level) -> void:
 		level.game_state.money = data.cost
 		level.game_state.selected_turret = data
 		level.build_manager._try_place(level.grid.center(cell))
+		var angle: String = entry.get_slice("@", 2) if entry.get_slice_count("@") > 2 else ""
+		if angle.is_valid_float():
+			var cannon: AnimatedSprite2D = (level.grid.turrets[cell] as Turret).cannon
+			# Entre -PI y PI, como lo deja el propio giro de la torreta.
+			cannon.rotation = wrapf(deg_to_rad(angle.to_float()), -PI, PI)
+			cannon.reset_physics_interpolation()
 	level.game_state.selected_turret = null
 	level.game_state.money = saved_money
