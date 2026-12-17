@@ -44,6 +44,7 @@ Solo en depuración (`OS.is_debug_build()`), para que el comando `/test` abra el
 
 - `--level=N`: nivel N (1 = primer sector) ya empezado, sin salto al hiperespacio. `--level=emergency`: el nivel de emergencia (al salir, oficina con su tutorial).
 - `--wave=N` y `--money=N` (con `--level`): `Game._setup_level` llama a `DevLaunch.apply_to_level`, que da por jugadas las oleadas anteriores a la N (`Spawner.skip_waves`) y pone ese dinero inicial. Se repiten al reiniciar ese nivel; no se aplican a otros niveles.
+- `--victory` (con `--level`): el nivel se gana nada más empezar (`apply_to_level` emite su `won`), con 3 estrellas y los avisos de desbloqueo si es el nivel más alto desbloqueado (`--level=1`, o `--level=N --progress=N`).
 - `--office`: la oficina sin tutoriales. `--office-tutorial`: la oficina con su tutorial.
 - `--progress=N`: `GameState.current_level`.
 - `--subtitle=N`: la pantalla de título enseña el subtítulo `TITLE_SUBTITLE_00N` en vez de uno al azar (`--subtitle=11` es el `1337`). No se salta el título.
@@ -195,7 +196,7 @@ Todos son `Node2D` que dibujan o crean sprites por código, con posiciones y tie
 
 ## Vuelta de un nivel
 
-Rendirse (o "Saltar" en el nivel de emergencia) desde la pausa, y "Oficina" de la victoria y de la derrota, llevan a `Game._quit_to_menu` (ver [flujo.md](flujo.md)), que congela el nivel, lo cambia por una foto y lo tapa con un `ScreenWipe` desde el centro (0,7 s). `MainMenu` llega con ese barrido en `arrival_wipe` y en `_ready`, antes de nada, `_arrive()` lo destapa desde el centro (`ARRIVE_UNCOVER_TIME`, 0,6 s), como al entrar desde la pantalla de inicio. Espera antes `ARRIVE_SLOW_FRAMES` (2) fotogramas, los dos primeros de la oficina, que son lentos (~0,2 y ~0,08 s): así pasan tapados y no se comen el principio del destapado. Mientras, `_jumping` bloquea el menú. El tutorial de la oficina (al volver del nivel de emergencia) empieza después del destapado.
+Rendirse (o "Saltar" en el nivel de emergencia) desde la pausa, y "Volver" de la victoria y de la derrota, llevan a `Game._quit_to_menu` (ver [flujo.md](flujo.md)), que congela el nivel, lo cambia por una foto y lo tapa con un `ScreenWipe` desde el centro (0,7 s). `MainMenu` llega con ese barrido en `arrival_wipe` y en `_ready`, antes de nada, `_arrive()` lo destapa desde el centro (`ARRIVE_UNCOVER_TIME`, 0,6 s), como al entrar desde la pantalla de inicio. Espera antes `ARRIVE_SLOW_FRAMES` (2) fotogramas, los dos primeros de la oficina, que son lentos (~0,2 y ~0,08 s): así pasan tapados y no se comen el principio del destapado. Mientras, `_jumping` bloquea el menú. El tutorial de la oficina (al volver del nivel de emergencia) empieza después del destapado.
 
 ## Navedex
 

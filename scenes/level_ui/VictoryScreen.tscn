@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/level_ui/VictoryScreen.gd" id="3_script"]
 [ext_resource type="Script" uid="uid://cu5uq2sgohj00" path="res://scripts/level_ui/OverlayFrame.gd" id="4_frame"]
 [ext_resource type="Script" path="res://scripts/level_ui/OpacityGroup.gd" id="5_opacity"]
+[ext_resource type="Script" path="res://scripts/level_ui/UnlockRays.gd" id="6_rays"]
+[ext_resource type="Shader" path="res://resources/shaders/unlock_rays.gdshader" id="7_rays_shader"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_kind"]
 content_margin_bottom = 3.0
@@ -12,11 +14,27 @@ content_margin_bottom = 3.0
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_text"]
 content_margin_bottom = 9.0
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rays"]
+shader = ExtResource("7_rays_shader")
+
 [node name="VictoryScreen" instance=ExtResource("1_overlay")]
 script = ExtResource("3_script")
 accent_color = Color(0.9254902, 0.69803923, 0.23529412, 1)
 accent_light_color = Color(1, 0.8784314, 0.50980395, 1)
 dim_opacity = 0.45
+
+[node name="UnlockRays" type="ColorRect" parent="." index="1"]
+unique_name_in_owner = true
+visible = false
+material = SubResource("ShaderMaterial_rays")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_rays")
 
 [node name="Title" parent="Center/Frame/Margin/Box" index="0"]
 text = "VICTORY_TITLE"
@@ -117,6 +135,6 @@ custom_minimum_size = Vector2(204, 36)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 24
-text = "BTN_MENU"
+text = "BTN_BACK"
 script = ExtResource("2_option")
 option = 2

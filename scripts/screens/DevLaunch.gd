@@ -19,6 +19,7 @@ class_name DevLaunch
 #                      del reloj), como se quedó en una partida: turret@9,8@234.5
 #   --speed=N          con --level: velocidad del juego de partida (1, 2 o 4), también al repetir con --retry.
 #   --retry            con --level: «Rendirse» vuelve a empezar en la misma oleada, con el mismo dinero y torretas.
+#   --victory          con --level: el nivel se gana nada más empezar, con sus avisos de desbloqueo.
 #   --subtitle=N       la pantalla de título enseña el subtítulo N (TITLE_SUBTITLE_00N) en vez de uno al azar.
 #   --medals           todos los logros conseguidos, en bronce, plata y oro por turnos (los de una sola
 #                      fase, en oro), para ver la vitrina de la oficina con todos los metales.
@@ -115,6 +116,9 @@ static func apply_to_level(level: Level, data: LevelData) -> void:
 		# Copia del array: el de LevelData es el del recurso cargado.
 		level.spawner.waves = level.spawner.waves.duplicate()
 		level.spawner.waves[level.spawner.get_wave_index() + 1] = load(wave_data)
+	if get_arg("victory") != "":
+		# Al acabar de montarse el nivel: Game conecta `won` después de esto.
+		level.won.emit.call_deferred()
 
 ## Aplica --speed a la interfaz del nivel recién preparado, solo si es el pedido con --level.
 static func apply_to_ui(ui: LevelUI, data: LevelData) -> void:
