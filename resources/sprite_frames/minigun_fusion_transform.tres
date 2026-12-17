@@ -328,10 +328,10 @@ animations = [{
 "texture": SubResource("AtlasTexture_0")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_0")
+"texture": SubResource("AtlasTexture_1")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_0")
+"texture": SubResource("AtlasTexture_1")
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_1")

@@ -64,7 +64,7 @@ DRUM_BOTTOM = 12
 LAMP_ROW = 9
 LAMP = 4
 # Chaflán de abajo de los cargadores: distancia al eje más fila, como mucho
-MAG_CUT = 14
+MAG_CUT = 12
 # Balas del cargador, una cada 4 filas: el dibujo de sus tres filas de la punta (fuera) al culote
 ROUND_LIT = ('kihg2', 'jjih3', 'khgg1')
 ROUND_OFF = ('kff32', 'fff43', 'kee21')
@@ -187,9 +187,9 @@ def magazine_window() -> set:
 
 
 def magazine(g: Grid, drop: int = 0) -> None:
-	"""Caja del cargador, vacía, con las esquinas de fuera en chaflán arriba y abajo. Con `drop`, aún no ha subido
-	del todo: sale del hombro de la media luna."""
-	case = region(lambda a, v: 7 <= a <= 15 and -17 <= v <= 2 and a - v <= 28 and a + v <= MAG_CUT)
+	"""Caja del cargador, vacía, con la misma escalera de 1 px en las esquinas de fuera, arriba y abajo. Con `drop`,
+	aún no ha subido del todo: sale del hombro de la media luna."""
+	case = region(lambda a, v: 7 <= a <= 15 and -17 <= v <= 2 and a - v <= 29 and a + v <= MAG_CUT)
 	tones = relief(case, METAL, half=False)
 	window = magazine_window()
 	for (u, v) in window:
@@ -287,11 +287,11 @@ def cannon(frame: int, lit: bool = True) -> Grid:
 # ---------------------------------------------------------------- Placa
 
 def plate() -> Grid:
-	"""La placa del nivel 1 sin su columna de fuera a cada lado: así su contorno cae justo detrás del de la media luna
-	y no se ve una franja negra doble."""
+	"""La placa del nivel 1 sin sus dos columnas de fuera a cada lado: así no asoma entre los cargadores y la media luna
+	ni su contorno dobla el de ellos."""
 	g = _level1_plate()
 	for row in g.rows:
-		for x in (CENTER_X - 15, CENTER_X + 14):
+		for x in (CENTER_X - 15, CENTER_X + 14, CENTER_X - 14, CENTER_X + 13):
 			if row[x] != '.':
 				row[x] = '.'
 				row[x + (1 if x < CENTER_X else -1)] = 'O'
@@ -351,8 +351,8 @@ PAINT_START, PAINT_END = 0.12, 0.52
 NECK_IN, NECK_GONE = 0.40, 0.68
 BARREL_OUT, BARREL_SET = 0.72, 1.16
 CASE_OUT, CASE_SET = 0.88, 1.28
-# Frame en el que la placa pasa a ser la del nivel 2, con los cargadores ya encajados
-PLATE_SWAP = round(CASE_SET * TF_FPS)
+# Frame en el que la placa pasa a ser la del nivel 2: cuando los cargadores están a punto de encajar y la tapan
+PLATE_SWAP = 30
 ROUNDS_GROW = (1.32, 1.40, 1.48)
 DRUM_OPEN = 1.68
 LIGHT_ON, LIGHT_OFF = 1.80, 2.12
