@@ -311,10 +311,6 @@ func show_next() -> void:
 			break
 	_select(index)
 
-## Si está en la pestaña de torretas (la tablet de la oficina enciende ese botón).
-func is_turret_tab() -> bool:
-	return not _entries.is_empty() and _entries[0] is TurretData
-
 ## Naves: si ya han salido en una partida. Torretas: ver GameState.knows_turret().
 func is_known(data: InspectableData) -> bool:
 	if data is TurretData:

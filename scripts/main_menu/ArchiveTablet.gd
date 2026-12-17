@@ -2,15 +2,13 @@ class_name ArchiveTablet
 extends OfficeObject
 
 # Tablet del Archivo en su bandeja de la consola inclinada: abre la Navedex. La bandeja es parte de
-# center_static.png y la tablet es tablet.png (terminal de mano militar: carcasa de metal con asas y
-# tres botones físicos abajo; tablet_turrets.png con TORRETAS encendido). Su pantalla es la Navedex de
-# verdad, como la mesa del radar enseña la pantalla de Sectores: MainMenu la pinta en NavedexViewport y
-# `Screen` (un TiltedScreen) lleva la pantalla del terminal al trapecio de la de la tablet. Con el ratón
-# encima la tablet sube un poco, como para sacarla, con su sombra, se enciende la luz del fondo de la
-# bandeja y baja una línea de escaneo.
+# center_static.png y la tablet es la Navedex de verdad, terminal entero (carcasa, asas, pantalla y
+# botones con su texto), como la mesa del radar enseña la pantalla de Sectores: MainMenu la pinta en
+# NavedexViewport y `Screen` (un TiltedScreen) la lleva a la forma inclinada de la tablet, la de
+# tablet.png (que ya no se pinta). Así, al acercarse, la de cerca es igual. Con el ratón encima la
+# tablet sube un poco, como para sacarla, con su sombra, se enciende la luz del fondo de la bandeja y
+# baja una línea de escaneo.
 
-const TABLET: Texture2D = preload("res://assets/sprites/office/tablet.png")
-const TABLET_TURRETS: Texture2D = preload("res://assets/sprites/office/tablet_turrets.png")
 # Cuánto sube la tablet con el ratón encima y lo deprisa que llega.
 const LIFT: int = 8
 const LIFT_SPEED: float = 12.0
@@ -50,7 +48,7 @@ func _ready() -> void:
 	_scan_layer.draw.connect(_draw_scan)
 	add_child(_scan_layer)
 
-## Textura de NavedexViewport, de la que se enseña la pantalla de la Navedex.
+## Textura de NavedexViewport, de la que se enseña la Navedex.
 func set_screen_texture(texture: Texture2D) -> void:
 	_screen_view.texture = texture
 
@@ -87,7 +85,7 @@ func get_face() -> SectorsCloseUp.Trapezoid:
 	var bottom: Vector2 = span.call(BODY.bl, BODY.br)
 	return SectorsCloseUp.Trapezoid.new(origin.y + BODY.top, origin.y + BODY.bot, top.x, top.y, bottom.x, bottom.y)
 
-## Pantalla de la tablet tal como se ve ahora, en la vista: ahí cae la de la Navedex (Navedex.get_screen_rect()).
+## Pantalla de tablet.png tal como se ve ahora, en la vista: ahí cae la de la Navedex (Navedex.get_screen_rect()).
 func get_screen_face() -> SectorsCloseUp.Trapezoid:
 	var origin: Vector2 = _origin()
 	return SectorsCloseUp.Trapezoid.new(origin.y + _screen.top, origin.y + _screen.bot + 1, origin.x + _screen.tl,
@@ -105,10 +103,10 @@ func _draw_object() -> void:
 		for i: int in shadow.size():
 			shadow[i] = to_local_point(shadow[i])
 		draw_colored_polygon(shadow, SHADOW)
-	var turrets: bool = navedex != null and navedex.is_turret_tab()
-	draw_texture(TABLET_TURRETS if turrets else TABLET, to_local_point(_origin()))
+	# Como en el zoom (MainMenu._set_tilted_zoom con `tilt` 1): contorno y pantalla en su sitio.
 	if navedex != null:
-		_screen_view.place(get_screen_face().transformed(Vector2.ONE, -position), navedex.get_screen_rect())
+		_screen_view.place(get_face().transformed(Vector2.ONE, -position), navedex.get_body_rect(),
+				get_screen_face().transformed(Vector2.ONE, -position), navedex.get_screen_rect())
 	_scan_layer.queue_redraw()
 
 # Línea de escaneo que baja por la pantalla con el ratón encima, fila a fila del trapecio.
