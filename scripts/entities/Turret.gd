@@ -39,10 +39,6 @@ const SELL_SPARK_COLOR: Color = Color("#ffe082")
 # Fundido al cortar el sonido de disparo cuando la torreta se queda sin objetivo.
 const SHOOT_FADE_TIME: float = 0.12
 const SHOOT_FADE_DB: float = -40.0
-# Sobrecalentamiento: tinte con el calor al máximo y parpadeo (cada OVERHEAT_BLINK s) mientras está parada.
-const HEAT_TINT: Color = Color(1.0, 0.3, 0.2)
-const OVERHEAT_FLASH: Color = Color(2.5, 0.6, 0.3)
-const OVERHEAT_BLINK: float = 0.12
 # Con este calor ya dispara a la cadencia máxima; de ahí al sobrecalentamiento sigue a tope.
 # Tubos rotativos (ver TurretData.spin_up_time): segundos en frenar del todo y tope de velocidad de
 # la animación "spin" respecto a la de la cadencia base, para que a tope no pase de 60 frames/s.
@@ -81,12 +77,12 @@ var _strike_left: float = -1.0
 # Salva (ver TurretData.salvo_count): balas que faltan por salir y segundos hasta la siguiente.
 var _salvo_left: int = 0
 var _salvo_wait: float = 0.0
-# Sobrecalentamiento (ver TurretData.overheat_shots): calor de 0 a 1, segundos que le quedan parada
-# y si base y cañón llevan tinte de calor (para devolverles el blanco una sola vez al enfriarse).
+# Sobrecalentamiento (ver TurretData.overheat_shots): calor de 0 a 1 y segundos que le quedan parada. A la vista,
+# los tubos al rojo (HotCannon) y el humo de la boca (HeatGlow).
 var _heat: float = 0.0
 var _overheat_left: float = 0.0
-var _heat_tinted: bool = false
 var _heat_glow: HeatGlow
+var _hot_cannon: HotCannon
 # Tubos rotativos: 0 parados, 1 girando lo bastante para disparar.
 var _spin: float = 0.0:
 	set(value):
@@ -472,25 +468,19 @@ func _update_spin(delta: float, wanted: bool) -> void:
 	if not wanted and cannon.frame != 0:
 		cannon.speed_scale = maxf(cannon.speed_scale, SPIN_SETTLE_SCALE)
 
-## Enfría o cuenta la parada y tiñe la torreta según el calor. Devuelve true mientras está sobrecalentada.
+## Enfría o cuenta la parada y enseña el calor. Devuelve true mientras está sobrecalentada.
 func _update_overheat(delta: float, has_target: bool) -> bool:
 	if _overheat_left > 0.0:
 		_overheat_left -= delta
 		if _overheat_left > 0.0:
-			var flash_on: bool = fmod(_overheat_left, OVERHEAT_BLINK * 2.0) < OVERHEAT_BLINK
-			_set_heat_tint(OVERHEAT_FLASH if flash_on else HEAT_TINT)
-			_heat_tinted = true
-			_show_heat(true)
+			_show_heat()
 			return true
 		# Ya se ha enfriado: vuelve a la cadencia base.
 		_heat = 0.0
 		_cooldown_left = data.attack_cooldown
 	elif not has_target and _heat > 0.0:
 		_heat = move_toward(_heat, 0.0, delta / data.overheat_cool_time)
-	if _heat > 0.0 or _heat_tinted:
-		_set_heat_tint(Color.WHITE.lerp(HEAT_TINT, _heat))
-		_heat_tinted = _heat > 0.0
-	_show_heat(false)
+	_show_heat()
 	return false
 
 # Cuanto más caliente, menos cooldown. Empieza lento, acelera (curva al cuadrado) y tras warmup_shots
@@ -506,21 +496,28 @@ func _heat_cooldown() -> float:
 	var t: float = minf(_heat * float(data.overheat_shots) / warmup, 1.0)
 	return lerpf(data.attack_cooldown, data.overheat_min_cooldown, t * t)
 
-# Halo y chispas de calor (HeatGlow) en la boca del cañón; se crea la primera vez que hay calor.
-func _show_heat(overheated: bool) -> void:
+# Calor a la vista: los tubos al rojo (HotCannon, si el cañón trae la animación "neck") y el humo de la boca
+# (HeatGlow). Se crean la primera vez que hay calor. La Parada va de 0 a 1 (-1 si no está parada).
+func _show_heat() -> void:
+	var parada: float = 1.0 - _overheat_left / data.overheat_time if _overheat_left > 0.0 else -1.0
 	if _heat_glow == null:
-		if _heat <= 0.0 and not overheated:
+		if _heat <= 0.0 and parada < 0.0:
 			return
 		_heat_glow = HeatGlow.new()
-		_heat_glow.position = data.muzzle_offset
-		cannon.add_child(_heat_glow)
+		_heat_glow.cannon = cannon
+		_heat_glow.muzzle = data.muzzle_offset
+		if data.cannon.has_animation(&"neck"):
+			_hot_cannon = HotCannon.new()
+			_hot_cannon.frames = data.cannon
+			_hot_cannon.parada_time = data.overheat_time
+			cannon.add_child(_hot_cannon)
+			_heat_glow.spread = _hot_cannon.mouth_spread()
+		add_child(_heat_glow)
 	_heat_glow.heat = _heat
-	_heat_glow.overheated = overheated
-
-func _set_heat_tint(color: Color) -> void:
-	sprite.modulate = color
-	# self_modulate: el tinte no debe oscurecer el halo y las chispas (HeatGlow cuelga del cañón).
-	cannon.self_modulate = color
+	_heat_glow.parada = parada
+	if _hot_cannon:
+		_hot_cannon.heat = _heat
+		_hot_cannon.parada = parada
 
 # Cada disparo calienta; al llegar al máximo se para overheat_time segundos.
 func _add_heat() -> void:

@@ -6,9 +6,10 @@ Uso (desde la raíz del proyecto):
 
 Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de 32x34 del giro),
 minigun_cannon_off_sheet.png (los mismos frames con la luz apagada: el primero es el reposo, y el juego los
-funde encima cuando los tubos se paran), minigun_full_up.png (icono: placa y cañón en reposo, apagado),
+funde encima cuando los tubos se paran), minigun_cannon_neck_sheet.png (de esos frames, solo el cuello: el juego lo
+pone al rojo al calentarse, ver HotCannon.gd), minigun_full_up.png (icono: placa y cañón en reposo, apagado),
 minigun_flash_sheet.png (3 frames de 16x16), minigun_bullet_sheet.png (2 frames de 4x8) y
-minigun_impact_sheet.png (4 frames de 16x16). La Minigun pesada (minigun_fusion/) la genera
+minigun_impact_sheet.png (4 frames de 16x16), y su SpriteFrames (minigun_cannon.tres). La Minigun pesada (minigun_fusion/) la genera
 make_minigun_heavy.py, que parte de las piezas de aquí: si se cambian, volver a lanzarlo también.
 
 Diseño "media luna": un cuello largo con el haz de seis tubos y tres aros que entra en una campana, y la
@@ -238,6 +239,19 @@ def cannon(frame: int, lit: bool = True) -> Grid:
 	return g
 
 
+def neck_frame(frame: int) -> Image.Image:
+	"""Frame apagado del cañón con solo el cuello (lo que pinta neck()), para el calor del juego."""
+	alone = Grid()
+	neck(alone, frame / FRAMES, False)
+	img = raise_cannon(cannon(frame, False))
+	px = img.load()
+	for y in range(CANNON_HEIGHT):
+		for x in range(SIZE):
+			if y >= SIZE or alone.rows[y][x] == '.':
+				px[x, y] = (0, 0, 0, 0)
+	return img
+
+
 def raise_cannon(grid: Grid) -> Image.Image:
 	"""Frame del cañón: el dibujo 1 px por encima del centro (2 filas vacías debajo, con el frame centrado)."""
 	img = Image.new('RGBA', (SIZE, CANNON_HEIGHT), (0, 0, 0, 0))
@@ -384,6 +398,7 @@ def build() -> dict:
 		'minigun_base.png': base,
 		'minigun_cannon_sheet.png': strip(cannons),
 		'minigun_cannon_off_sheet.png': strip(cannons_off),
+		'minigun_cannon_neck_sheet.png': strip([neck_frame(f) for f in range(FRAMES)]),
 		'minigun_full_up.png': icon,
 		'minigun_flash_sheet.png': strip(effect_frames(3, draw_flash, 16, 16)),
 		'minigun_bullet_sheet.png': strip(effect_frames(2, draw_bullet, 4, 8)),
@@ -412,6 +427,9 @@ def main() -> None:
 	for name, img in build().items():
 		img.save(OUT_DIR + name)
 		print('Guardado ' + OUT_DIR + name)
+	# Importado aquí: make_minigun_heavy parte de este archivo
+	import make_minigun_heavy
+	make_minigun_heavy.write_cannon_frames(make_minigun_heavy.FRAMES_DIR + 'minigun_cannon.tres', OUT_DIR, CANNON_HEIGHT)
 
 
 if __name__ == '__main__':

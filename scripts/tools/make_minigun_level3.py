@@ -6,7 +6,8 @@ Uso (desde la raíz del proyecto):
 	python scripts/tools/make_minigun_level3.py --preview D  # solo una lámina y el GIF de la mejora en D
 
 Archivos: minigun_cannon_sheet.png (4 frames de 32x46 del giro, con la luz encendida), minigun_cannon_off_sheet.png
-(los mismos sin luz: el primero es el reposo), minigun_full_up.png (icono), minigun_flash_sheet.png (3 de 16x16),
+(los mismos sin luz: el primero es el reposo), minigun_cannon_neck_sheet.png (de esos, solo el cuello, para el calor del
+juego), minigun_full_up.png (icono), minigun_flash_sheet.png (3 de 16x16),
 minigun_bullet_sheet.png (2 de 6x12), minigun_impact_sheet.png (4 de 16x16) y minigun_transform_sheet.png (la mejora: la
 placa y 56 frames del cañón, de 64x64). La placa es la misma que la del nivel 2 (minigun_fusion/minigun_base.png).
 
@@ -283,6 +284,8 @@ def build() -> dict:
 	return {
 		'minigun_cannon_sheet.png': light.strip([heavy.crop(i, CANNON_WIDTH, CANNON_HEIGHT) for i in on]),
 		'minigun_cannon_off_sheet.png': light.strip([heavy.crop(i, CANNON_WIDTH, CANNON_HEIGHT) for i in off]),
+		'minigun_cannon_neck_sheet.png': light.strip(
+				[heavy.crop(heavy.neck_image(i, f, BARREL_TOP, RINGS), CANNON_WIDTH, CANNON_HEIGHT) for f, i in enumerate(off)]),
 		'minigun_full_up.png': heavy.crop(icon, CANNON_WIDTH, CANNON_HEIGHT),
 		'minigun_flash_sheet.png': light.strip(
 				[heavy.from_rows(r, 16, 16, 2, heavy.FLASH_BOTTOM - len(r), PAL) for r in heavy.FLASH]),

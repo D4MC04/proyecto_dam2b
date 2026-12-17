@@ -6,7 +6,8 @@ Uso (desde la raíz del proyecto):
 	python scripts/tools/make_minigun_heavy.py --preview D  # solo una lámina y el GIF de la mejora en D
 
 Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de 32x40 del giro, con la luz
-encendida), minigun_cannon_off_sheet.png (los mismos sin luz: el primero es el reposo), minigun_full_up.png (icono),
+encendida), minigun_cannon_off_sheet.png (los mismos sin luz: el primero es el reposo), minigun_cannon_neck_sheet.png (de esos,
+solo el cuello: el juego lo pone al rojo al calentarse, ver HotCannon.gd), minigun_full_up.png (icono),
 minigun_flash_sheet.png (3 de 16x16), minigun_bullet_sheet.png (2 de 6x12), minigun_impact_sheet.png (4 de 16x16) y
 minigun_transform_sheet.png (la mejora: las placas de los dos niveles y 56 frames del cañón, de 64x64).
 
@@ -267,6 +268,19 @@ def barrel(g: Grid, spin: float, drop: int = 0, top_row: int = BARREL_TOP, rings
 	stamp(g, neck, 0, NECK_BOTTOM - 1 if drop else NECK_BOTTOM)
 
 
+def neck_image(img: Image.Image, frame: int, top_row: int = BARREL_TOP, rings: tuple = RINGS) -> Image.Image:
+	"""De un frame del cañón (sin recortar), solo los píxeles del cuello que pinta barrel()."""
+	alone = Grid()
+	barrel(alone, frame / FRAMES, 0, top_row, rings)
+	out = img.copy()
+	px = out.load()
+	for y in range(HEIGHT):
+		for x in range(WIDTH):
+			if alone.rows[y][x] == '.':
+				px[x, y] = (0, 0, 0, 0)
+	return out
+
+
 def stamp(g: Grid, piece: Grid, dv: int, last: int) -> None:
 	"""Copia `piece` sobre g bajada dv filas, hasta la fila `last` incluida."""
 	for y, row in enumerate(piece.rows):
@@ -524,6 +538,8 @@ def build() -> dict:
 		'minigun_base.png': crop(base, 32, 32),
 		'minigun_cannon_sheet.png': light.strip([crop(i, CANNON_WIDTH, CANNON_HEIGHT) for i in on]),
 		'minigun_cannon_off_sheet.png': light.strip([crop(i, CANNON_WIDTH, CANNON_HEIGHT) for i in off]),
+		'minigun_cannon_neck_sheet.png': light.strip(
+				[crop(neck_image(i, f), CANNON_WIDTH, CANNON_HEIGHT) for f, i in enumerate(off)]),
 		'minigun_full_up.png': crop(icon, CANNON_WIDTH, CANNON_HEIGHT),
 		'minigun_flash_sheet.png': light.strip([from_rows(r, 16, 16, 2, FLASH_BOTTOM - len(r)) for r in FLASH]),
 		'minigun_bullet_sheet.png': light.strip([from_rows(r, 6, 12, 0, 1) for r in BULLET]),
@@ -534,8 +550,8 @@ def build() -> dict:
 
 def write_cannon_frames(path: str = FRAMES_DIR + 'minigun_fusion_cannon.tres', sheets: str = OUT_DIR,
 		height: int = CANNON_HEIGHT) -> None:
-	"""SpriteFrames del cañón: default (reposo, sin luz), off (los 4 frames sin luz) y spin (encendido, en bucle). Si ya
-	existe, conserva su cabecera."""
+	"""SpriteFrames del cañón: default (reposo, sin luz), off (los 4 frames sin luz), spin (encendido, en bucle) y neck
+	(solo el cuello, para el calor: ver HotCannon.gd). Si ya existe, conserva su cabecera."""
 	if os.path.exists(path):
 		with open(path, encoding='utf-8') as f:
 			header = [ln for ln in f.read().split('\n') if ln.startswith(('[gd_resource', '[ext_resource'))]
@@ -543,14 +559,16 @@ def write_cannon_frames(path: str = FRAMES_DIR + 'minigun_fusion_cannon.tres', s
 		header = ['[gd_resource type="SpriteFrames" format=3]']
 		for sheet_id, sheet in (('1', 'minigun_cannon_sheet.png'), ('2', 'minigun_cannon_off_sheet.png')):
 			header.append('[ext_resource type="Texture2D" path="res://%s%s" id="%s"]' % (sheets, sheet, sheet_id))
+	if not any('minigun_cannon_neck_sheet.png' in ln for ln in header):
+		header.append('[ext_resource type="Texture2D" path="res://%sminigun_cannon_neck_sheet.png" id="3"]' % sheets)
 	out = [header[0], '', *header[1:], '']
-	for sheet, name in (('1', ''), ('2', 'off_')):
+	for sheet, name in (('1', ''), ('2', 'off_'), ('3', 'neck_')):
 		for i in range(FRAMES):
 			out += ['[sub_resource type="AtlasTexture" id="AtlasTexture_%s%d"]' % (name, i), 'atlas = ExtResource("%s")' % sheet,
 					'region = Rect2(%d, 0, %d, %d)' % (i * CANNON_WIDTH, CANNON_WIDTH, height), '']
 	blocks = []
 	for name, ids, loop, fps in (('default', ['off_0'], 'false', 5.0), ('off', ['off_%d' % i for i in range(FRAMES)], 'false', 12.0),
-			('spin', [str(i) for i in range(FRAMES)], 'true', 12.0)):
+			('spin', [str(i) for i in range(FRAMES)], 'true', 12.0), ('neck', ['neck_%d' % i for i in range(FRAMES)], 'false', 12.0)):
 		frames = ', '.join('{\n"duration": 1.0,\n"texture": SubResource("AtlasTexture_%s")\n}' % i for i in ids)
 		blocks.append('{\n"frames": [%s],\n"loop": %s,\n"name": &"%s",\n"speed": %s\n}' % (frames, loop, name, fps))
 	out += ['[resource]', 'animations = [' + ', '.join(blocks) + ']', '']
