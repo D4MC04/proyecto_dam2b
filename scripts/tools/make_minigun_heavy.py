@@ -63,6 +63,8 @@ NECK_BOTTOM = -6
 DRUM_BOTTOM = 12
 LAMP_ROW = 9
 LAMP = 4
+# Chaflán de abajo de los cargadores: distancia al eje más fila, como mucho
+MAG_CUT = 13
 # Balas del cargador, una cada 4 filas: el dibujo de sus tres filas de la punta (fuera) al culote
 ROUND_LIT = ('kihg2', 'jjih3', 'khgg1')
 ROUND_OFF = ('kff32', 'fff43', 'kee21')
@@ -181,13 +183,13 @@ def drum(g: Grid, lit: bool, half: int = 8, bottom: int = DRUM_BOTTOM, lamp: int
 
 
 def magazine_window() -> set:
-	return region(lambda a, v: 8 <= a <= 12 and -12 <= v <= 0 and a - v <= 23 and a + v <= 7)
+	return region(lambda a, v: 8 <= a <= 12 and -14 <= v <= -3 and a - v <= 25 and a + v <= MAG_CUT - 4)
 
 
 def magazine(g: Grid, drop: int = 0) -> None:
 	"""Caja del cargador, vacía, con las esquinas de fuera en chaflán arriba y abajo. Con `drop`, aún no ha subido
 	del todo: sale del hombro de la media luna."""
-	case = region(lambda a, v: 7 <= a <= 15 and -15 <= v <= 2 and a - v <= 26 and a + v <= 11)
+	case = region(lambda a, v: 7 <= a <= 15 and -17 <= v <= 2 and a - v <= 28 and a + v <= MAG_CUT)
 	tones = relief(case, METAL, half=False)
 	window = magazine_window()
 	for (u, v) in window:
@@ -197,17 +199,21 @@ def magazine(g: Grid, drop: int = 0) -> None:
 		tones[p] = 'k'
 	# El chaflán de abajo sigue en el tono de la pared: en el de sombra se pierde contra el contorno
 	for (u, v) in case:
-		if v - u in (9, 10) and tones[(u, v)] != 'O':
+		if v - u in (MAG_CUT - 2, MAG_CUT - 1) and tones[(u, v)] != 'O':
 			tones[(u, v)] = METAL[1]
 	for (u, v), ch in tones.items():
 		if v + drop <= 2:
 			g.set(u, v + drop, ch)
+	# El rincón entre la caja y el hombro se cierra en oscuro: si no, asoma un trozo suelto de la placa
+	if drop == 0:
+		for (u, v) in region(lambda a, v: 13 <= a <= 14 and a + v > MAG_CUT and v <= 1):
+			g.set(u, v, 'O')
 
 
 def rounds(g: Grid, frame: int, lit: bool) -> None:
 	"""Balas del cargador, con la punta hacia fuera: bajan 1 px por frame hacia la media luna."""
 	for (u, v) in magazine_window():
-		k = (v - frame) % 4
+		k = (v - frame + 2) % 4
 		if k < 3:
 			g.set(u, v, (ROUND_LIT if lit else ROUND_OFF)[k][u - ROUND_LEFT])
 
@@ -402,8 +408,8 @@ def transform_state(t: float) -> Grid:
 	# Cargadores: la caja sube desde el hombro; los cartuchos se apartan y se estiran dentro
 	rise = _ease(t, CASE_OUT, CASE_SET)
 	if rise > 0.0:
-		magazine(g, round(18 * (1 - rise)))
-	for i, row in enumerate((-12, -8, -4)):
+		magazine(g, round(20 * (1 - rise)))
+	for i, row in enumerate((-14, -10, -6)):
 		grow = _ease(t, ROUNDS_GROW[i], ROUNDS_GROW[i] + 0.12)
 		start = -13 + 3 * i
 		_round_piece(g, round(-9 + (ROUND_LEFT + 9) * rise), round(start + (row - start) * rise), grow, row)

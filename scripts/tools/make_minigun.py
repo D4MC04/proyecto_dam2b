@@ -47,9 +47,9 @@ TAU = math.tau
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 # Bordes del cuerpo en la mitad izquierda: fila del contorno de arriba y de abajo por columna. Plano en el
-# centro (bajo el cuello), 45° en el hombro y ala vertical.
+# centro (bajo el cuello), 45° en el hombro y ala vertical con la esquina de fuera en chaflán, como la de la luz.
 BODY_TOP = {**{x: 11 for x in range(10, 16)}, **{x: 21 - x for x in range(3, 10)}, 2: 19}
-BODY_BOTTOM = {**{x: 21 for x in range(13, 16)}, **{x: 34 - x for x in range(8, 13)}, **{x: 26 for x in range(3, 8)}, 2: 25}
+BODY_BOTTOM = {**{x: 21 for x in range(13, 16)}, **{x: 34 - x for x in range(8, 13)}, **{x: 26 for x in range(5, 8)}, 4: 25, 3: 24, 2: 23}
 # Ranura de luz: primera y última fila de la luz por columna, a media altura del cuerpo (el mismo metal por
 # arriba que por abajo). En el tramo plano mide 3 filas y en el de 45°, 4 (el mismo grosor a la vista): el
 # borde de abajo dobla una columna antes que el de arriba, así los dos bajan de fila en fila, sin escalones
