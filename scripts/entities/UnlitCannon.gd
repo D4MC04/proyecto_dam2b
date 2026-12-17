@@ -18,7 +18,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var cannon: RotatingSprite = get_parent() as RotatingSprite
 	frame = cannon.frame
-	# El tinte de calor va en self_modulate, que no pasa a los hijos (ver Turret._set_heat_tint).
+	# El self_modulate del cañón no pasa a los hijos.
 	self_modulate = cannon.self_modulate
 	# El holograma de construir no mezcla capas: con él puesto no hay medias tintas.
 	modulate.a = 1.0 - (spin if cannon.is_resting() else roundf(spin))

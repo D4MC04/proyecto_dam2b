@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://bjuwjsmrw0o0x" path="res://assets/sprites/turrets/minigun/minigun_cannon_sheet.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/turrets/minigun/minigun_cannon_off_sheet.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turrets/minigun/minigun_cannon_neck_sheet.png" id="3"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_0"]
 atlas = ExtResource("1")
@@ -35,13 +36,29 @@ region = Rect2(64, 0, 32, 34)
 atlas = ExtResource("2")
 region = Rect2(96, 0, 32, 34)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_neck_0"]
+atlas = ExtResource("3")
+region = Rect2(0, 0, 32, 34)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_neck_1"]
+atlas = ExtResource("3")
+region = Rect2(32, 0, 32, 34)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_neck_2"]
+atlas = ExtResource("3")
+region = Rect2(64, 0, 32, 34)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_neck_3"]
+atlas = ExtResource("3")
+region = Rect2(96, 0, 32, 34)
+
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_off_0")
 }],
-"loop": 0,
+"loop": false,
 "name": &"default",
 "speed": 5.0
 }, {
@@ -58,7 +75,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_off_3")
 }],
-"loop": 0,
+"loop": false,
 "name": &"off",
 "speed": 12.0
 }, {
@@ -75,7 +92,24 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_3")
 }],
-"loop": 1,
+"loop": true,
 "name": &"spin",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_neck_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_neck_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_neck_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_neck_3")
+}],
+"loop": false,
+"name": &"neck",
 "speed": 12.0
 }]

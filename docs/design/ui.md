@@ -433,4 +433,4 @@ Una sola opción, "Oficina" (`QUIT`, la misma opción que la de la pausa: lleva 
 | `GameOverScreen` | llamada directa | `RunSummary.show_stats` |
 | `Game` | llamada directa | `LevelUI.show_run_stats(level.get_run_stats())` y después `LevelUI.set_state(LOST)` en la derrota, o `LevelUI.set_state(WON)` en la victoria (sin resumen) |
 
-- **`_process` dormido:** las pantallas que animan (`GameOverScreen`, `PauseScreen`, `VictoryScreen`, `ScannerDisplay`, `SectorRadar`) solo procesan mientras se ven (`visibility_changed` → `set_process`). `Powers` duerme hasta que se usa un poder y vuelve a dormir al acabar recargas y rayo; `HeatGlow` duerme sin calor ni chispas y lo despierta el setter de `heat`/`overheated`.
+- **`_process` dormido:** las pantallas que animan (`GameOverScreen`, `PauseScreen`, `VictoryScreen`, `ScannerDisplay`, `SectorRadar`) solo procesan mientras se ven (`visibility_changed` → `set_process`). `Powers` duerme hasta que se usa un poder y vuelve a dormir al acabar recargas y rayo; `HeatGlow` duerme sin humo y `HotCannon` sin calor, y los despiertan los setters de `heat`/`parada`.
