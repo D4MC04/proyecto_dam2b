@@ -835,6 +835,10 @@ func play_build() -> void:
 	material.set_shader_parameter("line_end", global_position.y - half_height - BUILD_TRAIL)
 	material.set_shader_parameter("trail_length", BUILD_TRAIL)
 	material.set_shader_parameter("progress", 0.0)
+	# El parpadeo sale de `progress` y no del reloj del shader, que sigue en pausa: así el holograma se queda
+	# quieto con el juego. El arranque cambia en cada torreta para que no parpadeen todas igual.
+	material.set_shader_parameter("build_time", BUILD_TIME)
+	material.set_shader_parameter("clock_start", fmod(Time.get_ticks_msec() / 1000.0, 1000.0))
 	sprite.material = material
 	cannon.material = material
 	# Mientras dura, base y cañón se pintan como un grupo (lo que hace un CanvasGroup): el holograma es
@@ -852,9 +856,17 @@ func play_build() -> void:
 # El grupo es `body` y no la torreta: Godot compone el grupo con el dibujo propio del nodo dueño, así que
 # el rango que pinta _draw() (ratón encima o «mostrar rango») taparía el holograma y no se vería.
 func _set_canvas_group(enabled: bool) -> void:
+	set_hologram_group(body, enabled)
+
+## True si `material` es el holograma de construir, que hay que pintar dentro de un grupo (ver set_hologram_group()).
+static func is_hologram(material: Material) -> bool:
+	return material is ShaderMaterial and (material as ShaderMaterial).shader == BUILD_SHADER
+
+## Pinta lo que cuelga de `item` como un grupo, lo que pide el holograma de construir. `item` no debe dibujar nada.
+static func set_hologram_group(item: CanvasItem, enabled: bool) -> void:
 	var mode: RenderingServer.CanvasGroupMode = RenderingServer.CANVAS_GROUP_MODE_TRANSPARENT if enabled else RenderingServer.CANVAS_GROUP_MODE_DISABLED
-	RenderingServer.canvas_item_set_canvas_group_mode(body.get_canvas_item(), mode, BUILD_GROUP_MARGIN, true, BUILD_GROUP_MARGIN)
-	body.queue_redraw()
+	RenderingServer.canvas_item_set_canvas_group_mode(item.get_canvas_item(), mode, BUILD_GROUP_MARGIN, true, BUILD_GROUP_MARGIN)
+	item.queue_redraw()
 
 ## Al mejorar: si la fusionada tiene `upgrade_frames`, en vez del holograma se ve la transformación de
 ## las piezas (la base y el cañón se ocultan y no dispara hasta que acaba). Si la animación viene en dos
@@ -921,10 +933,14 @@ func play_sell() -> void:
 	var ghost: Node2D = Node2D.new()
 	ghost.global_position = global_position
 	ghost.z_index = z_index
+	# Base y cañón aparte de las chispas: si se vende a medio construir, el holograma necesita su grupo.
+	var pieces: Node2D = Node2D.new()
+	ghost.add_child(pieces)
+	set_hologram_group(pieces, is_hologram(sprite.material))
 	for node: AnimatedSprite2D in [sprite, cannon]:
 		var copy: AnimatedSprite2D = node.duplicate()
 		copy.pause()
-		ghost.add_child(copy)
+		pieces.add_child(copy)
 	var sparks: CPUParticles2D = CPUParticles2D.new()
 	sparks.emitting = true
 	sparks.one_shot = true

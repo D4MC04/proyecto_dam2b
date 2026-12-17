@@ -2,32 +2,43 @@ class_name OfficeTutorial
 extends Control
 ## Tutorial de la oficina: la última fase del tutorial de una partida nueva. Sale la primera vez que se
 ## llega a la oficina después del nivel de emergencia (ganado, saltado o abandonado). NOVA, con el mismo
-## recuadro y el mismo foco que en el nivel de emergencia (mientras habla se oscurece todo menos su
-## recuadro y lo que señala), pide girar la silla y mirar las dos vistas de los lados (allí calla y se
-## puede tocar todo), enseña la mesa de Sectores y la consola de opciones y deja lo demás para explorar.
+## recuadro y el mismo foco que en el nivel de emergencia (se oscurece todo menos su recuadro y lo que
+## señala), enseña la oficina con una frase por objeto: primero la vista central, después el lado al que
+## el jugador decida girar, luego el otro y, de vuelta en el centro, se despide. NOVA no desaparece en
+## todo el rato: al girar a un lado su recuadro baja, para no tapar lo que hay allí, y al volver sube.
 ## No se salta. Hecho, no vuelve a salir en la ranura; si se sale a medias, vuelve a empezar.
 
-enum Step { WELCOME, TURN, TURN_OTHER, RADAR, OPTIONS, DONE }
+enum Step { WELCOME, RADAR, NAVEDEX, OPTIONS, TURN, STATS, DOOR, MEDALS, OTHER_SIDE, BACK, DONE }
 
 # Una clave de textos.csv por paso, con sus pausas y saltos de página (ver DialogText).
 const TEXTS: Dictionary[Step, String] = {
 	Step.WELCOME: "OFFICE_TUTORIAL_WELCOME",
-	Step.TURN: "OFFICE_TUTORIAL_TURN",
-	Step.TURN_OTHER: "OFFICE_TUTORIAL_TURN_OTHER",
 	Step.RADAR: "OFFICE_TUTORIAL_RADAR",
+	Step.NAVEDEX: "OFFICE_TUTORIAL_NAVEDEX",
 	Step.OPTIONS: "OFFICE_TUTORIAL_OPTIONS",
+	Step.TURN: "OFFICE_TUTORIAL_TURN",
+	Step.STATS: "OFFICE_TUTORIAL_STATS",
+	Step.DOOR: "OFFICE_TUTORIAL_DOOR",
+	Step.MEDALS: "OFFICE_TUTORIAL_MEDALS",
+	Step.OTHER_SIDE: "OFFICE_TUTORIAL_OTHER_SIDE",
+	Step.BACK: "OFFICE_TUTORIAL_BACK",
 	Step.DONE: "OFFICE_TUTORIAL_DONE",
 }
 # Bienvenida si se ganó el nivel de emergencia: NOVA empieza felicitando.
 const WELCOME_WON_TEXT: String = "OFFICE_TUTORIAL_WELCOME_WON"
-# Paso al que lleva pasar la última página con un clic. Los de girar no están: esperan al giro.
+# Paso al que lleva pasar la última página con un clic. Los de girar no están (esperan al giro), ni el
+# último de cada lado (ver _next_step()).
 const NEXT_STEP: Dictionary[Step, Step] = {
-	Step.WELCOME: Step.TURN,
-	Step.RADAR: Step.OPTIONS,
-	Step.OPTIONS: Step.DONE,
+	Step.WELCOME: Step.RADAR,
+	Step.RADAR: Step.NAVEDEX,
+	Step.NAVEDEX: Step.OPTIONS,
+	Step.OPTIONS: Step.TURN,
+	Step.STATS: Step.DOOR,
 }
-# Pasos que esperan a que el jugador mire las dos vistas de los lados; solo en ellos se puede girar.
-const TURN_STEPS: Array[Step] = [Step.TURN, Step.TURN_OTHER]
+# Pasos que esperan a que el jugador gire la silla; solo en ellos se puede girar.
+const TURN_STEPS: Array[Step] = [Step.TURN, Step.OTHER_SIDE, Step.BACK]
+# Aire entre el recuadro y el borde de abajo de la pantalla en las vistas de los lados.
+const BOX_BOTTOM_MARGIN: float = 12.0
 # Ancho del hueco de cada borde de girar: estrecho, para que se vea que hay que llevar el ratón al borde.
 const TURN_FOCUS_WIDTH: float = 24.0
 # Segundos que se ve la oficina antes de que NOVA empiece a hablar.
@@ -59,32 +70,41 @@ var _talking: bool = false
 var _step: Step = Step.WELCOME
 var _text: DialogText = DialogText.new()
 var _won: bool = false
-var _radar: OfficeObject
-var _options: OfficeObject
+# Objeto de la oficina que señala cada paso.
+var _targets: Dictionary[Step, OfficeObject] = {}
 # Vistas de los lados ya vistas: izquierda y derecha.
 var _seen: Array[bool] = [false, false]
-# El jugador mira una vista de los lados: NOVA calla (sin recuadro ni oscurecido) y la oficina responde.
-var _away: bool = false
+# Vista en la que está la silla: -1 (izquierda), 0 (centro) o 1 (derecha).
+var _side: int = 0
+# La silla está girando: no se señala nada ni se puede volver a girar.
+var _turning: bool = false
+# Altura del recuadro en la vista central (la de la escena) y lo que baja la flecha respecto a él.
+var _box_top: float = 0.0
+var _arrow_offset: float = 0.0
 var _typing: Tween
 var _box_tween: Tween
 var _dim_tween: Tween
+var _move_tween: Tween
 var _dim_alpha: float = 0.0
 var _time: float = 0.0
 
 func _ready() -> void:
 	continue_arrow.draw.connect(_draw_continue_arrow)
+	_box_top = box.position.y
+	_arrow_offset = continue_arrow.position.y - _box_top
 	_set_open(false)
 
-## Empieza el tutorial. `won`: si se ganó el nivel de emergencia (NOVA felicita). `radar` y `options`
-## son la mesa de Sectores y la consola de opciones de la vista central, lo que se señala.
-func start(won: bool, radar: OfficeObject, options: OfficeObject) -> void:
+## Empieza el tutorial. `won`: si se ganó el nivel de emergencia (NOVA felicita). `targets`: el objeto de
+## la oficina que señala cada paso (los pasos que no están no señalan nada).
+func start(won: bool, targets: Dictionary[Step, OfficeObject]) -> void:
 	_won = won
-	_radar = radar
-	_options = options
+	_targets = targets
 	_running = true
 	_talking = false
 	_seen = [false, false]
-	_away = false
+	_side = 0
+	_turning = false
+	_set_box_y(_box_top)
 	_set_open(true)
 	continue_arrow.hide()
 	message_label.text = ""
@@ -100,33 +120,35 @@ func start(won: bool, radar: OfficeObject, options: OfficeObject) -> void:
 func is_running() -> bool:
 	return _running
 
-## Se puede girar la silla en los pasos de girar: en el primero, cuando NOVA ha acabado de pedirlo; en
-## los lados y al pedir el otro lado, siempre (para no frenar al que ya va hacia allí).
-func allows_turn() -> bool:
-	if not _talking or _step not in TURN_STEPS:
-		return false
-	return _away or _step == Step.TURN_OTHER or _talk_done()
+## Se puede girar la silla hacia `step` (-1 izquierda, 1 derecha): solo en los pasos de girar, hacia donde
+## pide NOVA y cuando ha acabado de pedirlo.
+func allows_turn(step: int) -> bool:
+	return _talking and not _turning and _talk_done() and step in _turn_directions()
+
+## MainMenu avisa al empezar cada giro de la silla, que dura `time` segundos. El recuadro baja con el giro
+## a un lado y sube con el de vuelta al centro; de un lado al otro se queda abajo al pasar por el centro.
+func on_turn_started(time: float) -> void:
+	if not _talking:
+		return
+	_turning = true
+	var target: float = _box_top if _step == Step.BACK else size.y - box.size.y - BOX_BOTTOM_MARGIN
+	if _move_tween:
+		_move_tween.kill()
+	_move_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_move_tween.tween_method(_set_box_y, box.position.y, target, time)
 
 ## MainMenu avisa al acabar cada giro de la silla: `side` -1 (vista izquierda), 0 (centro) o 1 (derecha).
+## De paso por el centro hacia el otro lado no cambia de paso: NOVA lo sigue pidiendo.
 func on_turned(side: int) -> void:
-	if not _talking or _step not in TURN_STEPS:
+	if not _talking:
 		return
+	_turning = false
+	_side = side
 	if side != 0:
-		# En los lados NOVA calla: se esconde el recuadro y el oscurecido.
 		_seen[0 if side < 0 else 1] = true
-		if not _away:
-			_set_away(true)
-			if _typing:
-				_typing.kill()
-			continue_arrow.hide()
-			_fade_box(0.0)
-			_fade_dim(false)
-		return
-	if not _away:
-		return
-	_set_away(false)
-	_fade_box(1.0)
-	_enter(Step.RADAR if _seen[0] and _seen[1] else Step.TURN_OTHER)
+		_enter(Step.STATS if side < 0 else Step.MEDALS)
+	elif _step == Step.BACK:
+		_enter(Step.DONE)
 
 func _set_open(open: bool) -> void:
 	visible = open
@@ -135,12 +157,17 @@ func _set_open(open: bool) -> void:
 	set_process(open)
 	set_process_input(open)
 
-# En los lados se deja el ratón y las teclas a la oficina: se puede mirar y tocar todo (la puerta y
-# Escape incluidos; si se vuelve al inicio, el tutorial vuelve a salir al entrar en la ranura).
-func _set_away(away: bool) -> void:
-	_away = away
-	mouse_filter = Control.MOUSE_FILTER_IGNORE if away else Control.MOUSE_FILTER_STOP
-	set_process_input(not away)
+# Hacia dónde pide girar NOVA en el paso actual: -1 (izquierda), 1 (derecha) o las dos.
+func _turn_directions() -> Array[int]:
+	var directions: Array[int] = []
+	match _step:
+		Step.TURN:
+			directions = [-1, 1]
+		Step.OTHER_SIDE:
+			directions.append(1 if _seen[0] else -1)
+		Step.BACK:
+			directions.append(-_side)
+	return directions
 
 func _process(delta: float) -> void:
 	_time += delta
@@ -173,10 +200,16 @@ func _on_page_typed() -> void:
 func _talk_done() -> bool:
 	return not _text.has_more() and message_label.visible_ratio >= 1.0
 
+# Paso que sigue al actual con un clic. Al acabar un lado, girar al otro o, vistos los dos, al centro.
+func _next_step() -> Step:
+	if _step == Step.DOOR or _step == Step.MEDALS:
+		return Step.BACK if _seen[0] and _seen[1] else Step.OTHER_SIDE
+	return NEXT_STEP[_step]
+
 # Un clic, Intro o Espacio: completa el texto, sigue tras la pausa, pasa de página o de paso. Los de
 # girar esperan al giro.
 func _advance() -> void:
-	if not _talking or _away:
+	if not _talking or _turning:
 		return
 	if message_label.visible_ratio < 1.0:
 		_typing.kill()
@@ -186,8 +219,8 @@ func _advance() -> void:
 		_type_page()
 	elif _step == Step.DONE:
 		_finish()
-	elif NEXT_STEP.has(_step):
-		_enter(NEXT_STEP[_step])
+	elif _step not in TURN_STEPS:
+		_enter(_next_step())
 
 # Acaba al pasar la despedida: queda hecho en la ranura.
 func _finish() -> void:
@@ -224,6 +257,11 @@ func _fade_box(target: float) -> void:
 	_box_tween = create_tween()
 	_box_tween.tween_property(box, "modulate:a", target, FADE_TIME)
 
+# Altura del recuadro, con su flecha, en píxeles enteros.
+func _set_box_y(y: float) -> void:
+	box.position.y = roundf(y)
+	continue_arrow.position.y = box.position.y + _arrow_offset
+
 func _fade_dim(on: bool) -> void:
 	if _dim_tween:
 		_dim_tween.kill()
@@ -234,26 +272,26 @@ func _blink_on() -> bool:
 	return fmod(_time, HIGHLIGHT_BLINK_TIME * 2.0) < HIGHLIGHT_BLINK_TIME
 
 # Mientras habla NOVA, todo oscuro menos su recuadro (hijo, encima) y lo señalado, con su borde ámbar
-# parpadeando. Al acabar, el oscurecido se desvanece entero, ya sin huecos.
+# parpadeando. Mientras la silla gira y al acabar, todo oscuro sin huecos.
 func _draw() -> void:
 	if _dim_alpha <= 0.0:
 		return
 	var dim: Color = Color(0.0, 0.0, 0.0, _dim_alpha)
-	match _step if _talking else Step.DONE:
-		Step.TURN, Step.TURN_OTHER:
+	if _talking and not _turning:
+		if _step in TURN_STEPS:
 			_draw_turn_focus(dim)
-		Step.RADAR:
-			_draw_object_focus(_radar, dim)
-		Step.OPTIONS:
-			_draw_object_focus(_options, dim)
-		_:
-			draw_rect(Rect2(Vector2.ZERO, size), dim)
+			return
+		if _targets.has(_step):
+			_draw_object_focus(_targets[_step], dim)
+			return
+	draw_rect(Rect2(Vector2.ZERO, size), dim)
 
-# Girar la silla: una franja estrecha en cada borde que lleva a una vista aún sin ver.
+# Girar la silla: una franja estrecha en cada borde hacia el que NOVA pide girar.
 func _draw_turn_focus(dim: Color) -> void:
 	var edge: float = TURN_FOCUS_WIDTH
-	var left: bool = not _seen[0]
-	var right: bool = not _seen[1]
+	var directions: Array[int] = _turn_directions()
+	var left: bool = -1 in directions
+	var right: bool = 1 in directions
 	var x0: float = edge if left else 0.0
 	var x1: float = size.x - edge if right else size.x
 	draw_rect(Rect2(x0, 0.0, x1 - x0, size.y), dim)
@@ -264,7 +302,8 @@ func _draw_turn_focus(dim: Color) -> void:
 	if right:
 		draw_rect(Rect2(size.x - edge + 0.5, 0.5, edge - 1.0, size.y - 1.0), HIGHLIGHT_COLOR, false, 1.0)
 
-# Un objeto de la consola: hueco con la forma de su trapecio inclinado (arriba y abajo horizontales).
+# Un objeto: hueco con su forma, un rectángulo o, en la consola, su trapecio inclinado (arriba y abajo
+# horizontales).
 func _draw_object_focus(target: OfficeObject, dim: Color) -> void:
 	var quad: PackedVector2Array = _focus_quad(target)
 	var top: float = quad[0].y

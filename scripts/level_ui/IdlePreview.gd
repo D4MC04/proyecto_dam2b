@@ -15,6 +15,8 @@ const IDLE_ANIMATIONS: Array[StringName] = [&"default", &"spin", &"up"]
 		_layout()
 
 var _sprites: Array[AnimatedSprite2D] = []
+# Las capas van en un grupo para que, al apagarse o fundirse, se transparenten como una sola imagen.
+var _group: OpacityGroup
 # Imagen fija si no hay animación (algo inspeccionable que solo tiene icono).
 var _fallback: Texture2D
 # Lo que pintan las capas, medido desde su centro común (los frames pueden traer filas vacías).
@@ -55,10 +57,13 @@ func show_frames(layers: Array[SpriteFrames], fallback: Texture2D = null) -> voi
 		sprite.queue_free()
 	_sprites.clear()
 	_fallback = fallback if layers.is_empty() else null
+	if _group == null:
+		_group = OpacityGroup.new()
+		add_child(_group)
 	for frames: SpriteFrames in layers:
 		var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
 		sprite.sprite_frames = frames
-		add_child(sprite)
+		_group.add_child(sprite)
 		_sprites.append(sprite)
 		play_idle(sprite)
 	_drawn = _measure_drawn()
