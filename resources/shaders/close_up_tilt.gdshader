@@ -30,13 +30,28 @@ float piece(float x, vec4 k, vec4 s) {
 	return mix(s.z, s.w, (x - k.z) / max(k.w - k.z, 0.0001));
 }
 
+// Muestras por eje al reducir: la textura es más grande que donde se pinta (la tablet de la oficina, a
+// menos de un cuarto), y con una sola muestra las letras y los contornos se rompen.
+const int TAPS = 4;
+
 void fragment() {
 	vec2 p = UV * rect_size;
 	vec4 row = mix(top_knots, bottom_knots, p.y / rect_size.y);
-	if (p.x < row.x || p.x > row.w) {
-		COLOR = vec4(0.0);
-	} else {
-		vec2 uv = vec2(piece(p.x, row, src_u), piece(p.y, v_knots, src_v));
-		COLOR = texture(screen_texture, crop.xy + uv * crop.zw);
+	vec2 uv = crop.xy + vec2(piece(p.x, row, src_u), piece(p.y, v_knots, src_v)) * crop.zw;
+	// Lo que abarca este píxel en la textura, sin pasar de lo que ya cubre el filtro lineal: a 1:1 o
+	// más grande, una muestra (nítido); al reducir, la media de TAPS x TAPS repartidas por ese trozo.
+	vec2 texels = vec2(textureSize(screen_texture, 0));
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
+	float footprint = max(length(dx * texels), length(dy * texels));
+	float spread = max(0.0, 1.0 - 1.0 / max(footprint, 1.0));
+	vec4 c = vec4(0.0);
+	for (int i = 0; i < TAPS; i++) {
+		for (int j = 0; j < TAPS; j++) {
+			vec2 at = (vec2(float(i), float(j)) + 0.5) / float(TAPS) - 0.5;
+			c += texture(screen_texture, uv + (at.x * dx + at.y * dy) * spread);
+		}
 	}
+	c /= float(TAPS * TAPS);
+	COLOR = (p.x < row.x || p.x > row.w) ? vec4(0.0) : c;
 }
