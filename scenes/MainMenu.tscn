@@ -42,6 +42,7 @@
 [ext_resource type="Script" path="res://scripts/main_menu/DiscoBall.gd" id="57_disco_ball"]
 [ext_resource type="Texture2D" path="res://assets/sprites/office/left_ext.png" id="58_left_continuation"]
 [ext_resource type="Texture2D" path="res://assets/sprites/office/center_ext.png" id="59_center_continuation"]
+[ext_resource type="Script" path="res://scripts/main_menu/TiltedScreen.gd" id="60_tilted_screen"]
 
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_radar"]
@@ -449,6 +450,12 @@ text = "HINT_ESC_BACK"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="CloseUpTilt" type="ColorRect" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("60_tilted_screen")
+
 [node name="Navedex" parent="." unique_id=276684204 instance=ExtResource("22_navedex")]
 visible = false
 layout_mode = 1
@@ -735,6 +742,22 @@ grow_horizontal = 2
 mouse_filter = 2
 
 [node name="RadarViewport" type="SubViewport" parent="."]
+transparent_bg = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(960, 540)
+size_2d_override = Vector2i(960, 540)
+size_2d_override_stretch = true
+render_target_update_mode = 4
+
+[node name="CloseUpViewport" type="SubViewport" parent="."]
+transparent_bg = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(960, 540)
+size_2d_override = Vector2i(960, 540)
+size_2d_override_stretch = true
+render_target_update_mode = 4
+
+[node name="NavedexViewport" type="SubViewport" parent="."]
 transparent_bg = true
 canvas_item_default_texture_filter = 0
 size = Vector2i(960, 540)

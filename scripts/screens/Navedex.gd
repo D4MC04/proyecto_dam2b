@@ -135,7 +135,6 @@ func _ready() -> void:
 		_locks.append(lock)
 	_build_ability_card()
 	_open_tab(TAB_TURRETS)
-	visibility_changed.connect(_on_visibility_changed)
 
 # Un clic izquierdo fuera del terminal (el marco que pinta `_draw`) cierra la Navedex, como Volver.
 func _gui_input(event: InputEvent) -> void:
@@ -250,12 +249,6 @@ func _collect_stat_max(data: InspectableData) -> void:
 		var turret: TurretData = entry_data as TurretData
 		entry_data = turret.fusion if turret != null else null
 
-# Al abrirse se refresca lo visto, por si se jugó una partida desde la última vez.
-func _on_visibility_changed() -> void:
-	if visible:
-		_bar_ratios.clear()
-		_select(_selected)
-
 # Mueve el carrusel `step` puestos (da la vuelta en los extremos).
 func _step(step: int) -> void:
 	_select(posmod(_selected + step, _entries.size()))
@@ -266,9 +259,14 @@ func _step(step: int) -> void:
 	_slide_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_slide_tween.tween_method(_set_slide, float(step), 0.0, SLIDE_TIME)
 
-## Cuánto falta para que el carrusel termine de deslizarse, en puestos (0 = quieto).
-func get_slide() -> float:
-	return _slide
+## Caja del terminal de frente, para que MainMenu sepa adónde acercarse.
+func get_body_rect() -> Rect2:
+	return Rect2(tablet.position, Vector2(FRAME_SIZE * SCALE))
+
+## Abierta (en la tablet de cerca o acercándose) el mini nivel de la vitrina va en vivo; cerrada, la
+## tablet de la oficina la enseña quieta (y sin sonar).
+func set_live(live: bool) -> void:
+	showcase.running = live
 
 # Desplaza las celdas `slide` puestos de su sitio, a píxeles enteros.
 func _set_slide(slide: float) -> void:
@@ -308,32 +306,6 @@ func show_next() -> void:
 		if is_known(_entries[index]):
 			break
 	_select(index)
-
-## Lo que enseña ahora, para que la tablet de la oficina enseñe lo mismo: si está en la pestaña de
-## torretas, la entrada (o versión) que se ve, las del carrusel, el número de versiones y la elegida.
-func is_turret_tab() -> bool:
-	return not _entries.is_empty() and _entries[0] is TurretData
-
-func get_shown() -> InspectableData:
-	return _versions[_version_index] if not _versions.is_empty() else _entries[_selected]
-
-func get_carousel() -> Array[InspectableData]:
-	var cells: Array[InspectableData] = []
-	for i: int in CAROUSEL_CELLS:
-		@warning_ignore("integer_division")
-		cells.append(_entries[posmod(_selected + i - CAROUSEL_CELLS / 2, _entries.size())])
-	return cells
-
-func get_version_count() -> int:
-	return _versions.size()
-
-func get_version_index() -> int:
-	return _version_index
-
-## Largo de la barra de un stat (de 0 a 1), como lo pinta la Navedex; -1 si no lleva barra.
-func get_bar_ratio(entry: StatEntry) -> float:
-	var top: float = _stat_max.get(entry.label, 0.0)
-	return clampf(entry.value.to_float() / top, 0.0, 1.0) if top > 0.0 else -1.0
 
 ## Naves: si ya han salido en una partida. Torretas: ver GameState.knows_turret().
 func is_known(data: InspectableData) -> bool:
