@@ -13,6 +13,10 @@ extends OfficeObject
 const LIFT: int = 8
 const LIFT_SPEED: float = 12.0
 const SHADOW: Color = Color(0, 0, 0, 0.45)
+# Aumento de la Navedex sobre el tamaño que le da la pantalla de tablet.png, para que llene la bandeja
+# como la mesa del radar y la consola de opciones llenan la suya (medido: deja unos 4 px a los lados y
+# 12 arriba y abajo, sitio para cuando se saca).
+const GROW: float = 1.18
 # Línea de escaneo con el ratón encima: velocidad (filas por segundo), alto y color.
 const SCAN_SPEED: float = 50.0
 const SCAN_HEIGHT: int = 2
@@ -31,15 +35,19 @@ var _cycle_time: float = 0.0
 var _lift: float = 0.0
 var _tablet: Dictionary
 var _screen: Dictionary
-# Lo que baja el terminal para quedar centrado en alto donde estaba tablet.png (es más bajo que ella).
-var _drop: float = 0.0
+# Lo que se mueve el terminal (ya aumentado) para quedar centrado en la bandeja.
+var _offset: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	super()
 	_tablet = OfficeLayout.CENTER.tablet
 	_screen = _tablet.screen
-	var face: SectorsCloseUp.Trapezoid = get_face()
-	_drop = roundf(_tablet.y + _tablet.h / 2.0 - (face.top + face.bottom) / 2.0)
+	# Centro de la bandeja: a media altura, en medio de su fila.
+	var tray: Array = OfficeLayout.CENTER.tray_quad
+	var tray_mid: float = (tray[0][1] + tray[2][1]) / 2.0
+	var v: float = (tray_mid - tray[0][1]) / (tray[2][1] - tray[0][1])
+	var tray_center: Vector2 = Vector2((lerpf(tray[0][0], tray[3][0], v) + lerpf(tray[1][0], tray[2][0], v)) / 2.0, tray_mid)
+	_offset = (tray_center - _center(_base_face())).round()
 	_screen_view = TiltedScreen.new()
 	_screen_view.name = "Screen"
 	add_child(_screen_view)
@@ -67,16 +75,18 @@ func _process(delta: float) -> void:
 	if held:
 		hovered = false
 
-# Esquina de arriba a la izquierda de la caja de tablet.png tal como se ve ahora (centrada en alto y
-# con lo que esté sacada), en la vista.
-func _origin() -> Vector2:
-	return Vector2(_tablet.x, _tablet.y + _drop - roundi(_lift * LIFT))
-
-## Terminal de la Navedex (Navedex.FRAME_SIZE) en la oficina tal como se ve ahora, en la vista: con su
-## pantalla (Navedex.SCREEN_RECT, con su borde) sobre el trapecio de la pantalla de tablet.png y lo demás a la
-## misma escala de cada fila, así que guarda sus proporciones y las letras no se estiran.
+## Terminal de la Navedex (Navedex.FRAME_SIZE) en la oficina tal como se ve ahora, en la vista:
+## _base_face() aumentada GROW veces, centrada en la bandeja y con lo que esté sacada. Guarda sus
+## proporciones, así que las letras no se estiran.
 func get_face() -> SectorsCloseUp.Trapezoid:
-	var origin: Vector2 = _origin()
+	var base: SectorsCloseUp.Trapezoid = _base_face()
+	var center: Vector2 = _center(base)
+	return base.transformed(Vector2.ONE * GROW, center * (1.0 - GROW) + _offset - Vector2(0.0, roundi(_lift * LIFT)))
+
+# El terminal con su pantalla (Navedex.SCREEN_RECT, con su borde) sobre el trapecio de la pantalla de
+# tablet.png, sin sacar, y lo demás a la misma escala de cada fila.
+func _base_face() -> SectorsCloseUp.Trapezoid:
+	var origin: Vector2 = Vector2(_tablet.x, _tablet.y)
 	var screen: Rect2 = Rect2(Navedex.SCREEN_RECT.grow(1))
 	var frame: Vector2 = Vector2(Navedex.FRAME_SIZE)
 	var screen_top: float = origin.y + _screen.top
@@ -87,13 +97,18 @@ func get_face() -> SectorsCloseUp.Trapezoid:
 	var bottom: float = screen_top + (frame.y - screen.position.y) * rows
 	# Lados del terminal en la fila `y` de la vista, a partir de los de la pantalla (alargados).
 	var span: Callable = func(y: float) -> Vector2:
-		var v: float = (y - screen_top) / screen_rows
-		var left: float = origin.x + lerpf(_screen.tl, _screen.bl, v)
-		var per_pixel: float = (origin.x + lerpf(_screen.tr, _screen.br, v) - left) / screen.size.x
+		var t: float = (y - screen_top) / screen_rows
+		var left: float = origin.x + lerpf(_screen.tl, _screen.bl, t)
+		var per_pixel: float = (origin.x + lerpf(_screen.tr, _screen.br, t) - left) / screen.size.x
 		return Vector2(left - screen.position.x * per_pixel, left + (frame.x - screen.position.x) * per_pixel)
 	var top_span: Vector2 = span.call(top)
 	var bottom_span: Vector2 = span.call(bottom)
 	return SectorsCloseUp.Trapezoid.new(top, bottom, top_span.x, top_span.y, bottom_span.x, bottom_span.y)
+
+# Centro de un trapecio: a media altura, en medio de su fila.
+static func _center(face: SectorsCloseUp.Trapezoid) -> Vector2:
+	var y: float = (face.top + face.bottom) / 2.0
+	return Vector2((face.left_at(y) + face.right_at(y)) / 2.0, y)
 
 func _draw_object() -> void:
 	var lift: int = roundi(_lift * LIFT)
@@ -110,16 +125,19 @@ func _draw_object() -> void:
 		_screen_view.place(face, navedex.get_body_rect())
 	_scan_layer.queue_redraw()
 
-# Línea de escaneo que baja por la pantalla con el ratón encima, fila a fila del trapecio.
+# Línea de escaneo que baja por la pantalla (Navedex.SCREEN_RECT dentro del terminal) con el ratón encima.
 func _draw_scan() -> void:
 	if not hovered:
 		return
-	var rows: int = _screen.bot - _screen.top + 1
-	var row: int = int(time * SCAN_SPEED) % rows
-	var origin: Vector2 = to_local_point(_origin())
-	for y: int in range(row, mini(row + SCAN_HEIGHT, rows)):
-		var span: Vector2 = OfficePaint.quad_span(_screen, y)
-		_scan_layer.draw_rect(Rect2(origin + Vector2(span.x, _screen.top + y), Vector2(span.y - span.x, 1.0)), SCAN_COLOR)
+	var face: SectorsCloseUp.Trapezoid = get_face().transformed(Vector2.ONE, -position)
+	var screen: Rect2 = Rect2(Navedex.SCREEN_RECT)
+	var frame: Vector2 = Vector2(Navedex.FRAME_SIZE)
+	var top: float = lerpf(face.top, face.bottom, screen.position.y / frame.y)
+	var bottom: float = lerpf(face.top, face.bottom, screen.end.y / frame.y)
+	var y: float = top + fmod(time * SCAN_SPEED, bottom - top - SCAN_HEIGHT)
+	var left: float = lerpf(face.left_at(y), face.right_at(y), screen.position.x / frame.x)
+	var right: float = lerpf(face.left_at(y), face.right_at(y), screen.end.x / frame.x)
+	_scan_layer.draw_rect(Rect2(roundf(left), roundf(y), roundf(right - left), SCAN_HEIGHT), SCAN_COLOR)
 
 # Los corchetes siguen el contorno inclinado de la bandeja.
 func hover_quad() -> PackedVector2Array:
