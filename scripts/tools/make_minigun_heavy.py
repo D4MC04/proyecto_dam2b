@@ -8,7 +8,7 @@ Uso (desde la raíz del proyecto):
 Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de 32x40 del giro, con la luz
 encendida), minigun_cannon_off_sheet.png (los mismos sin luz: el primero es el reposo), minigun_full_up.png (icono),
 minigun_flash_sheet.png (3 de 16x16), minigun_bullet_sheet.png (2 de 6x12), minigun_impact_sheet.png (4 de 16x16) y
-minigun_transform_sheet.png (la mejora: la placa, que no cambia, y 56 frames del cañón, de 64x64).
+minigun_transform_sheet.png (la mejora: las placas de los dos niveles y 56 frames del cañón, de 64x64).
 
 Diseño "cargadores": la Minigun de nivel 1 un poco crecida. La placa y la forma de la media luna (con su ranura) son
 las mismas; cambian sus colores (carmesí, con la luz marfil). Y además: los cartuchos de los lados pasan a dos
@@ -64,7 +64,7 @@ DRUM_BOTTOM = 12
 LAMP_ROW = 9
 LAMP = 4
 # Chaflán de abajo de los cargadores: distancia al eje más fila, como mucho
-MAG_CUT = 13
+MAG_CUT = 14
 # Balas del cargador, una cada 4 filas: el dibujo de sus tres filas de la punta (fuera) al culote
 ROUND_LIT = ('kihg2', 'jjih3', 'khgg1')
 ROUND_OFF = ('kff32', 'fff43', 'kee21')
@@ -204,10 +204,6 @@ def magazine(g: Grid, drop: int = 0) -> None:
 	for (u, v), ch in tones.items():
 		if v + drop <= 2:
 			g.set(u, v + drop, ch)
-	# El rincón entre la caja y el hombro se cierra en oscuro: si no, asoma un trozo suelto de la placa
-	if drop == 0:
-		for (u, v) in region(lambda a, v: 13 <= a <= 14 and a + v > MAG_CUT and v <= 1):
-			g.set(u, v, 'O')
 
 
 def rounds(g: Grid, frame: int, lit: bool) -> None:
@@ -291,7 +287,18 @@ def cannon(frame: int, lit: bool = True) -> Grid:
 # ---------------------------------------------------------------- Placa
 
 def plate() -> Grid:
-	"""La placa del nivel 1, tal cual."""
+	"""La placa del nivel 1 sin su columna de fuera a cada lado: así su contorno cae justo detrás del de la media luna
+	y no se ve una franja negra doble."""
+	g = _level1_plate()
+	for row in g.rows:
+		for x in (CENTER_X - 15, CENTER_X + 14):
+			if row[x] != '.':
+				row[x] = '.'
+				row[x + (1 if x < CENTER_X else -1)] = 'O'
+	return g
+
+
+def _level1_plate() -> Grid:
 	g = Grid()
 	for y, row in enumerate(light.plate().rows):
 		g.put(-16, y - 16, ''.join(row))
@@ -344,6 +351,8 @@ PAINT_START, PAINT_END = 0.12, 0.52
 NECK_IN, NECK_GONE = 0.40, 0.68
 BARREL_OUT, BARREL_SET = 0.72, 1.16
 CASE_OUT, CASE_SET = 0.88, 1.28
+# Frame en el que la placa pasa a ser la del nivel 2, con los cargadores ya encajados
+PLATE_SWAP = round(CASE_SET * TF_FPS)
 ROUNDS_GROW = (1.32, 1.40, 1.48)
 DRUM_OPEN = 1.68
 LIGHT_ON, LIGHT_OFF = 1.80, 2.12
@@ -390,7 +399,7 @@ def _round_piece(g: Grid, u: int, v: int, p: float, row: int) -> None:
 
 
 def transform_state(t: float) -> Grid:
-	"""El cañón (todo lo que va sobre la placa, que no cambia) a los t segundos de la mejora: cada pieza del nivel 1
+	"""El cañón (todo lo que va sobre la placa) a los t segundos de la mejora: cada pieza del nivel 1
 	pasa a una del 2. Primero la pintura carmesí corre del centro a las puntas de la media luna; el cuello viejo baja
 	dentro de la campana y sale el haz gordo con sus aros; los cargadores suben desde los hombros mientras los
 	cartuchos se apartan hasta su sitio, donde se estiran uno a uno; el tambor se ensancha; y al final la luz marfil se
@@ -459,7 +468,7 @@ def _framed(img: Image.Image) -> Image.Image:
 
 
 def transform_frames() -> tuple:
-	"""Las dos capas de la mejora: (placa, un solo frame, y cañón). En el juego la del cañón gira hacia donde apuntaba la torreta."""
+	"""Las dos capas de la mejora: (placa, la del nivel 1 y la del 2, y cañón). En el juego la del cañón gira hacia donde apuntaba la torreta."""
 	parts = _particles()
 	rest, lit = cannon(0, False).image(), cannon(0).image()
 	cannons = []
@@ -483,7 +492,7 @@ def transform_frames() -> tuple:
 		cannons.append(frame)
 	# El último frame es la torreta nueva en reposo
 	cannons[-1] = _framed(rest)
-	return _framed(plate().image()), cannons
+	return [_framed(_level1_plate().image()), _framed(plate().image())], cannons
 
 
 # ---------------------------------------------------------------- Salida
@@ -511,7 +520,7 @@ def build() -> dict:
 		'minigun_flash_sheet.png': light.strip([from_rows(r, 16, 16, 2, FLASH_BOTTOM - len(r)) for r in FLASH]),
 		'minigun_bullet_sheet.png': light.strip([from_rows(r, 6, 12, 0, 1) for r in BULLET]),
 		'minigun_impact_sheet.png': light.strip(impact_frames()),
-		'minigun_transform_sheet.png': light.strip([back] + cannons),
+		'minigun_transform_sheet.png': light.strip(back + cannons),
 	}
 
 
@@ -552,9 +561,9 @@ def preview(out_dir: str) -> None:
 	sheet.save(os.path.join(out_dir, 'minigun_pesada_lamina.png'))
 	frames = []
 	back, fronts = transform_frames()
-	for front in fronts:
+	for i, front in enumerate(fronts):
 		img = Image.new('RGBA', (TF_SIZE, TF_SIZE), (20, 18, 40, 255))
-		img.alpha_composite(back)
+		img.alpha_composite(back[int(i >= PLATE_SWAP)])
 		img.alpha_composite(front)
 		frames.append(img.resize((TF_SIZE * 8, TF_SIZE * 8), Image.NEAREST).convert('RGB'))
 	frames[0].save(os.path.join(out_dir, 'minigun_pesada_mejora.gif'), save_all=True, append_images=frames[1:],
@@ -570,8 +579,9 @@ def main() -> None:
 		img.save(OUT_DIR + name)
 		print('Guardado ' + OUT_DIR + name)
 	write_cannon_frames()
-	write_sprite_frames(FRAMES_DIR + 'minigun_fusion_transform.tres', TF_FRAMES + 1, TF_SIZE,
-			[('base', [0] * TF_FRAMES, float(TF_FPS)), ('cannon', list(range(1, TF_FRAMES + 1)), float(TF_FPS))],
+	write_sprite_frames(FRAMES_DIR + 'minigun_fusion_transform.tres', TF_FRAMES + 2, TF_SIZE,
+			[('base', [int(i >= PLATE_SWAP) for i in range(TF_FRAMES)], float(TF_FPS)),
+			('cannon', list(range(2, TF_FRAMES + 2)), float(TF_FPS))],
 			'res://' + OUT_DIR + 'minigun_transform_sheet.png')
 
 
