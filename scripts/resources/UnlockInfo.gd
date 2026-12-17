@@ -1,10 +1,24 @@
 extends RefCounted
 class_name UnlockInfo
 ## Datos de un desbloqueo que enseña la pantalla de victoria: la pantalla solo conoce esto, no sabe qué se
-## desbloquea. `GameState.complete_level` los crea con `from_turret` y `from_sector`; para otro tipo de
-## desbloqueo (un poder, por ejemplo) basta con otro constructor o con crear el `UnlockInfo` a mano.
+## desbloquea. `GameState.complete_level` los crea con `from_turret`, `from_power` y `from_sector`; para otro
+## tipo de desbloqueo basta con otro constructor o con crear el `UnlockInfo` a mano.
 
 const SECTOR_COLOR: Color = Color("#ecb23c")
+## Color de cada poder (el de su icono): meteorito en fuego, rayo orbital en cian y congelación en hielo.
+const POWER_COLORS: Dictionary[Powers.Power, Color] = {
+	Powers.Power.METEOR: Color("#ff8c32"),
+	Powers.Power.ORBITAL: Color("#40e0f0"),
+	Powers.Power.FREEZE: Color("#54a0e2"),
+}
+## Nombre de cada poder en las claves de texto (POWER_<nombre>_NAME y _DESC) y en su sprite grande.
+const POWER_NAMES: Dictionary[Powers.Power, String] = {
+	Powers.Power.METEOR: "meteor",
+	Powers.Power.ORBITAL: "orbital",
+	Powers.Power.FREEZE: "freeze",
+}
+## Sprite grande de los poderes, animado en reposo: resources/sprite_frames/power_<nombre>_unlock.tres.
+const POWER_FRAMES_PATH: String = "res://resources/sprite_frames/power_%s_unlock.tres"
 
 ## Clave de traducción del tipo ("TORRETA NUEVA", "SECTOR NUEVO"...).
 var kind_key: String = ""
@@ -31,6 +45,20 @@ static func from_turret(data: TurretData) -> UnlockInfo:
 	info.sprite_frames = data.sprite_frames
 	info.cannon_frames = data.cannon
 	info.accent = data.get_inspect_accent()
+	return info
+
+## Datos de un poder nuevo: nombre, frase y su sprite grande en reposo (o, si no lo hay, el icono del botón).
+static func from_power(power: Powers.Power) -> UnlockInfo:
+	var info: UnlockInfo = UnlockInfo.new()
+	var key: String = POWER_NAMES[power]
+	info.kind_key = "UNLOCK_POWER"
+	info.title = TranslationServer.translate("POWER_%s_NAME" % key.to_upper())
+	info.text = TranslationServer.translate("POWER_%s_DESC" % key.to_upper())
+	var frames_path: String = POWER_FRAMES_PATH % key
+	if ResourceLoader.exists(frames_path):
+		info.sprite_frames = load(frames_path)
+	info.icon = load("res://assets/ui/power_%s.png" % key)
+	info.accent = POWER_COLORS[power]
 	return info
 
 ## Datos del sector número `number` (desde 1); null si no existe.

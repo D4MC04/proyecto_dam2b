@@ -15,6 +15,7 @@ Abre Godot para probar lo de este chat. Nota del usuario (puede estar vacía): $
    - `--turrets=archivo@x,y;...` (con `--level`): torretas ya puestas, gratis (archivo de `resources/turret_data/` sin `.tres`; `x,y` = casilla de `resources/map_data/level_N.txt`). Con `@grados` detrás, el cañón empieza girado así (0 = arriba, en el sentido del reloj): `turret@9,8@234.5`. Para repetir un setup de una captura; si tiene que ser idéntico, saca los ángulos comparando la captura con la torreta dibujada a cada ángulo, no a ojo.
    - `--speed=N` (con `--level`): velocidad de partida (1, 2 o 4), también al repetir con `--retry`.
    - `--retry` (con `--level`): «Rendirse» vuelve a empezar en la misma oleada, con el mismo dinero y torretas.
+   - `--victory` (con `--level`): el nivel se gana nada más empezar, con las 3 estrellas y sus avisos de desbloqueo (los da el nivel más alto desbloqueado: `--level=1`, o `--level=N --progress=N`).
    - `--subtitle=N`: la pantalla de título con el subtítulo N en vez de uno al azar (11 = el easter egg `1337`).
    - `--medals` (con `--office`): todos los logros conseguidos, en bronce, plata y oro por turnos, para ver la vitrina de medallas.
    - `--ships=N` (con `--office`): las N primeras naves de la Navedex ya vistas, para probar la ficha de naves con unas descubiertas y otras con candado.

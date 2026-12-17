@@ -10,9 +10,9 @@ const SECTION: String = "progress"
 const MAX_STARS: int = 3
 ## Sector que hay que ganar para desbloquear cada poder (sale desde el nivel siguiente).
 const POWER_UNLOCK_SECTORS: Dictionary[Powers.Power, int] = {
-	Powers.Power.METEOR: 2,
-	Powers.Power.ORBITAL: 4,
-	Powers.Power.FREEZE: 6,
+	Powers.Power.METEOR: 3,
+	Powers.Power.ORBITAL: 5,
+	Powers.Power.FREEZE: 7,
 }
 ## Fracción de vida por encima de la cual se ganan 2 estrellas (25 %).
 const TWO_STARS_HEALTH_FRACTION: float = 0.25
@@ -222,6 +222,10 @@ func complete_level(number: int) -> Array[UnlockInfo]:
 	# Los desbloqueos van un sector por delante: ganar el nivel N da la torreta N + 2 (índice N + 1), que
 	# sale desde el nivel N + 1.
 	_add_turret_unlock(unlocks, number + 1)
+	# El poder de este sector va entre la torreta y el sector.
+	for power: Powers.Power in POWER_UNLOCK_SECTORS:
+		if POWER_UNLOCK_SECTORS[power] == number:
+			unlocks.append(UnlockInfo.from_power(power))
 	unlocks.append(UnlockInfo.from_sector(current_level))
 	return unlocks
 
