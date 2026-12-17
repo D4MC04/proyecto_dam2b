@@ -47,14 +47,18 @@ TAU = math.tau
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 # Bordes del cuerpo en la mitad izquierda: fila del contorno de arriba y de abajo por columna. Plano en el
-# centro (bajo el cuello), 45° en el hombro y ala vertical.
+# centro (bajo el cuello), 45° en el hombro y ala vertical con la esquina de fuera en chaflán, como la de la luz.
 BODY_TOP = {**{x: 11 for x in range(10, 16)}, **{x: 21 - x for x in range(3, 10)}, 2: 19}
-BODY_BOTTOM = {**{x: 21 for x in range(13, 16)}, **{x: 34 - x for x in range(8, 13)}, **{x: 26 for x in range(3, 8)}, 2: 25}
-# Ranura de luz: fila de su contorno de arriba por columna, a media altura del cuerpo (el mismo metal por
-# arriba que por abajo). En el tramo plano la luz mide 3 filas y en el de 45°, 4 (el mismo grosor a la
-# vista); en la última columna (la 6), 3, y la tapa de la punta va en la columna 5.
-SLOT_TOP = {**{x: 14 for x in range(11, 16)}, **{x: 25 - x for x in range(6, 11)}}
-SLOT_CAP = 5
+BODY_BOTTOM = {**{x: 21 for x in range(13, 16)}, **{x: 34 - x for x in range(8, 13)}, **{x: 26 for x in range(5, 8)}, 4: 25, 3: 24, 2: 23}
+# Ranura de luz: primera y última fila de la luz por columna, a media altura del cuerpo (el mismo metal por
+# arriba que por abajo). En el tramo plano mide 3 filas y en el de 45°, 4 (el mismo grosor a la vista): el
+# borde de abajo dobla una columna antes que el de arriba, así los dos bajan de fila en fila, sin escalones
+# de 2. Las puntas acaban en plano, como las alas del cuerpo.
+SLOT_END = 22
+SLOT = {x: (15 if x >= 11 else 26 - x, min(17 if x >= 12 else 29 - x, SLOT_END)) for x in range(6, 16)}
+# Fase del giro (en tubos) en el primer frame, el del reposo: la que deja el haz simétrico
+TUBE_GAP = 0.3
+REST_SPIN = TUBE_GAP / 2.0
 # Filas de arriba de los tres cartuchos de cada lado del cuello (cada uno de 3x2 px)
 CARTRIDGES = (4, 7, 10)
 # Tonos de la mitad derecha (la luz viene de arriba a la izquierda); el rojo emite y no cambia
@@ -114,7 +118,8 @@ def close_outline(g: Grid) -> None:
 def tube_row(g: Grid, y: int, spin: float, bores: bool, left: int, right: int, count: int, gap: float) -> None:
 	"""Una fila del haz de `count` tubos entre `left` y `right` (bordes de contorno), visto de lado y
 	girado `spin` tubos: cada columna mira qué parte del cilindro se ve en ella (hueco entre tubos o tubo,
-	con luz arriba a la izquierda). En la fila de las bocas el centro del tubo es hueco."""
+	con luz arriba a la izquierda). En la fila de las bocas solo se pinta el agujero de cada tubo, sobre la
+	tapa que ya hay y sin llegar a sus bordes, para que la punta no parezca mellada."""
 	g.put(left, y, 'O')
 	g.put(right, y, 'O')
 	center = (left + right + 1) / 2.0
@@ -123,12 +128,13 @@ def tube_row(g: Grid, y: int, spin: float, bores: bool, left: int, right: int, c
 		u = (x + 0.5 - center) / radius
 		angle = math.asin(max(-1.0, min(1.0, u)))
 		local = (angle / TAU * count + spin) % 1.0
-		if local < gap:
-			g.put(x, y, 'O')
-			continue
 		t = (local - gap) / (1.0 - gap)
 		if bores:
-			g.put(x, y, 'O' if abs(t - 0.5) < 0.3 else '1')
+			if left + 1 < x < right - 1 and abs(t - 0.5) < 0.3:
+				g.put(x, y, 'O')
+			continue
+		if local < gap:
+			g.put(x, y, 'O')
 			continue
 		light = 0.85 - 2.2 * abs(t - 0.35) - 0.7 * u
 		g.put(x, y, '4' if light > 0.8 else '3' if light > 0.35 else '2' if light > -0.1 else '1')
@@ -181,26 +187,18 @@ def fill_body(g: Grid) -> None:
 def light_slot(g: Grid, frame: int, lit: bool) -> None:
 	"""Ranura de luz con las balas: punto blanco en el centro con halo arriba y abajo y estela detrás,
 	corriendo de la punta hacia el centro (1 px por frame, una cada 4). Apagada, solo el fondo oscuro."""
-	for x, y in SLOT_TOP.items():
+	slot = {(x, y) for x, (top, bottom) in SLOT.items() for y in range(top, bottom + 1)}
+	for (x, y) in slot:
+		for dx, dy in N4:
+			if (x + dx, y + dy) not in slot and x + dx < 16:
+				g.put(x + dx, y + dy, 'O')
+	for (x, y) in slot:
 		k = (x - frame) % 4
+		top, bottom = SLOT[x]
 		if not lit:
-			column = 'vzz'
-		elif k == 0:
-			column = 'cwc'
-		elif k == 3:
-			column = 'bcb'
+			g.put(x, y, 'v' if y == top else 'z')
 		else:
-			column = 'aba'
-		if x < 11:
-			column = column[:2] + column[1:]
-		if x == SLOT_CAP + 1:
-			column = column[:3]
-		g.put(x, y, 'O')
-		for i, ch in enumerate(column):
-			g.put(x, y + 1 + i, ch)
-		g.put(x, y + 1 + len(column), 'O')
-	for y in range(SLOT_TOP[SLOT_CAP + 1], SLOT_TOP[SLOT_CAP + 1] + 5):
-		g.put(SLOT_CAP, y, 'O')
+			g.put(x, y, {0: 'cw', 3: 'bc'}.get(k, 'ab')[int(top < y < bottom)])
 
 
 def mirror(g: Grid) -> None:
@@ -212,14 +210,18 @@ def mirror(g: Grid) -> None:
 
 
 def neck(g: Grid, spin: float, lit: bool) -> None:
-	"""Haz de seis tubos (columnas 11-20) con las bocas en la fila 1, aro de boca, aro de en medio y el
-	aro rojo de la boca de la campana."""
+	"""Haz de seis tubos (columnas 11-20) con la tapa de las bocas en la punta (tres filas macizas, con los
+	agujeros en la de en medio: la punta queda recta), aro de en medio y el aro rojo de la boca de la campana."""
 	g.put(11, 0, 'O' * 10)
-	for y in range(1, 12):
-		tube_row(g, y, spin, y == 1, 11, 20, 6, 0.3)
-	for y in (2, 5):
-		g.put(10, y, 'O4333333321O')
-		g.put(10, y + 1, 'O2111111111O')
+	spin += REST_SPIN
+	for y in range(4, 12):
+		tube_row(g, y, spin, False, 11, 20, 6, TUBE_GAP)
+	g.put(10, 1, 'O4333333321O')
+	g.put(10, 2, 'O3222222221O')
+	tube_row(g, 2, spin, True, 10, 21, 6, TUBE_GAP)
+	g.put(10, 3, 'O2111111111O')
+	g.put(10, 5, 'O4333333321O')
+	g.put(10, 6, 'O2111111111O')
 	g.put(10, 9, 'O43abbbba21O' if lit else 'O43vzzzzv21O')
 	g.put(10, 10, 'O2111111111O')
 
@@ -308,11 +310,12 @@ def _put(px, x: int, y: int, color: tuple, w: int, h: int) -> None:
 
 
 def draw_flash(px, frame: int, w: int, h: int) -> None:
-	"""Fogonazo hacia arriba: grande, mediano y unas chispas."""
+	"""Fogonazo hacia arriba: grande, mediano y unas chispas. Nace en el borde de la punta (la fila 8, con el centro
+	del frame en muzzle_offset)."""
 	length = [6, 4, 2][frame]
 	cx = 7
 	for i in range(length):
-		y = 10 - i
+		y = 8 - i
 		color = rgba(RED[3] if i < length // 2 else RED[2])
 		_put(px, cx, y, color, w, h)
 		_put(px, cx + 1, y, color, w, h)
@@ -320,10 +323,10 @@ def draw_flash(px, frame: int, w: int, h: int) -> None:
 			_put(px, cx - 1, y, rgba(RED[1]), w, h)
 			_put(px, cx + 2, y, rgba(RED[1]), w, h)
 	if frame == 0:
-		for (x, y) in ((4, 9), (11, 9), (5, 7), (10, 7)):
+		for (x, y) in ((4, 7), (11, 7), (5, 5), (10, 5)):
 			_put(px, x, y, rgba(RED[1]), w, h)
 	elif frame == 2:
-		for (x, y) in ((5, 8), (10, 8), (7, 6)):
+		for (x, y) in ((5, 6), (10, 6), (7, 4)):
 			_put(px, x, y, rgba(RED[0], 178), w, h)
 
 
