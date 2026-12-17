@@ -48,6 +48,8 @@ const OVERHEAT_BLINK: float = 0.12
 # la animación "spin" respecto a la de la cadencia base, para que a tope no pase de 60 frames/s.
 const SPIN_DOWN_TIME: float = 0.6
 const SPIN_MAX_SCALE: float = 5.0
+# Velocidad mínima con la que los tubos, ya frenados, acaban la vuelta hasta el frame del reposo.
+const SPIN_SETTLE_SCALE: float = 0.4
 # Minero: frame de "generate" en el que las pepitas caen en las tolvas y sale el dinero.
 const MINE_PAYOUT_FRAME: int = 4
 
@@ -459,7 +461,7 @@ func _is_spun_up() -> bool:
 
 ## Arranca los tubos (en spin_up_time s) mientras quiere disparar y los frena (en SPIN_DOWN_TIME s)
 ## si no. La animación "spin" va más rápida cuanto menor es el cooldown actual, así que acelera y
-## frena con la cadencia.
+## frena con la cadencia. Al pararse llega siempre al primer frame, el único con los tubos simétricos.
 func _update_spin(delta: float, wanted: bool) -> void:
 	if wanted:
 		_spin = move_toward(_spin, 1.0, delta / data.spin_up_time)
@@ -467,6 +469,8 @@ func _update_spin(delta: float, wanted: bool) -> void:
 		_spin = move_toward(_spin, 0.0, delta / SPIN_DOWN_TIME)
 	var cooldown: float = _heat_cooldown() if data.overheat_shots > 0 else data.attack_cooldown
 	cannon.speed_scale = _spin * minf(data.attack_cooldown / cooldown, SPIN_MAX_SCALE)
+	if not wanted and cannon.frame != 0:
+		cannon.speed_scale = maxf(cannon.speed_scale, SPIN_SETTLE_SCALE)
 
 ## Enfría o cuenta la parada y tiñe la torreta según el calor. Devuelve true mientras está sobrecalentada.
 func _update_overheat(delta: float, has_target: bool) -> bool:
