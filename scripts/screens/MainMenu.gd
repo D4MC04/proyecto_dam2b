@@ -66,7 +66,8 @@ const CODE_BONUS_MONEY: int = 100
 @onready var radar_console: RadarConsole = $Office/Views/CenterView/RadarConsole
 @onready var radar_viewport: SubViewport = $RadarViewport
 @onready var close_up_viewport: SubViewport = $CloseUpViewport
-@onready var close_up_tilt: ColorRect = $CloseUpTilt
+@onready var navedex_viewport: SubViewport = $NavedexViewport
+@onready var close_up_tilt: TiltedScreen = $CloseUpTilt
 @onready var space: Node2D = $Space
 @onready var turn_edges: TurnEdges = $TurnEdges
 @onready var exit_door: OfficeDoor = $Office/Views/LeftView/ExitDoor
@@ -114,8 +115,8 @@ var _party_pending: bool = false
 var _party_ready_msec: int = 0
 # Sitio de la pantalla de Sectores entre los hijos del menú (para volver a ponerla en su capa).
 var _sectors_index: int
-# Sitio en MainMenu del panel de cerca que está en CloseUpViewport, para devolverlo ahí.
-var _close_up_index: int
+# Sitio en MainMenu de cada panel de cerca que se pinta en un SubViewport, para devolverlo ahí.
+var _close_up_indexes: Dictionary[Control, int] = {}
 # Parte de la pantalla de Sectores que enseña la mesa: su contenido más SCREEN_MARGIN (en píxeles
 # del menú). Al final del zoom la pantalla de la mesa ocupa justo este rectángulo.
 var _screen_rect: Rect2 = Rect2(Vector2.ZERO, VIEW_SIZE)
@@ -133,7 +134,13 @@ func _ready() -> void:
 	quit_button.add_theme_color_override(&"font_hover_pressed_color", quit_button.get_theme_color(&"font_hover_color"))
 	_sectors_index = level_selection_panel.get_index()
 	_fit_viewports()
-	(close_up_tilt.material as ShaderMaterial).set_shader_parameter(&"screen_texture", close_up_viewport.get_texture())
+	# La Navedex vive en NavedexViewport (la enseña la pantalla de la tablet) y solo sale de cerca.
+	# (Nunca están fuera los dos a la vez: el sitio de la consola se apunta ya sin la Navedex.)
+	_close_up_indexes[navedex] = navedex.get_index()
+	navedex.show()
+	_move_close_up(navedex, navedex_viewport, true)
+	_close_up_indexes[options_close_up] = options_close_up.get_index()
+	archive_tablet.set_screen_texture(navedex_viewport.get_texture())
 	# item_rect_changed y no resized: el contenedor también lo mueve al centrarlo.
 	levels_panel.item_rect_changed.connect(_update_screen_rect)
 	sector_card.item_rect_changed.connect(_place_sectors_hint)
@@ -265,7 +272,8 @@ func _close_panel() -> void:
 		return
 	if _panel == navedex:
 		archive_tablet.held = false
-		_zoom_out(_set_tablet_zoom)
+		await _zoom_out(_set_tablet_zoom)
+		navedex.set_live(false)
 		return
 	var panel: Control = _panel
 	_panel = null
@@ -294,6 +302,7 @@ func _on_archive_tablet_pressed() -> void:
 	if _panel or _jumping or _leaving:
 		return
 	archive_tablet.held = true
+	navedex.set_live(true)
 	_zoom_in(navedex, _set_tablet_zoom)
 
 func _on_options_console_pressed() -> void:
@@ -441,54 +450,54 @@ func _move_sectors(into_viewport: bool) -> void:
 # RadarViewport y CloseUpViewport a la resolución real de la pantalla, para que su textura se vea igual que el menú.
 func _fit_viewports() -> void:
 	var stretch: float = maxf(get_viewport().get_final_transform().x.x, 1.0)
-	for viewport: SubViewport in [radar_viewport, close_up_viewport]:
+	for viewport: SubViewport in [radar_viewport, close_up_viewport, navedex_viewport]:
 		viewport.size = Vector2i((VIEW_SIZE * stretch).ceil())
 		viewport.size_2d_override = Vector2i(VIEW_SIZE)
 
 # Zoom con cambio en marcha a un panel de cerca que no se pinta solo en trapecio (la Navedex, la consola
 # de opciones): como la mesa del radar, la oficina se acerca hasta que la caja de `face` (el objeto en la
 # vista, en trapecio) ocupa la de `body` (el panel de frente, en el menú), y en CLOSE_UP_SWAP_AT el
-# panel sustituye al objeto con su misma forma y se endereza hasta verse de frente al acabar. Mientras,
-# `panel` se pinta en CloseUpViewport y CloseUpTilt lo lleva al trapecio, pegado a la oficina como la
-# mesa de cerca; con `amount` 1 vuelve a MainMenu y queda encima, igual.
-func _set_tilted_zoom(face: SectorsCloseUp.Trapezoid, body: Rect2, panel: Control, amount: float) -> void:
+# panel sustituye al objeto con su misma forma y se endereza hasta verse de frente al acabar. Con
+# `inner`, la parte `body_inner` del panel (la pantalla de la Navedex) cae justo en ese trapecio del
+# objeto (la pantalla de la tablet), así que coinciden el contorno y la pantalla a la vez. Mientras,
+# `panel` se pinta en `viewport` y CloseUpTilt lo lleva al trapecio, pegado a la oficina como la mesa
+# de cerca; con `amount` 1 sale a MainMenu y queda encima, igual.
+func _set_tilted_zoom(face: SectorsCloseUp.Trapezoid, body: Rect2, panel: Control, viewport: SubViewport, amount: float,
+		inner: SectorsCloseUp.Trapezoid = null, body_inner: Rect2 = Rect2()) -> void:
 	var left: float = minf(face.tl, face.bl)
 	var bounds: Rect2 = Rect2(left, face.top, maxf(face.tr, face.br) - left, face.bottom - face.top)
 	var final_scale: Vector2 = body.size / bounds.size
 	var final_offset: Vector2 = body.position - bounds.position * final_scale
 	_zoom_office(bounds.position, final_scale, body.position, amount, true)
 	var tilting: bool = amount >= CLOSE_UP_SWAP_AT and amount < 1.0
-	_move_close_up(panel, tilting)
-	panel.visible = amount >= CLOSE_UP_SWAP_AT
+	_move_close_up(panel, viewport, amount < 1.0)
 	close_up_tilt.visible = tilting
 	if not tilting:
 		return
 	var tilt: float = 1.0 - smoothstep(CLOSE_UP_SWAP_AT, 1.0, amount)
-	var shape: SectorsCloseUp.Trapezoid = SectorsCloseUp.Trapezoid.from_rect(body).lerp_to(
-			face.transformed(final_scale, final_offset), tilt)
-	var shape_left: float = minf(shape.tl, shape.bl)
-	# Como la mesa de cerca: dibujado en su sitio final, con la transformación de la oficina sin la del final.
+	# Como la mesa de cerca: el trapecio en su sitio final y luego con la transformación de la oficina
+	# sin la del final.
 	var ratio: Vector2 = office.scale / final_scale
-	close_up_tilt.scale = ratio
-	close_up_tilt.position = office.position + (Vector2(shape_left, shape.top) - final_offset) * ratio
-	close_up_tilt.size = Vector2(maxf(shape.tr, shape.br) - shape_left, shape.bottom - shape.top)
-	var material: ShaderMaterial = close_up_tilt.material as ShaderMaterial
-	material.set_shader_parameter(&"rect_size", close_up_tilt.size)
-	material.set_shader_parameter(&"top_span", Vector2(shape.tl, shape.tr) - Vector2.ONE * shape_left)
-	material.set_shader_parameter(&"bottom_span", Vector2(shape.bl, shape.br) - Vector2.ONE * shape_left)
-	material.set_shader_parameter(&"crop", Vector4(body.position.x / VIEW_SIZE.x, body.position.y / VIEW_SIZE.y,
-			body.size.x / VIEW_SIZE.x, body.size.y / VIEW_SIZE.y))
+	var to_screen: Vector2 = office.position - final_offset * ratio
+	var shape: SectorsCloseUp.Trapezoid = SectorsCloseUp.Trapezoid.from_rect(body).lerp_to(
+			face.transformed(final_scale, final_offset), tilt).transformed(ratio, to_screen)
+	var inner_shape: SectorsCloseUp.Trapezoid = null
+	if inner != null:
+		inner_shape = SectorsCloseUp.Trapezoid.from_rect(body_inner).lerp_to(
+				inner.transformed(final_scale, final_offset), tilt).transformed(ratio, to_screen)
+	close_up_tilt.texture = viewport.get_texture()
+	close_up_tilt.place(shape, body, inner_shape, body_inner)
 
-# El panel de cerca se pinta en CloseUpViewport (lo enseña CloseUpTilt) o en su sitio de MainMenu.
-func _move_close_up(panel: Control, into_viewport: bool) -> void:
-	if (panel.get_parent() == close_up_viewport) == into_viewport:
+# El panel de cerca se pinta en `viewport` (lo enseñan CloseUpTilt y, la Navedex, la tablet) o en su
+# sitio de MainMenu.
+func _move_close_up(panel: Control, viewport: SubViewport, into_viewport: bool) -> void:
+	if (panel.get_parent() == viewport) == into_viewport:
 		return
 	if into_viewport:
-		_close_up_index = panel.get_index()
-		panel.reparent(close_up_viewport, false)
+		panel.reparent(viewport, false)
 	else:
 		panel.reparent(self, false)
-		move_child(panel, _close_up_index)
+		move_child(panel, _close_up_indexes[panel])
 
 # --- Consola de opciones -------------------------------------------------------------------
 
@@ -499,7 +508,8 @@ func _set_options_zoom(amount: float) -> void:
 	var quad: Array = OfficeLayout.CENTER.opt.quad
 	var face: SectorsCloseUp.Trapezoid = SectorsCloseUp.Trapezoid.new(quad[0][1], quad[2][1] + 1, quad[0][0], quad[1][0],
 			quad[3][0], quad[2][0])
-	_set_tilted_zoom(face, options_close_up.get_body_rect(), options_close_up, amount)
+	_set_tilted_zoom(face, options_close_up.get_body_rect(), options_close_up, close_up_viewport, amount)
+	options_close_up.visible = amount >= CLOSE_UP_SWAP_AT
 	_show_continuation(center_continuation, right_view, amount)
 	# El destello del tubo de la barra de luz sigue por la continuación en vez de cortarse en el borde.
 	center_lights.overflow_right = int(center_continuation.size.x) if center_continuation.visible else 0
@@ -577,10 +587,12 @@ func _tint_office(t: float) -> void:
 # --- Tablet del archivo --------------------------------------------------------------------
 
 # Zoom de 0 a 1 con cambio en marcha (_set_tilted_zoom): la tablet de la oficina se cambia por el
-# terminal de la Navedex en su trapecio, que se endereza. El terminal tiene huecos (asas, esquinas
+# terminal de la Navedex con su contorno y su pantalla sobre los de la tablet (la pantalla ya es la
+# misma: la tablet enseña la de la Navedex), y se endereza. El terminal tiene huecos (asas, esquinas
 # cortadas), así que la tablet de la oficina se oculta mientras se ve el de cerca.
 func _set_tablet_zoom(amount: float) -> void:
-	_set_tilted_zoom(archive_tablet.get_face(), navedex.get_body_rect(), navedex, amount)
+	_set_tilted_zoom(archive_tablet.get_face(), navedex.get_body_rect(), navedex, navedex_viewport, amount,
+			archive_tablet.get_screen_face(), navedex.get_screen_rect())
 	archive_tablet.visible = amount < CLOSE_UP_SWAP_AT
 
 # --- Selección de sector (radar) -----------------------------------------------------------

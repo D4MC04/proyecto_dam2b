@@ -105,14 +105,20 @@ const SPLIT_STAGGER: float = 20.0
 const SPLIT_PARTS_TIME: float = 2.5
 const PAYLOAD_GONE_TIME: float = 3.5
 
+## Si el mini nivel va en vivo (lo pone la Navedex: abierta sí; cerrada, en la tablet de la oficina,
+## se queda quieto y no suena).
+var running: bool = false:
+	set(value):
+		running = value
+		if _viewport != null:
+			_viewport.process_mode = Node.PROCESS_MODE_INHERIT if running else Node.PROCESS_MODE_DISABLED
+
 var _data: InspectableData
 var _known: bool = true
 var _viewport: SubViewport
 # Aumento del mini nivel en uso (SHIP_ZOOM o TURRET_ZOOM).
 var _zoom: float = SHIP_ZOOM
 var _border: Control
-# Si se veía la última vez que cambió la visibilidad (para reiniciar solo al aparecer).
-var _shown: bool = false
 # Todo lo del mini nivel cuelga de aquí; se rehace al cambiar de dato o de tamaño.
 var _level: Node2D
 var _path: Path2D
@@ -143,6 +149,7 @@ func _ready() -> void:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
 	_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(_viewport)
+	running = running
 	var view: TextureRect = TextureRect.new()
 	view.texture = _viewport.get_texture()
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -158,17 +165,6 @@ func _ready() -> void:
 	_border.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_border.draw.connect(_draw_border)
 	add_child(_border)
-
-# Con la Navedex cerrada el mini nivel se para (y no suena), y al abrirla vuelve a empezar. Solo al
-# pasar de oculta a visible y dentro del árbol: MainMenu la cambia de sitio durante el zoom
-# (CloseUpViewport), lo que también avisa, y ahí no debe reiniciarse.
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and _viewport != null and is_inside_tree():
-		var shown: bool = is_visible_in_tree()
-		_viewport.process_mode = Node.PROCESS_MODE_INHERIT if shown else Node.PROCESS_MODE_DISABLED
-		if shown and not _shown:
-			_rebuild()
-		_shown = shown
 
 ## Enseña la escena de `data`; `known` en falso deja la nave en silueta y sin habilidad, o la torreta con candado.
 func show_data(data: InspectableData, known: bool) -> void:
