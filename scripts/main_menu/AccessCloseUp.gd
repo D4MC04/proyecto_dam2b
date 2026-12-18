@@ -19,11 +19,9 @@ signal code_accepted(code: String)
 const VIEW_SIZE: Vector2i = Vector2i(960, 540)
 ## Aumento del panel de la oficina: el zoom de MainMenu acaba con él a este tamaño.
 const BODY_SCALE: int = 4
-# Códigos secretos, sin pistas en el juego: luces de colores y la puerta, dinero extra y logro Hacker.
+# Código secreto, sin pistas en el juego: luces de colores y la puerta, y el logro Hacker.
 const CODE_LIGHTS: String = "1337"
-const CODE_MONEY: String = "0451"
-const CODE_HACKER: String = "7355"
-const CODES: Array[String] = [CODE_LIGHTS, CODE_MONEY, CODE_HACKER]
+const CODES: Array[String] = [CODE_LIGHTS]
 const CODE_LENGTH: int = 4
 # Teclas en el orden de OfficeLayout.LEFT.access.keys (filas de 3): "<" borra y "OK" acepta.
 const KEYS: Array[String] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "OK"]
