@@ -1,0 +1,158 @@
+extends Node
+
+# Capturas de los tres bocetos de exportar/importar, sobre la pantalla de ranuras real.
+const GREEN: Color = Color("#3cb860")
+const GREEN_LIGHT: Color = Color("#c4f5d0")
+const RED: Color = Color("#ff3c5a")
+const RED_LIGHT: Color = Color("#ffaabe")
+const CYAN: Color = Color("#40e0f0")
+const CYAN_LIGHT: Color = Color("#befaff")
+var out: String = ""
+
+func _ready() -> void:
+	out = OS.get_cmdline_user_args()[0]
+	for concept: String in ["a", "b", "c"]:
+		for state: String in ["normal", "hover", "ok", "error"]:
+			await _shot(concept, state)
+	get_tree().quit()
+
+func _icon(concept: String, kind: String) -> Texture2D:
+	return ImageTexture.create_from_image(Image.load_from_file("%s/%s_%s.png" % [out, concept, kind]))
+
+func _summary(slot: int) -> Dictionary:
+	var base: Dictionary = {"sector": 7, "achievements": 5, "achievements_total": 12, "saved_at": 1797612120, "play_time": 4740.0}
+	if slot == 2:
+		base = {"sector": 2, "achievements": 1, "achievements_total": 12, "saved_at": 1797500000, "play_time": 1120.0}
+	return base
+
+func _shot(concept: String, state: String) -> void:
+	var vp: SubViewport = SubViewport.new()
+	vp.size = Vector2i(960, 540)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(vp)
+	var screen: Control = load("res://scenes/StartScreen.tscn").instantiate()
+	vp.add_child(screen)
+	screen.set_process(false)
+	screen.set_process_input(false)
+	screen.title_block.hide()
+	screen.press_key_label.hide()
+	for i: int in 3:
+		_build_row(screen, concept, state, i + 1)
+	screen.slots_screen.show()
+	screen.slots_screen.modulate.a = 1.0
+	if state == "ok" or state == "error":
+		_notice(screen, concept, state == "ok")
+	for i: int in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	vp.get_texture().get_image().save_png("%s/%s_shot_%s.png" % [out, concept, state])
+	vp.queue_free()
+
+func _build_row(screen: Control, concept: String, state: String, slot: int) -> void:
+	var row: Control = screen._rows[slot - 1]
+	var delete: Button = screen._delete_buttons[slot - 1]
+	screen._cards[slot - 1].hide()
+	var full: bool = slot < 3
+	var card: MockCard = MockCard.new()
+	card.slot = slot
+	row.add_child(card)
+	if full:
+		card.set_summary(_summary(slot))
+	delete.visible = full
+	var hover: bool = state == "hover" and slot != 2
+	var kind: String = "export" if full else "import"
+	if concept == "c":
+		card.action_tab = 64
+		card.text_right = 64 + 18
+		card.action_icon = _icon("c", kind)
+		card.action_text = "EXPORTAR" if full else "IMPORTAR"
+		card.action_hover = hover
+		return
+	var button: Button = Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	row.add_child(button)
+	var x: float = SlotCard.CARD_SIZE.x + 9
+	if concept == "a":
+		button.size = Vector2(36, 32) if full else Vector2(36, 36)
+		button.position = Vector2(x, 0 if full else 18)
+		delete.custom_minimum_size = Vector2(36, 32)
+		delete.size = Vector2(36, 32)
+		delete.position = Vector2(x, 40)
+	else:
+		row.get_parent().custom_minimum_size.x += 45
+		button.size = Vector2(36, 36)
+		button.position = Vector2(x, 18)
+		delete.position.x = x + 45
+	if hover:
+		button.add_theme_stylebox_override(&"normal", button.get_theme_stylebox(&"hover"))
+	var icon: Texture2D = _icon(concept, kind)
+	button.draw.connect(func() -> void:
+		var tint: Color = Color.WHITE
+		if concept == "a":
+			tint = CYAN_LIGHT if hover else CYAN
+		button.draw_texture(icon, ((button.size - icon.get_size()) / 2.0).floor(), tint))
+	if concept == "b" and state == "ok" and slot == 1:
+		card.tone = GREEN
+		card.message = ["PARTIDA EXPORTADA", "astro-artillery-ranura-1.json", GREEN_LIGHT]
+	if concept == "b" and state == "error" and slot == 3:
+		card.tone = RED
+		card.message = ["NO SE PUEDE IMPORTAR", "El archivo no es una partida de Astro Artillery.", RED_LIGHT]
+
+func _label(text: String, size: int, color: Color) -> Label:
+	var label: Label = Label.new()
+	label.text = text
+	label.add_theme_font_size_override(&"font_size", size)
+	label.add_theme_color_override(&"font_color", color)
+	return label
+
+func _notice(screen: Control, concept: String, ok: bool) -> void:
+	var tone: Color = GREEN if ok else RED
+	var light: Color = GREEN_LIGHT if ok else RED_LIGHT
+	if concept == "a":
+		# Tira bajo el panel, con su marca y dos líneas.
+		var frame: OverlayFrame = OverlayFrame.new()
+		frame.accent_color = tone
+		frame.accent_light_color = light
+		frame.decorated = false
+		screen.add_child(frame)
+		frame.custom_minimum_size = Vector2(533, 56)
+		frame.size = frame.custom_minimum_size
+		frame.position = Vector2(roundf((960 - frame.size.x) / 2.0), 454)
+		var holder: Control = Control.new()
+		frame.add_child(holder)
+		var mark: Control = Control.new()
+		mark.position = Vector2(14, 11)
+		holder.add_child(mark)
+		mark.draw.connect(func() -> void: _draw_mark(mark, ok, light))
+		var title: Label = _label("PARTIDA 1 EXPORTADA" if ok else "NO SE PUEDE IMPORTAR", 24, light)
+		title.position = Vector2(52, 3)
+		holder.add_child(title)
+		var detail: Label = _label("astro-artillery-ranura-1.json" if ok else "El archivo no es una partida de Astro Artillery.", 16, Color("#cce6ff"))
+		detail.position = Vector2(52, 26)
+		holder.add_child(detail)
+	elif concept == "c":
+		# La misma caja que "¿SEGURO?", en verde o rojo y con un solo botón.
+		var panel: OverlayFrame = screen.confirm_layer.get_node("ConfirmCenter/ConfirmPanel")
+		panel.accent_color = tone
+		panel.accent_light_color = light
+		var title: Label = panel.get_node("Margin/Content/ConfirmTitle")
+		title.text = "EXPORTADA" if ok else "NO SE PUEDE IMPORTAR"
+		title.add_theme_color_override(&"font_color", light)
+		screen.confirm_message.text = "La partida 1 se ha guardado en\nastro-artillery-ranura-1.json" if ok else "El archivo no es una partida de Astro Artillery.\nLa ranura 3 sigue vacía."
+		screen.get_node("%ConfirmDeleteButton").hide()
+		panel.get_node("Margin/Content/Buttons/CancelButton").text = "Aceptar"
+		screen.confirm_layer.modulate.a = 1.0
+		screen.confirm_layer.show()
+
+# Marca de 24x24: visto o cruz de trazo de 3 px, en diagonales de 1 px por fila.
+func _draw_mark(mark: Control, ok: bool, color: Color) -> void:
+	if ok:
+		for i: int in 7:
+			mark.draw_rect(Rect2(2 + i, 13 + i, 3, 3), color)
+		for i: int in 13:
+			mark.draw_rect(Rect2(8 + i, 19 - i, 3, 3), color)
+	else:
+		for i: int in 16:
+			mark.draw_rect(Rect2(3 + i, 5 + i, 3, 3), color)
+			mark.draw_rect(Rect2(18 - i, 5 + i, 3, 3), color)

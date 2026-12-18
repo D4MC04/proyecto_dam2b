@@ -4,7 +4,7 @@ extends Control
 # ranuras de guardado. Elegir una la carga en GameState, tapa la pantalla con ScreenWipe y pasa al
 # menú principal. Escape vuelve de las ranuras al título y, en el título, cierra el juego.
 
-enum Phase { TITLE, SLOTS, CONFIRM, ENTERING }
+enum Phase { TITLE, SLOTS, CONFIRM, NOTICE, ENTERING }
 
 const MAIN_MENU: PackedScene = preload("res://scenes/MainMenu.tscn")
 const GAME: PackedScene = preload("res://scenes/Game.tscn")
@@ -27,10 +27,32 @@ const CARD_STAGGER: float = 0.09
 const CARD_REVEAL_TIME: float = 0.24
 const CARD_SLIDE: float = 16.0
 const CONTENT_FADE_TIME: float = 0.15
-# Botón de borrar, a la derecha de la tarjeta, y su cruz de píxeles.
-const DELETE_GAP: int = 9
-const DELETE_SIZE: Vector2 = Vector2(36, 36)
+# Botones a la derecha de la tarjeta: exportar arriba y borrar abajo, al ras de ella; en una ranura vacía,
+# solo importar, centrado.
+const SIDE_GAP: int = 9
+const SIDE_SIZE: Vector2 = Vector2(36, 32)
+const IMPORT_SIZE: Vector2 = Vector2(36, 36)
+# Iconos de píxeles de los botones: la cruz de borrar y la bandeja con su flecha de exportar e importar.
 const CROSS_SIZE: int = 10
+const TRAY_SIZE: Vector2i = Vector2i(14, 13)
+const TRAY_TOP: int = 5
+const ARROW_HEIGHT: int = 7
+const ARROW_HEAD: int = 4
+# Caja de confirmar y de avisar: acento y tono claro de cada caso.
+const BOX_RED: Color = Color("#ff3c5a")
+const BOX_RED_LIGHT: Color = Color("#ffaabe")
+const BOX_GREEN: Color = Color("#3cb860")
+const BOX_GREEN_LIGHT: Color = Color("#c4f5d0")
+# Nombre propuesto al exportar, y lo que se enseña como mucho del que elija el jugador.
+const EXPORT_NAME: String = "astro-artillery-ranura-%d." + SaveTransfer.EXTENSION
+const FILE_NAME_MAX: int = 40
+const IMPORT_ERRORS: Dictionary[SaveTransfer.Result, String] = {
+	SaveTransfer.Result.UNREADABLE: "IMPORT_ERROR_UNREADABLE",
+	SaveTransfer.Result.NOT_A_SAVE: "IMPORT_ERROR_NOT_A_SAVE",
+	SaveTransfer.Result.BROKEN: "IMPORT_ERROR_BROKEN",
+	SaveTransfer.Result.NEWER: "IMPORT_ERROR_NEWER",
+	SaveTransfer.Result.WRITE_FAILED: "IMPORT_ERROR_WRITE",
+}
 # Entrar: destellos de la tarjeta, tapado desde ella, pausa en negro y destapado del menú.
 const ENTER_FLASHES: int = 3
 const ENTER_FLASH_TIME: float = 0.07
@@ -58,7 +80,11 @@ const SUBTITLE_EGG_COLOR: Color = Color("#ffe082")
 @onready var slots_panel: OverlayFrame = %SlotsPanel
 @onready var slot_list: VBoxContainer = %SlotList
 @onready var confirm_layer: Control = $ConfirmLayer
+@onready var confirm_panel: OverlayFrame = %ConfirmPanel
+@onready var confirm_title: Label = %ConfirmTitle
 @onready var confirm_message: Label = %ConfirmMessage
+@onready var confirm_delete_button: Button = %ConfirmDeleteButton
+@onready var confirm_cancel_button: Button = %CancelButton
 @onready var input_blocker: Control = $InputBlocker
 
 var _phase: Phase = Phase.TITLE
@@ -68,9 +94,13 @@ var _blinking: bool = true
 var _blink_time: float = 0.0
 var _cards: Array[SlotCard] = []
 var _delete_buttons: Array[Button] = []
+# Exportar o importar, según la ranura tenga partida o no.
+var _transfer_buttons: Array[Button] = []
 # Hijo de cada hueco de la lista: se mueve libre del contenedor para la entrada deslizada.
 var _rows: Array[Control] = []
 var _pending_delete: int = 0
+# Carpeta de la última partida exportada o importada, para volver a abrir el diálogo en ella.
+var _transfer_dir: String = ""
 # Fundido de entrada: va en pausa y se avanza a mano en _process con el delta limitado.
 var _intro_tween: Tween = null
 
@@ -82,7 +112,7 @@ func _ready() -> void:
 		return
 	_pick_subtitle()
 	_build_slots()
-	_fix_danger_pressed(%ConfirmDeleteButton)
+	_fix_danger_pressed(confirm_delete_button)
 	$ConfirmLayer/Dim.gui_input.connect(_on_dim_gui_input)
 	slots_screen.hide()
 	confirm_layer.hide()
@@ -135,7 +165,7 @@ func _input(event: InputEvent) -> void:
 			if event.is_action_pressed(&"ui_cancel"):
 				get_viewport().set_input_as_handled()
 				_show_title()
-		Phase.CONFIRM:
+		Phase.CONFIRM, Phase.NOTICE:
 			if event.is_action_pressed(&"ui_cancel"):
 				get_viewport().set_input_as_handled()
 				_close_confirm()
@@ -144,7 +174,7 @@ func _build_slots() -> void:
 	for slot: int in range(1, GameState.SLOT_COUNT + 1):
 		var holder: Control = Control.new()
 		holder.name = "Slot%d" % slot
-		holder.custom_minimum_size = Vector2(SlotCard.CARD_SIZE.x + DELETE_GAP + DELETE_SIZE.x, SlotCard.CARD_SIZE.y)
+		holder.custom_minimum_size = Vector2(SlotCard.CARD_SIZE.x + SIDE_GAP + SIDE_SIZE.x, SlotCard.CARD_SIZE.y)
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_list.add_child(holder)
 		var row: Control = Control.new()
@@ -160,15 +190,21 @@ func _build_slots() -> void:
 		delete.name = "DeleteButton"
 		delete.theme_type_variation = &"DangerButton"
 		delete.focus_mode = Control.FOCUS_NONE
-		delete.custom_minimum_size = DELETE_SIZE
-		delete.size = DELETE_SIZE
-		delete.position = Vector2(SlotCard.CARD_SIZE.x + DELETE_GAP, roundf((SlotCard.CARD_SIZE.y - DELETE_SIZE.y) / 2.0))
+		delete.size = SIDE_SIZE
+		delete.position = Vector2(SlotCard.CARD_SIZE.x + SIDE_GAP, SlotCard.CARD_SIZE.y - SIDE_SIZE.y)
 		delete.draw.connect(_draw_cross.bind(delete))
 		delete.pressed.connect(_open_confirm.bind(slot))
 		row.add_child(delete)
 		_fix_danger_pressed(delete)
+		var transfer: Button = Button.new()
+		transfer.name = "TransferButton"
+		transfer.focus_mode = Control.FOCUS_NONE
+		transfer.draw.connect(_draw_tray.bind(transfer, card))
+		transfer.pressed.connect(_on_transfer_pressed.bind(card))
+		row.add_child(transfer)
 		_cards.append(card)
 		_delete_buttons.append(delete)
+		_transfer_buttons.append(transfer)
 		_rows.append(row)
 
 # DangerButton no tiene estilo para pulsado con el ratón encima: se usa su hover (rojo, no cian).
@@ -184,10 +220,31 @@ func _draw_cross(button: Button) -> void:
 		button.draw_rect(Rect2(origin.x + i, origin.y + i, 2, 2), color)
 		button.draw_rect(Rect2(origin.x + CROSS_SIZE - 2 - i, origin.y + i, 2, 2), color)
 
+# Bandeja de trazo de 2 px con una flecha que sale de ella (exportar) o entra (importar), en el color del botón.
+func _draw_tray(button: Button, card: SlotCard) -> void:
+	var color: Color = button.get_theme_color(&"font_hover_color") if button.is_hovered() else SlotCard.ACCENT
+	var origin: Vector2i = (Vector2i(button.size) - TRAY_SIZE) / 2
+	var middle: int = TRAY_SIZE.x / 2
+	for i: int in ARROW_HEIGHT:
+		# Desde la punta: la cabeza se ensancha 1 px por lado en cada fila y detrás va el palo.
+		var half: int = i + 1 if i < ARROW_HEAD else 1
+		var y: int = i if card.has_save() else ARROW_HEIGHT - 1 - i
+		button.draw_rect(Rect2(origin.x + middle - half, origin.y + y, half * 2, 1), color)
+	var side: int = TRAY_SIZE.y - TRAY_TOP
+	button.draw_rect(Rect2(origin.x, origin.y + TRAY_TOP, 2, side), color)
+	button.draw_rect(Rect2(origin.x + TRAY_SIZE.x - 2, origin.y + TRAY_TOP, 2, side), color)
+	button.draw_rect(Rect2(origin.x + 2, origin.y + TRAY_SIZE.y - 2, TRAY_SIZE.x - 4, 2), color)
+
 func _refresh_slots() -> void:
 	for i: int in _cards.size():
 		_cards[i].set_summary(GameState.get_slot_summary(i + 1))
-		_delete_buttons[i].visible = _cards[i].has_save()
+		var has_save: bool = _cards[i].has_save()
+		_delete_buttons[i].visible = has_save
+		var transfer: Button = _transfer_buttons[i]
+		transfer.size = SIDE_SIZE if has_save else IMPORT_SIZE
+		transfer.position = Vector2(SlotCard.CARD_SIZE.x + SIDE_GAP,
+				0.0 if has_save else roundf((SlotCard.CARD_SIZE.y - IMPORT_SIZE.y) / 2.0))
+		transfer.queue_redraw()
 
 func _show_slots() -> void:
 	_phase = Phase.SLOTS
@@ -234,9 +291,10 @@ func _hide_card(i: int) -> void:
 	_cards[i].reveal = 0.0
 	_cards[i].content_alpha = 0.0
 	_delete_buttons[i].modulate.a = 0.0
+	_transfer_buttons[i].modulate.a = 0.0
 
 # Entrada escalonada de las tarjetas `indices`: llegan deslizándose, se descubren con una línea de
-# escaneo y después aparecen sus textos y su botón de borrar.
+# escaneo y después aparecen sus textos y sus botones.
 func _reveal_cards(indices: Array, start_delay: float) -> void:
 	var tween: Tween = create_tween().set_parallel(true)
 	for n: int in indices.size():
@@ -247,7 +305,8 @@ func _reveal_cards(indices: Array, start_delay: float) -> void:
 				.set_delay(delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tween.tween_property(_cards[i], "reveal", 1.0, CARD_REVEAL_TIME).set_delay(delay)
 		tween.tween_property(_cards[i], "content_alpha", 1.0, CONTENT_FADE_TIME).set_delay(delay + CARD_REVEAL_TIME)
-		tween.tween_property(_delete_buttons[i], "modulate:a", 1.0, CONTENT_FADE_TIME).set_delay(delay + CARD_REVEAL_TIME)
+		for button: Button in [_delete_buttons[i], _transfer_buttons[i]]:
+			tween.tween_property(button, "modulate:a", 1.0, CONTENT_FADE_TIME).set_delay(delay + CARD_REVEAL_TIME)
 	await tween.finished
 
 # Las posiciones animadas se redondean para que el pixel art no caiga entre píxeles.
@@ -265,8 +324,23 @@ func _open_confirm(slot: int) -> void:
 	if _busy or _phase != Phase.SLOTS:
 		return
 	_pending_delete = slot
-	confirm_message.text = tr("START_CONFIRM_DELETE") % slot
 	_phase = Phase.CONFIRM
+	_open_box(tr("START_CONFIRM_TITLE"), tr("START_CONFIRM_DELETE") % slot, BOX_RED, BOX_RED_LIGHT)
+
+# Aviso de que exportar o importar ha ido bien (verde) o mal (rojo), con un solo botón para cerrarlo.
+func _open_notice(title: String, message: String, ok: bool) -> void:
+	_phase = Phase.NOTICE
+	_open_box(tr(title), message, BOX_GREEN if ok else BOX_RED, BOX_GREEN_LIGHT if ok else BOX_RED_LIGHT)
+
+func _open_box(title: String, message: String, accent: Color, accent_light: Color) -> void:
+	var is_question: bool = _phase == Phase.CONFIRM
+	confirm_panel.accent_color = accent
+	confirm_panel.accent_light_color = accent_light
+	confirm_title.text = title
+	confirm_title.add_theme_color_override(&"font_color", accent_light)
+	confirm_message.text = message
+	confirm_delete_button.visible = is_question
+	confirm_cancel_button.text = "BTN_CANCEL" if is_question else "BTN_ACCEPT"
 	confirm_layer.modulate.a = 0.0
 	confirm_layer.show()
 	create_tween().tween_property(confirm_layer, "modulate:a", 1.0, FADE_TIME)
@@ -277,11 +351,11 @@ func _close_confirm() -> void:
 	tween.tween_property(confirm_layer, "modulate:a", 0.0, FADE_TIME)
 	tween.tween_callback(confirm_layer.hide)
 
-# Clic fuera de la caja de confirmación: como cancelar.
+# Clic fuera de la caja: como cancelar o aceptar.
 func _on_dim_gui_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	# La rueda no cuenta como clic.
-	if _phase == Phase.CONFIRM and click != null and click.pressed and click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+	if _is_box_open() and click != null and click.pressed and click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 		_close_confirm()
 
 func _on_confirm_delete_pressed() -> void:
@@ -295,8 +369,64 @@ func _on_confirm_delete_pressed() -> void:
 	_set_busy(false)
 
 func _on_confirm_cancel_pressed() -> void:
-	if _phase == Phase.CONFIRM:
+	if _is_box_open():
 		_close_confirm()
+
+func _is_box_open() -> bool:
+	return _phase == Phase.CONFIRM or _phase == Phase.NOTICE
+
+# Abre el diálogo de Windows para guardar la partida de la ranura o para elegir la que se carga en ella.
+func _on_transfer_pressed(card: SlotCard) -> void:
+	if _busy or _phase != Phase.SLOTS:
+		return
+	var exporting: bool = card.has_save()
+	var dialog: FileDialog = FileDialog.new()
+	dialog.use_native_dialog = true
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE if exporting else FileDialog.FILE_MODE_OPEN_FILE
+	dialog.title = tr("EXPORT_DIALOG_TITLE" if exporting else "IMPORT_DIALOG_TITLE") % card.slot
+	dialog.add_filter("*." + SaveTransfer.EXTENSION, tr("TRANSFER_FILTER"))
+	# La primera vez, donde se busca de normal: lo que se guarda, en Documentos; lo que te pasan, en Descargas.
+	if _transfer_dir == "":
+		_transfer_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS if exporting else OS.SYSTEM_DIR_DOWNLOADS)
+	dialog.current_dir = _transfer_dir
+	if exporting:
+		dialog.current_file = EXPORT_NAME % card.slot
+	dialog.file_selected.connect(func(path: String) -> void:
+		dialog.queue_free()
+		_transfer_dir = path.get_base_dir()
+		if exporting:
+			_export_slot(card.slot, path)
+		else:
+			_import_slot(card.slot, path))
+	dialog.canceled.connect(func() -> void:
+		dialog.queue_free()
+		_set_busy(false))
+	add_child(dialog)
+	# Con el diálogo abierto no se toca nada de la pantalla.
+	_set_busy(true)
+	dialog.popup_centered_ratio()
+
+func _export_slot(slot: int, path: String) -> void:
+	_set_busy(false)
+	var result: SaveTransfer.Result = GameState.export_slot(slot, path)
+	if result == SaveTransfer.Result.OK:
+		var file_name: String = path.get_file()
+		if file_name.length() > FILE_NAME_MAX:
+			file_name = file_name.left(FILE_NAME_MAX - 1) + "…"
+		_open_notice("EXPORT_OK_TITLE", tr("EXPORT_OK") % [slot, file_name], true)
+	else:
+		_open_notice("EXPORT_ERROR_TITLE", tr("EXPORT_ERROR"), false)
+
+func _import_slot(slot: int, path: String) -> void:
+	var result: SaveTransfer.Result = GameState.import_slot(slot, path)
+	if result == SaveTransfer.Result.OK:
+		_refresh_slots()
+		await _reveal_cards([slot - 1], 0.0)
+		_open_notice("IMPORT_OK_TITLE", tr("IMPORT_OK") % slot, true)
+	else:
+		_open_notice("IMPORT_ERROR_TITLE", tr(IMPORT_ERRORS[result]) + "\n" + tr("IMPORT_ERROR_EMPTY") % slot, false)
+	_set_busy(false)
 
 func _enter_slot(card: SlotCard) -> void:
 	if _busy or _phase != Phase.SLOTS:
@@ -312,7 +442,8 @@ func _enter_slot(card: SlotCard) -> void:
 	var fade: Tween = create_tween().set_parallel(true)
 	fade.tween_property(%SlotsHeader, "modulate:a", 0.0, FADE_TIME)
 	for i: int in _cards.size():
-		fade.tween_property(_delete_buttons[i], "modulate:a", 0.0, FADE_TIME)
+		for button: Button in [_delete_buttons[i], _transfer_buttons[i]]:
+			fade.tween_property(button, "modulate:a", 0.0, FADE_TIME)
 		if _cards[i] != card:
 			fade.tween_property(_rows[i], "modulate:a", 0.0, FADE_TIME)
 	var flash: Tween = create_tween()
