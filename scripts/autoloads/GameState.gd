@@ -92,6 +92,10 @@ var level_stars: Dictionary[int, int] = {}
 var play_time: float = 0.0
 # Ranura de la partida en curso (1..SLOT_COUNT). 0 = ninguna: mientras tanto no se guarda nada.
 var active_slot: int = 0
+## Registro de partidas de la ranura activa (null sin ranura). Va en su propio archivo.
+var run_log: RunLog
+# Registros abiertos desde que arrancó el juego: volver a entrar en la misma ranura sigue la misma sesión.
+var _run_logs: Dictionary[int, RunLog] = {}
 
 ## Ancho que ocupa por la derecha la barra del nivel: los avisos salen a su izquierda (0 fuera del nivel).
 var toast_right_margin: float = 0.0:
@@ -113,6 +117,7 @@ func load_slot(slot: int) -> void:
 		return
 	_set_defaults()
 	active_slot = slot
+	run_log = _open_run_log(slot)
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(_slot_path(slot)) != OK:
 		return
@@ -173,8 +178,10 @@ func delete_slot(slot: int) -> void:
 		return
 	if FileAccess.file_exists(_slot_path(slot)):
 		DirAccess.remove_absolute(_slot_path(slot))
+	_delete_run_log(slot)
 	if slot == active_slot:
 		active_slot = 0
+		run_log = null
 		_set_defaults()
 
 ## Resumen de la ranura sin cargarla en la partida activa. Vacío si no hay partida.
@@ -559,6 +566,24 @@ func _set_defaults() -> void:
 
 func _slot_path(slot: int) -> String:
 	return SAVE_DIR + "slot_%d.cfg" % slot
+
+func _runs_path(slot: int) -> String:
+	return SAVE_DIR + "slot_%d_runs.json" % slot
+
+func _open_run_log(slot: int) -> RunLog:
+	# Sin partida, un registro que hubiera sería de otra ya borrada.
+	if not has_save(slot):
+		_delete_run_log(slot)
+	if not _run_logs.has(slot):
+		_run_logs[slot] = RunLog.new(_runs_path(slot))
+	return _run_logs[slot]
+
+func _delete_run_log(slot: int) -> void:
+	if _run_logs.has(slot):
+		_run_logs[slot].flush()
+		_run_logs.erase(slot)
+	if FileAccess.file_exists(_runs_path(slot)):
+		DirAccess.remove_absolute(_runs_path(slot))
 
 # Si existe el progress.cfg de antes de las ranuras y no hay ninguna ranura, pasa a la 1 y se borra el antiguo.
 func _migrate_legacy_save() -> void:

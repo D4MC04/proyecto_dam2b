@@ -8,6 +8,9 @@ enum Power { METEOR, FREEZE, ORBITAL }
 
 ## Un poder se ha lanzado (el meteorito, al caer, y el ataque orbital, al empezar el rayo; no al empezar a apuntar).
 signal power_used(power: Power)
+## Lo mismo que `power_used`, para el registro de partidas: `point` es el punto global al que se lanzó (en el
+## ataque orbital solo vale la y; en congelar no cuenta) y en `record` se apunta el daño que vaya haciendo.
+signal power_launched(power: Power, point: Vector2, record: DamageRecord)
 
 ## Recarga de cada poder, en segundos de juego.
 const COOLDOWNS: Dictionary[Power, float] = {
@@ -108,6 +111,7 @@ var _orbital_hit_time: float = ORBITAL_SWEEP_END
 var _orbital_shake_left: float = 0.0
 # Enemigos ya golpeados en este ataque.
 var _orbital_hit: Array[Enemy] = []
+var _orbital_record: DamageRecord
 var _orbital_spark_left: float = 0.0
 # x global del próximo tramo de estela quemada.
 var _orbital_scorch_x: float = 0.0
@@ -152,7 +156,7 @@ func _physics_process(delta: float) -> void:
 		var reach: float = enemy.effect_scale() * Enemy.EFFECT_SIZE / 2.0
 		if enemy.hp > 0 and enemy not in _orbital_hit and offset.x <= ORBITAL_HALF_WIDTH + reach and offset.y <= ORBITAL_HALF_HEIGHT + reach:
 			_orbital_hit.append(enemy)
-			enemy.take_damage(_wave_damage(ORBITAL_DAMAGE))
+			enemy.take_damage(_wave_damage(ORBITAL_DAMAGE), null, false, _orbital_record)
 
 func get_cooldown_left(power: Power) -> float:
 	return _cooldown_left[power]
@@ -221,6 +225,8 @@ func _drop_meteor(target: Vector2) -> void:
 	_cooldown_left[Power.METEOR] = COOLDOWNS[Power.METEOR]
 	set_process(true)
 	power_used.emit(Power.METEOR)
+	var record: DamageRecord = DamageRecord.new()
+	power_launched.emit(Power.METEOR, target, record)
 	# Marca en el suelo: se cierra hasta el radio del área mientras cae la roca.
 	var warning: Sprite2D = Sprite2D.new()
 	warning.texture = METEOR_WARNING_TEXTURE
@@ -248,9 +254,9 @@ func _drop_meteor(target: Vector2) -> void:
 	tween.tween_callback(func() -> void:
 		meteor.queue_free()
 		warning.queue_free()
-		_explode(target))
+		_explode(target, record))
 
-func _explode(target: Vector2) -> void:
+func _explode(target: Vector2, record: DamageRecord) -> void:
 	Effect.spawn(self, METEOR_EXPLOSION_FRAMES, target)
 	var level: Level = get_parent() as Level
 	level.shake_map(METEOR_SHAKE_DAMAGE)
@@ -274,7 +280,7 @@ func _explode(target: Vector2) -> void:
 	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		# hp > 0: los que ya han muerto este frame siguen en el grupo hasta liberarse.
 		if enemy.hp > 0 and enemy.global_position.distance_to(target) <= METEOR_RADIUS:
-			enemy.take_damage(_wave_damage(METEOR_DAMAGE))
+			enemy.take_damage(_wave_damage(METEOR_DAMAGE), null, false, record)
 
 # El daño sube igual que la vida de las naves de la oleada en curso (o de la última que salió).
 func _wave_damage(base_damage: float) -> float:
@@ -284,6 +290,7 @@ func _freeze() -> void:
 	_cooldown_left[Power.FREEZE] = COOLDOWNS[Power.FREEZE]
 	set_process(true)
 	power_used.emit(Power.FREEZE)
+	power_launched.emit(Power.FREEZE, Vector2.ZERO, DamageRecord.new())
 	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		if enemy.hp > 0:
 			enemy.slow(FREEZE_FACTOR, FREEZE_TIME, FROST_FRAMES)
@@ -383,6 +390,8 @@ func _fire_orbital(row_y: float) -> void:
 	_orbital_spark_left = 0.0
 	_orbital_scorch_x = Level.GAME_AREA_RECT.position.x
 	power_used.emit(Power.ORBITAL)
+	_orbital_record = DamageRecord.new()
+	power_launched.emit(Power.ORBITAL, Vector2(0.0, row_y), _orbital_record)
 
 # Posición global del rayo: quieto en el borde izquierdo mientras cae, recorre el ancho del área de juego en
 # ORBITAL_TIME y se queda en el borde derecho mientras se va.

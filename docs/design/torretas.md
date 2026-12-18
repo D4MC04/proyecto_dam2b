@@ -338,4 +338,4 @@ Al mejorar, `BuildManager.upgrade_selected()` le pasa a la torreta nueva la rota
 
 ## Bajas y daño por torreta
 
-`Turret.kills` y `Turret.damage_dealt` cuentan lo que ha hecho cada torreta. Todos sus ataques (`Bullet.source`, `Beam`, `Chain`, `Pulse`, `FocusBeam`) llaman a `Enemy.take_damage(amount, source)`, que avisa con `Turret.register_damage(dealt, killed)` (el daño es lo que de verdad quitó, sin pasarse de la vida que quedaba). Los poderes no pasan torreta y no cuentan. La fusión hereda ambos contadores.
+`Turret.kills` y `Turret.damage_dealt` cuentan lo que ha hecho cada torreta. Todos sus ataques (`Bullet.source`, `Beam`, `Chain`, `Pulse`, `FocusBeam`) llaman a `Enemy.take_damage(amount, source)`, que avisa con `Turret.register_damage(dealt, killed)` (el daño es lo que de verdad quitó, sin pasarse de la vida que quedaba). Los poderes no pasan torreta y no cuentan. La fusión hereda ambos contadores. Aparte, `take_damage` lo apunta también en el `DamageRecord` de la torreta, de la bala o del poder, para el registro de partidas (ver [flujo.md](flujo.md) › "Registro de partidas").

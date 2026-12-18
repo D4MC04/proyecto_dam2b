@@ -60,6 +60,8 @@ const MINE_PAYOUT_FRAME: int = 4
 # Bajas y daño hecho por esta torreta (la fusión los hereda).
 var kills: int = 0
 var damage_dealt: float = 0.0
+# Donde se le apunta el daño en el registro de partidas (null si no se registra); la mejorada lo hereda.
+var damage_record: DamageRecord
 var enemies_in_range: Array[Enemy] = []
 var _shots: int = 0
 var _target: Enemy = null
@@ -654,6 +656,7 @@ func _fire_bullet(target: Enemy, slows: bool) -> void:
 		muzzle = data.muzzle_offsets[_shots % data.muzzle_offsets.size()]
 	bullet.global_position = global_position + muzzle.rotated(cannon.rotation)
 	bullet.source = self
+	bullet.damage_record = damage_record
 	bullet.slows = slows
 	bullet.setup(data.bullet_data, target)
 	if data.muzzle_flash:
