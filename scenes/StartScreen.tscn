@@ -162,6 +162,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="ConfirmPanel" type="PanelContainer" parent="ConfirmLayer/ConfirmCenter" unique_id=138546145]
+unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("12_frame")
 accent_color = Color(1, 0.23529412, 0.3529412, 1)
@@ -179,6 +180,7 @@ layout_mode = 2
 theme_override_constants/separation = 18
 
 [node name="ConfirmTitle" type="Label" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content" unique_id=1647945042]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.6666667, 0.74509805, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -209,6 +211,7 @@ theme_override_font_sizes/font_size = 24
 text = "BTN_DELETE"
 
 [node name="CancelButton" type="Button" parent="ConfirmLayer/ConfirmCenter/ConfirmPanel/Margin/Content/Buttons" unique_id=300610711]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(132, 36)
 layout_mode = 2
 focus_mode = 0
