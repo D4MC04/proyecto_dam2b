@@ -1,0 +1,31 @@
+extends SectorRadar
+# Boceto descartado (no se usa): foco de luz por detrás del sector seleccionado del radar.
+
+const LIGHT: Color = Color("#befaff")
+func _draw_contacts() -> void:
+	var contact: Contact = _contacts[selected_index]
+	var area: Rect2 = _icon_rect(contact).merge(_label_rect(contact))
+	var elapsed: float = _time - _select_time
+	var open: float = 1.0 - pow(1.0 - clampf(elapsed / 0.3, 0.0, 1.0), 2.0)
+	var breath: float = 0.5 - 0.5 * cos(TAU * maxf(elapsed - 0.3, 0.0) / 1.6)
+	for band: int in 4:
+		var color: Color = SELECTED_COLOR
+		color.a = 0.13 + 0.05 * breath
+		var radius: float = roundf((32.0 - band * 6.0 + 2.0 * breath) * open)
+		_disc(area.get_center() - Vector2(0, _selected_lift()), radius, color)
+	super()
+	# El rótulo, más claro para que se lea sobre la luz
+	var code: String = get_sector_code(contact.index)
+	draw_string(get_theme_default_font(), Vector2(roundf(_contact_position(contact).x - _label_width(contact) / 2.0), _contact_position(contact).y + LABEL_OFFSET - _selected_lift()), code, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, LIGHT)
+# Disco en escalones de 2 px; si el centro cae en medio píxel, mide uno más y queda exacto
+func _disc(center: Vector2, radius: float, color: Color) -> void:
+	var extra: Vector2 = Vector2(fposmod(center.x, 1.0), fposmod(center.y, 1.0))
+	var r: int = int(radius / 2.0)
+	for row: int in range(-r, r):
+		var half: float = floorf(sqrt(maxf(r * r - (row + 0.5) * (row + 0.5), 0.0))) * 2.0 + extra.x
+		var top: float = center.y + row * 2.0 + (extra.y if row >= 0 else -extra.y)
+		var height: float = 2.0
+		if row == 0 and extra.y > 0.0:
+			top -= 1.0
+			height = 3.0
+		draw_rect(Rect2(center.x - half, top, half * 2.0, height), color)

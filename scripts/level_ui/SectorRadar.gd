@@ -49,15 +49,26 @@ const DASH: float = 6.0
 const RANGE_DASH_SPEED: float = 20.0
 const ROUTE_DASH: float = 5.0
 const ROUTE_DASH_SPEED: float = 25.0
-# La ruta empieza tras la estación y acaba antes del icono.
+# La ruta empieza tras la estación y acaba a ROUTE_GAP px de la mira del contacto.
 const ROUTE_START: float = 9.0
-const ROUTE_END: float = 16.0
+const ROUTE_GAP: float = 5.0
+# Alto de las mayúsculas del rótulo sobre su línea base.
+const LABEL_CAP_HEIGHT: float = 7.0
 
 # Salto al seleccionar y flotación posterior.
 const JUMP_TIME: float = 0.35
 const JUMP_HEIGHT: float = 6.0
 const FLOAT_PERIOD: float = 1.6
 const FLOAT_HEIGHT: float = 2.0
+
+# Mira del seleccionado: cuatro esquinas a AIM_MARGIN px (con su grosor) de lo que se ve de la nave y
+# el rótulo. Al elegirlo se cierra desde AIM_OPEN px más afuera y luego late 1 px.
+const AIM_MARGIN: float = 7.0
+const AIM_LENGTH: float = 8.0
+const AIM_WIDTH: float = 2.0
+const AIM_OPEN: float = 10.0
+const AIM_CLOSE_TIME: float = 0.25
+const AIM_PULSE_PERIOD: float = 1.2
 
 # Parpadeo de los ojos: ciclo en s y tramos (fracción del ciclo, alfa) como en el boceto.
 const BLINK_PERIOD: float = 3.5
@@ -81,6 +92,7 @@ const STATION_HOLE_COLOR: Color = Color("#060b14")
 const PENDING_COLOR: Color = Color("#ecb23c")
 const COMPLETED_COLOR: Color = Color("#3cb860")
 const SELECTED_COLOR: Color = Color("#54a0e2")
+const AIM_COLOR: Color = Color("#befaff")
 const EYE_COLOR: Color = Color("#f0323c")
 
 # Un contacto por nivel.
@@ -91,6 +103,8 @@ class Contact:
 	var bearing: float
 	var state: SectorRadar.ContactState
 	var hull: Texture2D
+	# Parte pintada del casco (con su contorno), en píxeles del sprite.
+	var hull_rect: Rect2i
 	var eyes: Texture2D
 	# Último momento (en _time) en que pasó el barrido.
 	var hit_time: float = -100.0
@@ -131,6 +145,8 @@ func refresh() -> void:
 		contact.bearing = contact.data.radar_bearing
 		contact.state = get_level_state(i)
 		contact.hull = _load_texture(SHIP_DIR + "radar_%s.png" % SHIP_FILES[contact.data.radar_ship])
+		if contact.hull != null:
+			contact.hull_rect = contact.hull.get_image().get_used_rect()
 		contact.eyes = _load_texture(SHIP_DIR + "radar_%s_eyes.png" % SHIP_FILES[contact.data.radar_ship])
 		_contacts.append(contact)
 		if contact.state != ContactState.LOCKED:
@@ -299,11 +315,38 @@ func _draw_fog(center: Vector2, radius: float, range_radius: float) -> void:
 func _draw_route(center: Vector2) -> void:
 	if selected_index < 0:
 		return
-	var target: Vector2 = _contact_position(_contacts[selected_index])
+	var contact: Contact = _contacts[selected_index]
+	var target: Vector2 = _contact_position(contact)
 	var direction: Vector2 = center.direction_to(target)
+	var box: Rect2 = _aim_rect(contact).grow(ROUTE_GAP)
+	var length: float = ROUTE_START
+	while length < center.distance_to(target) and not box.has_point(center + direction * length):
+		length += 1.0
 	var color: Color = SELECTED_COLOR
 	color.a = 0.9
-	_draw_dashed_line(center + direction * ROUTE_START, target - direction * ROUTE_END, color, ROUTE_DASH, _time * ROUTE_DASH_SPEED)
+	_draw_dashed_line(center + direction * ROUTE_START, center + direction * length, color, ROUTE_DASH, _time * ROUTE_DASH_SPEED)
+
+# Lo que se ve del icono de un contacto en reposo, sin el contorno oscuro.
+func _icon_rect(contact: Contact) -> Rect2:
+	var point: Vector2 = _contact_position(contact)
+	if contact.hull == null:
+		return Rect2(point - Vector2(5, 4), Vector2(10, 8))
+	var ship_size: Vector2 = Vector2(contact.hull_rect.grow(-1).size * SHIP_SCALE)
+	return Rect2(point - ship_size / 2.0, ship_size)
+
+# Lo que se ve del rótulo "SEC-0N" de un contacto.
+func _label_rect(contact: Contact) -> Rect2:
+	var point: Vector2 = _contact_position(contact)
+	var width: float = _label_width(contact)
+	# La fuente deja 1 px libre detrás de la última letra.
+	return Rect2(roundf(point.x - width / 2.0), point.y + LABEL_OFFSET - LABEL_CAP_HEIGHT, width - 1.0, LABEL_CAP_HEIGHT)
+
+# Caja de la mira cerrada, centrada por lo que se ve de la nave y el rótulo juntos.
+func _aim_rect(contact: Contact) -> Rect2:
+	return _icon_rect(contact).merge(_label_rect(contact)).grow(AIM_MARGIN)
+
+func _label_width(contact: Contact) -> float:
+	return get_theme_default_font().get_string_size(get_sector_code(contact.index), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
 
 # La estación: cruz y cuadro con un hueco en el centro.
 func _draw_station(center: Vector2) -> void:
@@ -326,21 +369,38 @@ func _draw_contacts() -> void:
 			color = SELECTED_COLOR
 			alpha = 1.0
 		color.a = alpha
-		var icon_point: Vector2 = contact_point
+		# El seleccionado salta y flota entero: la nave con su rótulo.
 		if is_selected:
-			icon_point.y -= _selected_lift()
-		_draw_ship(contact, icon_point, color)
+			contact_point.y -= _selected_lift()
+		_draw_ship(contact, contact_point, color)
 		var code: String = get_sector_code(contact.index)
-		var width: float = font.get_string_size(code, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
-		draw_string(font, Vector2(roundf(contact_point.x - width / 2.0), contact_point.y + LABEL_OFFSET), code,
+		draw_string(font, Vector2(roundf(contact_point.x - _label_width(contact) / 2.0), contact_point.y + LABEL_OFFSET), code,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)
+		if is_selected:
+			_draw_aim(contact)
+
+# Mira del seleccionado: salta y flota con él, así que siempre queda centrada.
+func _draw_aim(contact: Contact) -> void:
+	var elapsed: float = _time - _select_time
+	var open: float = 0.0
+	if elapsed < AIM_CLOSE_TIME:
+		open = roundf(AIM_OPEN * pow(1.0 - elapsed / AIM_CLOSE_TIME, 2.0))
+	elif fmod(elapsed, AIM_PULSE_PERIOD) > AIM_PULSE_PERIOD / 2.0:
+		open = 1.0
+	var box: Rect2 = _aim_rect(contact).grow(open)
+	box.position.y -= _selected_lift()
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		for arm: Vector2 in [Vector2(AIM_LENGTH, AIM_WIDTH), Vector2(AIM_WIDTH, AIM_LENGTH)]:
+			draw_rect(Rect2(box.position + (box.size - arm) * corner, arm), AIM_COLOR)
 
 func _draw_ship(contact: Contact, point: Vector2, color: Color) -> void:
 	if contact.hull == null:
 		draw_rect(Rect2(point - Vector2(5, 4), Vector2(10, 8)), color)
 		return
 	var ship_size: Vector2 = contact.hull.get_size() * SHIP_SCALE
-	var rect: Rect2 = Rect2((point - ship_size / 2.0).round(), ship_size)
+	# Centrada por lo que se ve, no por la imagen.
+	var visible_center: Vector2 = Vector2(contact.hull_rect.position * 2 + contact.hull_rect.size) / 2.0 * SHIP_SCALE
+	var rect: Rect2 = Rect2((point - visible_center).round(), ship_size)
 	draw_texture_rect(contact.hull, rect, false, color)
 	if contact.eyes != null:
 		var eye_color: Color = EYE_COLOR
