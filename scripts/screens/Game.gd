@@ -73,6 +73,9 @@ func _setup_level() -> void:
 	ui.setup(level.game_state, level.turrets, level_number, level_data.sector_name, level.spawner, level.base)
 	_is_emergency = level_data == GameData.emergency_level
 	_emergency_won = false
+	# Las partidas de prueba no se apuntan.
+	if GameState.run_log != null and not DevLaunch.is_active():
+		level.start_recording(GameState.run_log, level_number)
 	if _is_emergency:
 		ui.start_emergency(level)
 	else:
@@ -116,6 +119,7 @@ func _restart_level() -> void:
 	if _transitioning:
 		return
 	_transitioning = true
+	level.finish_recording(RunRecorder.Result.RESTARTED)
 	var layer: CanvasLayer = await _fade_white(0.0, 1.0)
 	var index: int = level.get_index()
 	remove_child(level)
@@ -138,6 +142,7 @@ func _quit_to_menu() -> void:
 	_transitioning = true
 	if _is_emergency:
 		GameState.complete_tutorial(_emergency_won)
+	level.finish_recording(RunRecorder.Result.SURRENDERED)
 	level.process_mode = Node.PROCESS_MODE_DISABLED
 	await _freeze_to_snapshot()
 	var wipe: ScreenWipe = ScreenWipe.new()

@@ -1,6 +1,11 @@
 extends Node
 class_name BuildManager
 
+## Se ha comprado una torreta nueva y está puesta en la casilla `cell`.
+signal turret_built(turret: Turret, cell: Vector2i)
+## Una torreta se ha mejorado: `turret` es la nueva, ya en el sitio de la de antes.
+signal turret_upgraded(turret: Turret)
+
 @export var grid: Grid
 @export var turret_scene: PackedScene
 # Mientras se apunta el meteorito no se coloca ni se selecciona nada.
@@ -118,6 +123,7 @@ func _try_place(mouse_pos: Vector2) -> void:
 
 	grid.register_turret(cell, turret)
 	state.turret_placed.emit()
+	turret_built.emit(turret, cell)
 	GameState.add_stat("built_" + data.resource_path.get_file().get_basename())
 
 	_hide_preview()
@@ -159,6 +165,7 @@ func upgrade_selected() -> void:
 	turret.data = fused
 	turret.kills = old.kills
 	turret.damage_dealt = old.damage_dealt
+	turret.damage_record = old.damage_record
 	var old_aims: bool = old.aims_cannon()
 	var cannon_rotation: float = old.cannon.rotation
 	# Se saca del árbol ya (tree_exiting libera la casilla) para que no borre el registro de la nueva.
@@ -174,6 +181,7 @@ func upgrade_selected() -> void:
 	GameState.add_stat("upgraded_" + fused.resource_path.get_file().get_basename())
 	GameState.register_fusion(fused)
 	grid.register_turret(cell, turret)
+	turret_upgraded.emit(turret)
 	state.inspect_placed(turret)
 	_update_preview(get_viewport().get_mouse_position())
 

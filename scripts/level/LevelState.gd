@@ -7,6 +7,8 @@ signal inspected_changed(data: Resource)
 signal sellable_turret_changed(turret: Turret)
 ## BuildManager la emite al colocar una torreta nueva en una casilla libre (no al mejorar).
 signal turret_placed
+## Se vende la torreta, justo antes de quitarla del mapa.
+signal turret_sold(turret: Turret)
 ## El jugador pide mejorar la torreta colocada seleccionada; la atiende BuildManager.
 signal upgrade_requested
 
@@ -56,6 +58,7 @@ func sell_selected_turret() -> void:
 	var value: int = sellable_turret.get_sell_value()
 	add_money(value)
 	FloatingText.spawn(sellable_turret.get_parent(), sellable_turret.global_position, "+" + UiFormat.money(value))
+	turret_sold.emit(sellable_turret)
 	sellable_turret.play_sell()
 	sellable_turret.queue_free()
 	sellable_turret = null
