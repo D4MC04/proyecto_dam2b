@@ -46,7 +46,6 @@ const STAR_SHAPE: Array[String] = [
 const STAR_PIXEL: int = 2
 const STAR_GAP: int = 4
 const STAR_COLOR: Color = Color("#ecb23c")
-const UNKNOWN_COLOR: Color = Color("#e65a4f")
 
 # Fila "NOMBRE ........ valor" con una línea de puntos debajo.
 class CardRow extends HBoxContainer:
@@ -161,9 +160,6 @@ func show_level(index: int, state: SectorRadar.ContactState) -> void:
 	_refresh()
 
 func _refresh() -> void:
-	if _state == SectorRadar.ContactState.UNKNOWN:
-		_show_unknown()
-		return
 	var has_level: bool = _index >= 0 and _index < GameData.levels.size()
 	_deploy_button.disabled = not has_level
 	if not has_level:
@@ -189,17 +185,6 @@ func _refresh() -> void:
 	_deploy_button.add_theme_color_override("font_focus_color", color)
 	_deploy_button.add_theme_color_override("font_hover_color", hover_color)
 	_deploy_button.add_theme_color_override("font_pressed_color", hover_color)
-
-# Sector del jefe que aún no tiene nivel: todo desconocido y el botón apagado.
-func _show_unknown() -> void:
-	_title_label.text = "%s - ???" % SectorRadar.get_sector_code(_index)
-	_set_value(_status_row, tr("CARD_NO_DATA"), UNKNOWN_COLOR)
-	for row: CardRow in [_bearing_row, _distance_row]:
-		_set_value(row, "???", VALUE_COLOR)
-	_set_value(_threat_row, "???", UNKNOWN_COLOR)
-	_stars_display.stars = 0
-	_deploy_button.disabled = true
-	_deploy_button.text = tr("BTN_UNAVAILABLE")
 
 func _make_gap() -> Control:
 	var gap: Control = Control.new()

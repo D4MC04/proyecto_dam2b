@@ -69,7 +69,7 @@ Los poderes se desbloquean con el progreso y no cuestan nada (solo tienen recarg
 
 ## Datos de nivel
 
-- `LevelData` (`scripts/resources/LevelData.gd`): `map: PackedScene`, `starting_money: int` (dinero inicial, 500 por defecto), `turrets: Array[TurretData]`, `waves: Array[WaveData]`; y para el radar de la selección de nivel (grupo "Radar", ver [menu.md](menu.md) › "Radar de sectores"): `sector_name` (clave `SECTOR_<n>_NAME`), `radar_distance` (fracción del radio), `radar_bearing` (grados, 0 arriba y en sentido horario; es el rumbo de la ficha), `distance_mkm` (la distancia de la ficha, en millones de km; el radar no la usa), `threat` (`Threat`: `LOW`, `MEDIUM`, `HIGH`, `EXTREME` solo para el jefe) y `radar_ship` (`RadarShip`: `RAIDER` incursor, `FANG` colmillo, `CRUSHER` triturador, `SPECTER` espectro; la nave de su enemigo más peligroso).
+- `LevelData` (`scripts/resources/LevelData.gd`): `map: PackedScene`, `starting_money: int` (dinero inicial, 500 por defecto), `turrets: Array[TurretData]`, `waves: Array[WaveData]`; y para el radar de la selección de nivel (grupo "Radar", ver [menu.md](menu.md) › "Radar de sectores"): `sector_name` (clave `SECTOR_<n>_NAME`), `radar_distance` (fracción del radio), `radar_bearing` (grados, 0 arriba y en sentido horario; es el rumbo de la ficha), `distance_mkm` (la distancia de la ficha, en millones de km; el radar no la usa), `threat` (`Threat`: `LOW`, `MEDIUM`, `HIGH`, `EXTREME` solo para el jefe) y `radar_ship` (`RadarShip`: `RAIDER` incursor, `FANG` colmillo, `CRUSHER` triturador, `SPECTER` espectro, `MANTA` manta, `CLAW` tenaza, `BEETLE` escarabajo, `LANCE` lanza, `EXECUTIONER` verdugo; cada sector tiene la suya).
 - `WaveData`: `groups: Array[SpawnGroup]` (en orden de salida) y `health_multiplier: float` (1.0 por defecto; multiplica la vida máxima de todos los enemigos de la oleada, también los trozos de la Divisora; la recompensa no cambia).
 - `SpawnGroup`: naves iguales seguidas por un camino: `enemy_data: EnemyData`, `count: int` (1), `pause_after: float` (3,0 s desde su última nave hasta la primera del siguiente grupo; negativo si se solapan, p. ej. en varios caminos) y `path_index: int`. El primer grupo sale en el tiempo 0, que llega `WAVE_START_DELAY` después de lanzar la oleada. Como los tiempos son relativos, quitar naves o un grupo adelanta solo lo que va detrás.
 - `SpawnSpacing` (`scripts/resources/SpawnSpacing.gd`, un único recurso: `resources/spawn_spacing.tres`): la separación entre dos naves seguidas de un grupo depende solo de la velocidad de la nave (con la misma velocidad, la misma separación). `spacing_by_speed: Dictionary[int, float]` da, por `EnemyData.speed` (px/s), los segundos entre naves; `get_spacing(speed)` la devuelve y, si esa velocidad no está, avisa con `push_warning` (una vez por velocidad) y usa `DEFAULT_SPACING` (0,5 s). Se edita en el panel de balanceo, pestaña Enemigos, columna «Separación (s)»: cambia la entrada de esa velocidad, así que cambia a la vez todas las naves con esa velocidad (también se puede tocar en el `.tres` o en el inspector de Godot). Valores de partida (la separación que más se repetía en los grupos de 2 o más naves de cada velocidad antes de la tabla; en empate, la menor): 30 → 0,68; 35 → 0,5; 45 → 0,21; 50 → 0,5 (los trozos de la Divisora, que no salen en grupos); 60 → 0,18; 90 → 0,3; 100 → 1,0; 125 → 0,6; 150 → 0,4; 250 → 1,0. Con ellos cambió la separación de unos 620 de los ~840 grupos de 2 o más naves (en el nivel 1, todos: Darts de 0,25 a 0,4 s, Wasps y Frigates de 0,3 a 0,6 s y Corsairs de 0,35 a 1 s, así que sus oleadas son más largas).
@@ -95,15 +95,15 @@ Datos del radar:
 
 | Nivel | Sector | Distancia | Rumbo | Amenaza | Nave |
 |---|---|---|---|---|---|
-| 1 | Órbita Baja | 0,20 (800 km) | 315° | Baja | Incursor |
-| 2 | Campo Helado | 0,24 (960 km) | 150° | Baja | Incursor |
-| 3 | Cinturón Kepler | 0,30 (1.200 km) | 240° | Baja | Colmillo |
-| 4 | Grieta Roja | 0,36 (1.440 km) | 295° | Media | Triturador |
-| 5 | Nebulosa Gris | 0,42 (1.680 km) | 105° | Media | Triturador |
-| 6 | Paso del Eco | 0,48 (1.920 km) | 195° | Media | Triturador |
-| 7 | Deriva Tóxica | 0,54 (2.160 km) | 35° | Alta | Espectro |
-| 8 | Nido Exterior | 0,60 (2.400 km) | 270° | Alta | Colmillo |
-| 9 | Frontera Muerta | 0,66 (2.640 km) | 62° | Alta | Espectro |
+| 1 | Órbita Baja | 0,28 (20M de km) | 80° | Baja | Incursor |
+| 2 | Campo Helado | 0,34 (85M de km) | 195° | Baja | Manta |
+| 3 | Cinturón Kepler | 0,40 (160M de km) | 285° | Baja | Colmillo |
+| 4 | Grieta Roja | 0,46 (245M de km) | 325° | Media | Triturador |
+| 5 | Nebulosa Gris | 0,52 (340M de km) | 120° | Media | Tenaza |
+| 6 | Paso del Eco | 0,58 (445M de km) | 160° | Media | Escarabajo |
+| 7 | Deriva Tóxica | 0,64 (560M de km) | 255° | Alta | Espectro |
+| 8 | Nido Exterior | 0,70 (690M de km) | 35° | Alta | Lanza |
+| 9 | Frontera Muerta | 0,76 (830M de km) | 235° | Alta | Verdugo |
 
 ### Nivel de emergencia
 

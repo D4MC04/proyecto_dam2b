@@ -261,12 +261,7 @@ def build_table(cv, ys, xs):
     thickness(cv, face, TABLE_EDGE)
     prof = [OUT, OUT, (M3, M2, M1), (M2, M1, M0), M1, M1, (M2, M1, M1), M1, M1, M0, M0, D2, OUT, OUT]
     dist = bevel(cv, face, prof, body=S1)
-    # Proyectores en las cuatro esquinas.
-    EMIT = ["oooooooooooo", "ommmmmmmmmmo", "omhaaaaaahso", "omaccccccaso", "omacbbbbcaso", "omaccccccaso", "omssssssssso", "oooooooooooo"]
-    pal = {"o": OUT, "m": M2, "h": M3, "a": A1, "c": A2, "b": A3, "s": M0}
     q = quad_of(face)
-    for (x, y) in [(q["tl"] + 1, y0 + 1), (q["tr"] - 13, y0 + 1), (q["bl"] + 1, y1 - 9), (q["br"] - 13, y1 - 9)]:
-        cv.template(EMIT, pal, x, y)
     for X in range(X0 + 60, X1 - 60, 22):
         led_housing(cv, int(to_screen(X, y0 + 4)), y0 + 4, "C2", 0, 8, 2)
     inner = face & (dist >= len(prof))

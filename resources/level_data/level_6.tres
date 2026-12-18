@@ -33,5 +33,5 @@ radar_distance = 0.58
 radar_bearing = 160.0
 distance_mkm = 445
 threat = 1
-radar_ship = 2
+radar_ship = 6
 metadata/_custom_type_script = "uid://du40p5btlpgd0"

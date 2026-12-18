@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ## Uso: godot --headless --path . -s scripts/tools/make_radar_ships.gd
 ##
-## Cuatro naves de 16x16 sacadas de las plantillas de texto de abajo (un carácter por píxel):
+## Nueve naves de 16x16, una por sector, sacadas de las plantillas de texto de abajo (un carácter por píxel):
 ## X = casco, o = ojo. El casco va en grises (luz arriba, sombra abajo) con contorno, para teñirlo
 ## con `modulate` según el estado del contacto; los ojos son un hueco oscuro en el casco. Cada nave
 ## tiene además un `_eyes.png` con solo los ojos en blanco, que el radar pinta encima en rojo y hace
@@ -62,6 +62,62 @@ const PATTERNS: Dictionary[String, Array] = {
 		"X.XX.X.XX.X",
 		"X.X..X..X.X",
 		"..X.....X..",
+	],
+	# Manta: alas anchas y cola
+	"manta": [
+		".....X.....",
+		"....XXX....",
+		"..XXXXXXX..",
+		".XXoXXXoXX.",
+		"XXXXXXXXXXX",
+		"XX..XXX..XX",
+		"X....X....X",
+		".....X.....",
+	],
+	# Tenaza: pinzas abiertas hacia arriba
+	"claw": [
+		".XX.....XX.",
+		"XX.......XX",
+		"X..X...X..X",
+		"XX.XXXXX.XX",
+		".XXXoXoXXX.",
+		"...XXXXX...",
+		"..X.XXX.X..",
+		".X...X...X.",
+	],
+	# Escarabajo: redondo, con antenas y patas a los lados
+	"beetle": [
+		"...X...X...",
+		"....XXX....",
+		"X.XXXXXXX.X",
+		".XXoXXXoXX.",
+		"X.XXXXXXX.X",
+		".XXXXXXXXX.",
+		"X..XXXXX..X",
+		"....X.X....",
+	],
+	# Lanza: fina y alta, con aletas en flecha
+	"lance": [
+		".....X.....",
+		"....XXX....",
+		"....XXX....",
+		"...XoXoX...",
+		"...XXXXX...",
+		".X.XXXXX.X.",
+		".XXXXXXXXX.",
+		"XX..XXX..XX",
+		"X...X.X...X",
+	],
+	# Verdugo: pesado, con cuernos y ojos grandes
+	"executioner": [
+		"X.........X",
+		"XX..XXX..XX",
+		".XXXXXXXXX.",
+		".XXXXXXXXX.",
+		".XooXXXooX.",
+		".XXXXXXXXX.",
+		"..XXX.XXX..",
+		"..X.X.X.X..",
 	],
 }
 
