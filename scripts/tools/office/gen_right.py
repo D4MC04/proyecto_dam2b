@@ -1,6 +1,6 @@
-# Genera los PNG de la vista derecha de la oficina, píxel a píxel: la habitación con dos apliques,
-# la vitrina en perspectiva con su peana e insignia, el cristal y las medallas (una por familia de
-# color y el hueco de las que faltan). Mismo método que gen_center.py.
+# Genera los PNG de la vista derecha de la oficina, píxel a píxel: la habitación, la vitrina en
+# perspectiva con su peana e insignia, el cristal, las medallas (una por familia de color y el hueco de
+# las que faltan) y, a su lado, el monitor de stats. Mismo método que gen_center.py.
 import json, math, os
 import numpy as np
 from pixkit import *
@@ -8,44 +8,21 @@ from pixkit import *
 ys, xs = np.mgrid[0:H, 0:W]
 
 # La peana va del suelo a la pared; la vitrina está de pie sobre ella, separada de la pared.
-CASE = (267, 80, 693, 408)        # marco de fuera (abajo: donde apoya en la tapa de la peana)
-OPEN = (283, 104, 677, 392)       # hueco del cristal
+CASE_X0, CASE_W = 82, 332         # la vitrina cabe justa con las filas de 4 medallas
+CASE_Y0, CASE_Y1 = 80, 408
+CASE = (CASE_X0, CASE_Y0, CASE_X0 + CASE_W, CASE_Y1)  # marco de fuera (abajo: donde apoya en la tapa de la peana)
+OPEN = (CASE[0] + 16, CASE_Y0 + 24, CASE[2] - 16, CASE_Y1 - 16)  # hueco del cristal
 DEPTH = 0.94                      # el fondo, escalado hacia el punto de fuga
-BASE_WALL = 392                   # la tapa de la peana toca la pared aquí
-BASE_TOP = 414                    # canto delantero de la tapa
-BASE = (225, 735, 506)            # frente: x0, x1, abajo
-BASE_BACK = (275, 685)            # tapa: ancho junto a la pared
-SCONCES = (150, 810)
+BASE_TOP = CASE_Y1 + 6            # canto delantero de la tapa
+BASE_WALL = BASE_TOP - 22         # la tapa de la peana toca la pared aquí
+BASE_OVER = 26                    # lo que sobresale la peana a cada lado de la vitrina
+BASE = (CASE[0] - BASE_OVER, CASE[2] + BASE_OVER, 506)  # frente: x0, x1, abajo
+BASE_BACK = tuple(int(round(to_vp_at(x, BASE_TOP, BASE_WALL)[0])) for x in BASE[:2])  # tapa: ancho junto a la pared
+STATS = (524, 87, 376, 330)       # monitor de stats, a la derecha de la vitrina
 
 
 def quad(pts):
     return poly_mask(pts)
-
-
-def build_sconces(cv):
-    for sx in SCONCES:
-        # Luz cálida en la pared, arriba y abajo de la pantalla.
-        for (y0, y1, up) in ((112, 186, True), (208, 290, False)):
-            yy = (ys - y0) / (y1 - y0)
-            near = (1 - yy) if up else yy
-            spread = 10 + (y1 - ys if up else ys - y0) * 0.45
-            cone = (ys >= y0) & (ys < y1) & (np.abs(xs - sx) < spread)
-            level_a = np.clip((1 - near) * 7, 0, 16) * (1 - np.abs(xs - sx) / np.maximum(spread, 1))
-            wall = np.all(cv.px[..., :3] != OUT[:3], axis=-1)
-            cv.px[cone & wall & bayer_mask(level_a * 0.9)] = A0
-            cv.px[cone & wall & bayer_mask(level_a * 0.2)] = A1
-        # Placa de pared y pantalla de metal con la luz arriba y abajo.
-        plate = rect_mask(sx - 6, 176, sx + 6, 218)
-        drop_shadow(cv, plate)
-        bevel(cv, plate, [OUT, (M2, M1, M0)], body=M0)
-        shade = quad([(sx - 13, 186), (sx + 13, 186), (sx + 10, 208), (sx - 10, 208)])
-        drop_shadow(cv, shade)
-        bevel(cv, shade, [OUT, OUT, (M3, M2, M0), (M2, M1, M0)], body=M1)
-        cv.rect(sx - 10, 185, 20, 2, A3)
-        cv.rect(sx - 9, 183, 18, 2, A2)
-        cv.rect(sx - 8, 208, 16, 2, A2)
-        cv.rect(sx - 7, 210, 14, 1, A1)
-        rivet(cv, sx, 197, light=True)
 
 
 def build_case(cv):
@@ -67,15 +44,16 @@ def build_case(cv):
     back = rect_mask(bx0, by0, bx1 + 1, by1 + 1)
     cv.px[back] = VEL
     # Acolchado en rombos, con botones.
-    u = (xs - 480) + (ys - 300)
-    v = (xs - 480) - (ys - 300)
+    acx, acy = (bx0 + bx1) // 2, 300
+    u = (xs - acx) + (ys - acy)
+    v = (xs - acx) - (ys - acy)
     STEP = 28
     lines = back & ((np.mod(u, STEP) < 2) | (np.mod(v, STEP) < 2))
     cv.px[lines] = VEL0
     cv.px[back & ((np.mod(u, STEP) == 2) | (np.mod(v, STEP) == 2))] = VEL2
     for i in range(-20, 21):
         for j in range(-20, 21):
-            px_, py_ = 480 + (i * STEP + j * STEP) / 2, 300 + (i * STEP - j * STEP) / 2
+            px_, py_ = acx + (i * STEP + j * STEP) / 2, acy + (i * STEP - j * STEP) / 2
             if bx0 + 3 < px_ < bx1 - 3 and by0 + 3 < py_ < by1 - 3:
                 cv.template(["oo.", "ohs", ".ss"], {"o": VEL0, "h": VEL2, "s": D2}, int(px_) - 1, int(py_) - 1)
     # Luz cálida de arriba sobre el terciopelo.
@@ -135,7 +113,13 @@ def build_case(cv):
     for (rx, ry) in ((x0 + 8, y0 + 18), (x1 - 9, y0 + 18), (x0 + 8, y1 - 9), (x1 - 9, y1 - 9)):
         rivet(cv, rx, ry)
 
-    # --- Peana: la tapa de arriba se ve a los lados y delante de la vitrina, que está de pie encima.
+    build_base(cv, case, base_top, base_front)
+    return (bx0, by0, bx1, by1)
+
+
+def build_base(cv, case, base_top, base_front):
+    """Peana: la tapa de arriba se ve a los lados y delante de la vitrina, que está de pie encima."""
+    x0, y0, x1, y1 = CASE
     top_vis = base_top & ~case
     bevel(cv, top_vis, [OUT, (D6, D6, D5)], body=D5)
     cv.px[top_vis & (ys == BASE_WALL)] = OUT
@@ -155,8 +139,7 @@ def build_case(cv):
     bevel(cv, panel, [OUT, (D6, D4, OUT), (D5, D3, D2)], body=D3, sunk=True)
     for (rx, ry) in ((BASE[0] + 14, BASE_TOP + 16), (BASE[1] - 15, BASE_TOP + 16), (BASE[0] + 14, BASE[2] - 14), (BASE[1] - 15, BASE[2] - 14)):
         rivet(cv, rx, ry)
-    insignia(cv, 480, (BASE_TOP + 16 + BASE[2] - 14) // 2)
-    return (bx0, by0, bx1, by1)
+    insignia(cv, (BASE[0] + BASE[1]) // 2, (BASE_TOP + 16 + BASE[2] - 14) // 2)
 
 
 def insignia(cv, cx, cy):
@@ -425,12 +408,13 @@ def medal_positions():
     """Filas de 4, 3 y 4, centradas y escalonadas medio paso, sin solaparse y con margen en el fondo."""
     ox0, oy0, ox1, oy1 = OPEN
     by0, by1 = to_vp(ox0, oy0, DEPTH)[1], to_vp(ox1, oy1, DEPTH)[1]
+    cx = int(round((to_vp(ox0, oy0, DEPTH)[0] + to_vp(ox1, oy1, DEPTH)[0]) / 2))
     pitch, gap = 66, 11
     top0 = int(round((by0 + by1) / 2 - (3 * MH + 2 * gap) / 2))
     pos = []
     for row, n in enumerate((4, 3, 4)):
         for i in range(n):
-            pos.append([480 + int(round((i - (n - 1) / 2) * pitch)), top0 + row * (MH + gap)])
+            pos.append([cx + int(round((i - (n - 1) / 2) * pitch)), top0 + row * (MH + gap)])
     return pos
 
 
@@ -447,11 +431,42 @@ def build_glass():
     cv.save("case_glass.png")
 
 
+# ---------------------------------------------------------------- pantalla de stats
+def build_stats(cv):
+    x, y, w, h = STATS
+    d, k = chamfer_terms(xs, ys, x, y, x + w, y + h, tl=10, br=10)
+    m = d <= 0
+    drop_shadow(cv, m)
+    shade_by_profile(cv, m & (-d < 5), -d, k, [OUT, OUT, (D6, D5, D2), (D6, D5, D2), (D5, D4, D2)], [0, 1, 4], [5, 6])
+    cv.px[m & (-d >= 5)] = D4
+    # Pantalla hundida: el canto de arriba en sombra.
+    bx, by, bw, bh = x + 16, y + 16, w - 32, h - 56
+    sm = rect_mask(bx, by, bx + bw, by + bh)
+    bevel(cv, sm, [OUT, (D6, D4, OUT), (D5, D3, OUT), OUT], body=S1, sunk=True)
+    screen = [bx + 4, by + 4, bw - 8, bh - 8]
+    # Remaches de las esquinas.
+    for (rx, ry) in ((x + 9, y + 9), (x + w - 10, y + 9), (x + 9, y + h - 10), (x + w - 10, y + h - 10)):
+        rivet(cv, rx, ry)
+    # Labio de abajo: rejilla del altavoz y pilotos.
+    ly = by + bh + 10
+    for i in range(18):
+        gx = x + w // 2 - 107 + i * 12
+        cv.rect(gx, ly, 8, 14, OUT)
+        cv.rect(gx, ly + 12, 8, 2, D5)
+        cv.rect(gx + 1, ly + 1, 6, 1, D2)
+    for i, col in enumerate(("G2", "C2")):
+        led_housing(cv, x + 26 + i * 10, ly + 5, col, 0 if i == 0 else 2.2, 6, 3)
+    led_housing(cv, x + w - 34, ly + 5, "A2", 1.1, 6, 3)
+    return screen
+
+
 def main():
     cv = build_side_room()
-    build_sconces(cv)
     back = build_case(cv)
+    screen = build_stats(cv)
     cv.save("right_static.png")
+    # Continuación falsa por la derecha (zoom al monitor de stats): la habitación, que sigue igual.
+    save_ext(build_side_room(EXT_BUILD_W), "right_ext.png")
     build_glass()
     for ach_id, fam in ACH:
         build_medal(ach_id, fam)
@@ -461,6 +476,8 @@ def main():
         "base": [BASE[0], BASE_TOP, BASE[1], BASE[2]],
         "medal": {"w": MW, "h": MH, "disc_cy": DISC_CY, "r": 22},
         "medals": medal_positions(),
+        "stats": {"rect": list(STATS), "screen": screen},
+        "leds": LEDS,
     }
     print("ok derecha")
     return meta

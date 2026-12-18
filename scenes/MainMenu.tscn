@@ -40,7 +40,7 @@
 [ext_resource type="Script" path="res://scripts/main_menu/AccessCloseUp.gd" id="55_access_close"]
 [ext_resource type="Script" path="res://scripts/main_menu/AccessPanel.gd" id="56_access_panel"]
 [ext_resource type="Script" path="res://scripts/main_menu/DiscoBall.gd" id="57_disco_ball"]
-[ext_resource type="Texture2D" path="res://assets/sprites/office/left_ext.png" id="58_left_continuation"]
+[ext_resource type="Texture2D" path="res://assets/sprites/office/right_ext.png" id="58_left_continuation"]
 [ext_resource type="Texture2D" path="res://assets/sprites/office/center_ext.png" id="59_center_continuation"]
 [ext_resource type="Script" path="res://scripts/main_menu/TiltedScreen.gd" id="60_tilted_screen"]
 
@@ -144,15 +144,6 @@ offset_bottom = 540.0
 mouse_filter = 2
 texture = ExtResource("38_left_room")
 
-[node name="RoomContinuation" type="TextureRect" parent="Office/Views/LeftView"]
-visible = false
-layout_mode = 0
-offset_left = 960.0
-offset_right = 1056.0
-offset_bottom = 540.0
-mouse_filter = 2
-texture = ExtResource("58_left_continuation")
-
 [node name="Lights" type="Control" parent="Office/Views/LeftView"]
 layout_mode = 3
 anchors_preset = 0
@@ -165,9 +156,9 @@ view = 0
 [node name="ExitDoor" type="Control" parent="Office/Views/LeftView"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 93.0
+offset_left = 272.0
 offset_top = 135.0
-offset_right = 438.0
+offset_right = 617.0
 offset_bottom = 466.0
 script = ExtResource("32_door")
 show_brackets = false
@@ -175,9 +166,9 @@ show_brackets = false
 [node name="Plane" type="TextureRect" parent="Office/Views/LeftView/ExitDoor"]
 clip_children = 1
 layout_mode = 0
-offset_left = -93.0
+offset_left = -272.0
 offset_top = -135.0
-offset_right = 867.0
+offset_right = 688.0
 offset_bottom = 405.0
 mouse_filter = 2
 texture = ExtResource("42_door_plane")
@@ -205,9 +196,9 @@ texture = ExtResource("45_leaf_right")
 
 [node name="Seam" type="TextureRect" parent="Office/Views/LeftView/ExitDoor"]
 layout_mode = 0
-offset_left = -93.0
+offset_left = -272.0
 offset_top = -135.0
-offset_right = 867.0
+offset_right = 688.0
 offset_bottom = 405.0
 mouse_filter = 2
 texture = ExtResource("46_seam")
@@ -215,9 +206,9 @@ texture = ExtResource("46_seam")
 [node name="FrameGlow" type="TextureRect" parent="Office/Views/LeftView/ExitDoor"]
 visible = false
 layout_mode = 0
-offset_left = -93.0
+offset_left = -272.0
 offset_top = -135.0
-offset_right = 867.0
+offset_right = 688.0
 offset_bottom = 405.0
 mouse_filter = 2
 texture = ExtResource("47_frame_glow")
@@ -225,9 +216,9 @@ texture = ExtResource("47_frame_glow")
 [node name="AccessLight" type="TextureRect" parent="Office/Views/LeftView/ExitDoor"]
 visible = false
 layout_mode = 0
-offset_left = -93.0
+offset_left = -272.0
 offset_top = -135.0
-offset_right = 867.0
+offset_right = 688.0
 offset_bottom = 405.0
 mouse_filter = 2
 texture = ExtResource("48_access_light")
@@ -235,27 +226,18 @@ texture = ExtResource("48_access_light")
 [node name="Lights" type="Control" parent="Office/Views/LeftView/ExitDoor"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = -93.0
+offset_left = -272.0
 offset_top = -135.0
-offset_right = 867.0
+offset_right = 688.0
 offset_bottom = 405.0
 mouse_filter = 2
-
-[node name="CombatScoreboard" type="Control" parent="Office/Views/LeftView"]
-layout_mode = 3
-anchors_preset = 0
-offset_left = 524.0
-offset_top = 87.0
-offset_right = 900.0
-offset_bottom = 417.0
-script = ExtResource("33_scoreboard")
 
 [node name="AccessPanel" type="Control" parent="Office/Views/LeftView"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 456.0
+offset_left = 635.0
 offset_top = 230.0
-offset_right = 508.0
+offset_right = 687.0
 offset_bottom = 342.0
 script = ExtResource("56_access_panel")
 
@@ -337,14 +319,41 @@ offset_bottom = 540.0
 mouse_filter = 2
 texture = ExtResource("40_right_room")
 
+[node name="RoomContinuation" type="TextureRect" parent="Office/Views/RightView"]
+visible = false
+layout_mode = 0
+offset_left = 960.0
+offset_right = 1056.0
+offset_bottom = 540.0
+mouse_filter = 2
+texture = ExtResource("58_left_continuation")
+
+[node name="Lights" type="Control" parent="Office/Views/RightView"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 960.0
+offset_bottom = 540.0
+mouse_filter = 2
+script = ExtResource("37_lights")
+view = 2
+
 [node name="MedalCase" type="Control" parent="Office/Views/RightView"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 225.0
+offset_left = 56.0
 offset_top = 74.0
-offset_right = 735.0
+offset_right = 440.0
 offset_bottom = 506.0
 script = ExtResource("31_medals")
+
+[node name="CombatScoreboard" type="Control" parent="Office/Views/RightView"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 524.0
+offset_top = 87.0
+offset_right = 900.0
+offset_bottom = 417.0
+script = ExtResource("33_scoreboard")
 
 [node name="DiscoBall" type="Control" parent="Office"]
 visible = false
@@ -768,7 +777,7 @@ render_target_update_mode = 4
 [connection signal="pressed" from="Office/Views/LeftView/ExitDoor" to="." method="_on_exit_door_pressed"]
 [connection signal="pressed" from="Office/Views/CenterView/RadarConsole" to="." method="_on_radar_console_pressed"]
 [connection signal="pressed" from="Office/Views/CenterView/ArchiveTablet" to="." method="_on_archive_tablet_pressed"]
-[connection signal="pressed" from="Office/Views/LeftView/CombatScoreboard" to="." method="_on_combat_scoreboard_pressed"]
+[connection signal="pressed" from="Office/Views/RightView/CombatScoreboard" to="." method="_on_combat_scoreboard_pressed"]
 [connection signal="pressed" from="Office/Views/CenterView/OptionsConsole" to="." method="_on_options_console_pressed"]
 [connection signal="back_pressed" from="StatsCloseUp" to="." method="_close_panel"]
 [connection signal="pressed" from="Office/Views/LeftView/AccessPanel" to="." method="_on_access_panel_pressed"]

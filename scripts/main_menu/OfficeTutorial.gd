@@ -8,7 +8,7 @@ extends Control
 ## todo el rato: al girar a un lado su recuadro baja, para no tapar lo que hay allí, y al volver sube.
 ## No se salta. Hecho, no vuelve a salir en la ranura; si se sale a medias, vuelve a empezar.
 
-enum Step { WELCOME, RADAR, NAVEDEX, OPTIONS, TURN, STATS, DOOR, MEDALS, OTHER_SIDE, BACK, DONE }
+enum Step { WELCOME, RADAR, NAVEDEX, OPTIONS, TURN, DOOR, MEDALS, STATS, OTHER_SIDE, BACK, DONE }
 
 # Una clave de textos.csv por paso, con sus pausas y saltos de página (ver DialogText).
 const TEXTS: Dictionary[Step, String] = {
@@ -17,9 +17,9 @@ const TEXTS: Dictionary[Step, String] = {
 	Step.NAVEDEX: "OFFICE_TUTORIAL_NAVEDEX",
 	Step.OPTIONS: "OFFICE_TUTORIAL_OPTIONS",
 	Step.TURN: "OFFICE_TUTORIAL_TURN",
-	Step.STATS: "OFFICE_TUTORIAL_STATS",
 	Step.DOOR: "OFFICE_TUTORIAL_DOOR",
 	Step.MEDALS: "OFFICE_TUTORIAL_MEDALS",
+	Step.STATS: "OFFICE_TUTORIAL_STATS",
 	Step.OTHER_SIDE: "OFFICE_TUTORIAL_OTHER_SIDE",
 	Step.BACK: "OFFICE_TUTORIAL_BACK",
 	Step.DONE: "OFFICE_TUTORIAL_DONE",
@@ -33,7 +33,7 @@ const NEXT_STEP: Dictionary[Step, Step] = {
 	Step.RADAR: Step.NAVEDEX,
 	Step.NAVEDEX: Step.OPTIONS,
 	Step.OPTIONS: Step.TURN,
-	Step.STATS: Step.DOOR,
+	Step.MEDALS: Step.STATS,
 }
 # Pasos que esperan a que el jugador gire la silla; solo en ellos se puede girar.
 const TURN_STEPS: Array[Step] = [Step.TURN, Step.OTHER_SIDE, Step.BACK]
@@ -146,7 +146,7 @@ func on_turned(side: int) -> void:
 	_side = side
 	if side != 0:
 		_seen[0 if side < 0 else 1] = true
-		_enter(Step.STATS if side < 0 else Step.MEDALS)
+		_enter(Step.DOOR if side < 0 else Step.MEDALS)
 	elif _step == Step.BACK:
 		_enter(Step.DONE)
 
@@ -202,7 +202,7 @@ func _talk_done() -> bool:
 
 # Paso que sigue al actual con un clic. Al acabar un lado, girar al otro o, vistos los dos, al centro.
 func _next_step() -> Step:
-	if _step == Step.DOOR or _step == Step.MEDALS:
+	if _step == Step.DOOR or _step == Step.STATS:
 		return Step.BACK if _seen[0] and _seen[1] else Step.OTHER_SIDE
 	return NEXT_STEP[_step]
 

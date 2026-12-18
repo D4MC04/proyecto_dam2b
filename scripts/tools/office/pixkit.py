@@ -11,7 +11,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT_DIR = os.path.join(ROOT, "assets", "sprites", "office")
 os.makedirs(OUT_DIR, exist_ok=True)
 W, H = 960, 540
-# Continuación falsa de las vistas por la derecha (left_ext.png, center_ext.png): al acercarse al
+# Continuación falsa de las vistas por la derecha (center_ext.png, right_ext.png): al acercarse al
 # monitor de stats o a la consola de opciones se ve un poco más allá del borde derecho de la vista (72 px
 # como mucho), y ahí MainMenu enseña esto en vez del borde de la vista de al lado. Se dibuja con la
 # habitación más ancha (EXT_BUILD_W, para que las placas de después no acaben en el borde del lienzo)

@@ -56,8 +56,8 @@ const LIGHT_SHOW_COOLDOWN: float = 60.0
 @onready var views: Control = $Office/Views
 @onready var center_view: Control = $Office/Views/CenterView
 @onready var right_view: Control = $Office/Views/RightView
-# Continuación falsa de la vista izquierda y de la central por la derecha (ver _show_continuation()).
-@onready var left_continuation: TextureRect = $Office/Views/LeftView/RoomContinuation
+# Continuación falsa de la vista central y de la derecha por la derecha (ver _show_continuation()).
+@onready var right_continuation: TextureRect = $Office/Views/RightView/RoomContinuation
 @onready var center_continuation: TextureRect = $Office/Views/CenterView/RoomContinuation
 @onready var center_lights: OfficeLights = $Office/Views/CenterView/Lights
 @onready var medal_case: MedalCase = $Office/Views/RightView/MedalCase
@@ -78,7 +78,7 @@ const LIGHT_SHOW_COOLDOWN: float = 60.0
 # Pista "ESC para volver" de Sectores: va fuera de la pantalla de la mesa (no se ve desde la oficina)
 # y solo sale de cerca.
 @onready var sectors_esc_hint: Label = $SectorsEscHint
-@onready var combat_scoreboard: CombatScoreboard = $Office/Views/LeftView/CombatScoreboard
+@onready var combat_scoreboard: CombatScoreboard = $Office/Views/RightView/CombatScoreboard
 @onready var stats_close_up: StatsCloseUp = $StatsCloseUp
 @onready var access_panel: AccessPanel = $Office/Views/LeftView/AccessPanel
 @onready var access_close_up: AccessCloseUp = $AccessCloseUp
@@ -370,10 +370,12 @@ func _zoom_office(focus: Vector2, final_scale: Vector2, target: Vector2, amount:
 # Al acercarse a un objeto pegado al borde derecho de su vista (el monitor de stats, la consola de
 # opciones) se ve un poco más allá del borde: mientras dura el zoom (`amount` > 0) la vista de al lado
 # se oculta y en su lugar se ve `continuation`, la habitación de la vista que sigue (pared, techo, suelo,
-# consola), dibujada por los generadores de la oficina como si la vista fuera más ancha.
+# consola), dibujada por los generadores de la oficina como si la vista fuera más ancha. La vista derecha
+# no tiene vecina (`neighbor` null): su continuación tapa el fondo de detrás.
 func _show_continuation(continuation: TextureRect, neighbor: Control, amount: float) -> void:
 	continuation.visible = amount > 0.0
-	neighbor.visible = not continuation.visible
+	if neighbor:
+		neighbor.visible = not continuation.visible
 
 # --- Mesa del radar ------------------------------------------------------------------------
 
@@ -507,15 +509,15 @@ func _set_options_zoom(amount: float) -> void:
 
 # --- Monitor de stats ----------------------------------------------------------------------
 
-# Zoom de 0 a 1: el monitor de la vista izquierda se acerca, a StatsCloseUp.BODY_SCALE, hasta que su
+# Zoom de 0 a 1: el monitor de la vista derecha se acerca, a StatsCloseUp.BODY_SCALE, hasta que su
 # pantalla ocupa la de StatsCloseUp (en píxeles enteros, como de cerca). No cambia de pantalla: lo que se
 # ve de cerca es la oficina acercada, y StatsCloseUp, que no pinta nada, solo aparece al final para el ratón.
 func _set_stats_zoom(amount: float) -> void:
-	var screen: Array = OfficeLayout.LEFT.stats.screen
+	var screen: Array = OfficeLayout.RIGHT.stats.screen
 	_zoom_office(Vector2(screen[0], screen[1]), Vector2.ONE * StatsCloseUp.BODY_SCALE,
 			stats_close_up.get_screen_rect().position, amount, true)
 	stats_close_up.visible = amount >= 1.0
-	_show_continuation(left_continuation, center_view, amount)
+	_show_continuation(right_continuation, null, amount)
 
 # --- Panel de acceso -----------------------------------------------------------------------
 
