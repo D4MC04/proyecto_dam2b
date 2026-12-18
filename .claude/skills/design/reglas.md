@@ -78,6 +78,8 @@ Sacado de desmontar las tres que funcionan (Cañón doble, Lanzacohetes y Rail) 
 - Nada cambia de tamaño ni de sitio al cambiar el contenido (textos, páginas, valores): se reserva el sitio del caso más grande.
 - Los planetas y cuerpos grandes de un fondo no tocan el borde de la pantalla: margen de 24 px, anillos incluidos (ni cortados por el borde ni pegados a él). Dentro de un marco, como la ventana de la oficina, la esfera va centrada en el hueco y los anillos sí pueden salirse. Ejemplo: los planetas del inicio y de la oficina en las paletas de los fondos.
 
+- Un mueble que se aparta del centro de la vista conserva su forma de frente: su tapa y sus cantos se ven igual a los dos lados, aunque la perspectiva real los torciera; una cuña de un solo lado se lee como un bulto. Ejemplo: la tapa de la peana de la vitrina al moverla a la izquierda de la vista derecha.
+
 ### Animación
 - Una torreta o una nave, se enseñe donde se enseñe (UI, menús, fichas, hologramas, vistas previas), va con su animación de reposo en bucle (torreta: base y cañón; nave: el motor de `up`), nunca un frame suelto. Se usa `IdlePreview` (o sus estáticas `idle_animation`/`play_idle` en sprites o dibujos sueltos). Ejemplo: el escáner de la ficha y las celdas de oleadas enseñaban un frame quieto.
 - Las animaciones en bucle cierran: el último frame enlaza con el primero sin salto.

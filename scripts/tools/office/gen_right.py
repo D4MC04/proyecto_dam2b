@@ -17,7 +17,9 @@ BASE_TOP = CASE_Y1 + 6            # canto delantero de la tapa
 BASE_WALL = BASE_TOP - 22         # la tapa de la peana toca la pared aquí
 BASE_OVER = 26                    # lo que sobresale la peana a cada lado de la vitrina
 BASE = (CASE[0] - BASE_OVER, CASE[2] + BASE_OVER, 506)  # frente: x0, x1, abajo
-BASE_BACK = tuple(int(round(to_vp_at(x, BASE_TOP, BASE_WALL)[0])) for x in BASE[:2])  # tapa: ancho junto a la pared
+# Tapa: ancho junto a la pared, simétrica (8 px por dentro de la vitrina a cada lado), aunque la vitrina
+# no esté en el centro: con la perspectiva real sube una cuña por un lado.
+BASE_BACK = (CASE[0] + 8, CASE[2] - 8)
 STATS = (524, 87, 376, 330)       # monitor de stats, a la derecha de la vitrina
 
 
