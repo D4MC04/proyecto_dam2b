@@ -165,7 +165,6 @@ Estilo propio (torretas, enemigos nuevos, estación, tileset de espacio). Cada s
 | Tornillos (3x3) y rejilla de altavoz | `#343a4a`, con luz `#96a2b6` en los tornillos |
 | Pantalla | líneas de barrido alternas `#08111f` y `#060d18`; corchetes de las esquinas `#40e0f0` |
 | Cabeceras `// TEXTO` | texto `#40e0f0`; regla de marcas `#1c7496` |
-| Pie de la barra izquierda ("MK3") | `#1c7496` |
 | Ficha: esquinas del icono y etiqueta de tipo | cian `#40e0f0` en todas las torretas, rojo `#f0323c` en todos los enemigos |
 | Filas de stat | fondos alternos `#0b2132` y `#091d2c`; nombre `#5a7a96`; valor `#cce6ff` |
 | Ficha | nombre del objetivo `#befaff`; descripción `#5a7a96` |
