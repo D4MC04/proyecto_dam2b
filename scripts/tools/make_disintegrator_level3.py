@@ -4,8 +4,8 @@ Uso (desde la raíz del proyecto):
 	python scripts/tools/make_disintegrator_level3.py
 	python scripts/tools/make_disintegrator_level3.py --preview=<carpeta>   # escribe ahí en vez de en assets/
 
-Escribe en assets/sprites/turrets/disintegrator_level3/: disint_base.png (copia de la
-placa del Aniquilador), disint_cannon_idle_sheet.png (4 frames: todo apagado y un brillo
+Escribe en assets/sprites/turrets/disintegrator_level3/: disint_base.png (la placa
+del Reactor, que no se regenera), disint_cannon_idle_sheet.png (4 frames: todo apagado y un brillo
 que cruza el cristal), disint_cannon_fire_l1/l2/l3_sheet.png (2 frames que laten: tubos
 traseros, más los delanteros, más el núcleo), disint_full_up.png (icono: placa con el
 cañón en reposo) y disint_transform_sheet.png (mejora desde el Aniquilador, 58 frames de 64x64
@@ -523,14 +523,17 @@ def main() -> None:
 		if arg.startswith("--preview="):
 			out_dir = arg.split("=", 1)[1]
 	os.makedirs(out_dir, exist_ok=True)
-	# La placa no cambia: copia de la del Aniquilador
-	shutil.copyfile(os.path.join(SRC_DIR, "disint_base.png"), os.path.join(out_dir, "disint_base.png"))
+	# La placa es la del Reactor, con sus cuatro cruces (la del Aniquilador ya no tiene las de delante):
+	# no se toca, solo se copia al ensayar en otra carpeta
+	own_base = os.path.join(OUT_DIR, "disint_base.png")
+	if out_dir != OUT_DIR:
+		shutil.copyfile(own_base, os.path.join(out_dir, "disint_base.png"))
 	idle = [draw_cannon(0, 0, g) for g in GLINT_STEPS]
 	sheet(idle).save(os.path.join(out_dir, "disint_cannon_idle_sheet.png"))
 	for level in (1, 2, 3):
 		frames = [draw_cannon(level, f) for f in range(FIRE_FRAMES)]
 		sheet(frames).save(os.path.join(out_dir, "disint_cannon_fire_l%d_sheet.png" % level))
-	icon = Image.open(os.path.join(SRC_DIR, "disint_base.png")).convert("RGBA")
+	icon = Image.open(own_base).convert("RGBA")
 	icon.alpha_composite(draw_cannon(0, 0))
 	icon.save(os.path.join(out_dir, "disint_full_up.png"))
 	# Mejora del Aniquilador al Reactor
