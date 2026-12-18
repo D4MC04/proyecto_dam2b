@@ -31,8 +31,8 @@ const WELCOME_WON_TEXT: String = "OFFICE_TUTORIAL_WELCOME_WON"
 const NEXT_STEP: Dictionary[Step, Step] = {
 	Step.WELCOME: Step.RADAR,
 	Step.RADAR: Step.NAVEDEX,
-	Step.NAVEDEX: Step.OPTIONS,
-	Step.OPTIONS: Step.TURN,
+	Step.NAVEDEX: Step.TURN,
+	Step.DOOR: Step.OPTIONS,
 	Step.MEDALS: Step.STATS,
 }
 # Pasos que esperan a que el jugador gire la silla; solo en ellos se puede girar.
@@ -202,7 +202,7 @@ func _talk_done() -> bool:
 
 # Paso que sigue al actual con un clic. Al acabar un lado, girar al otro o, vistos los dos, al centro.
 func _next_step() -> Step:
-	if _step == Step.DOOR or _step == Step.STATS:
+	if _step == Step.OPTIONS or _step == Step.STATS:
 		return Step.BACK if _seen[0] and _seen[1] else Step.OTHER_SIDE
 	return NEXT_STEP[_step]
 
