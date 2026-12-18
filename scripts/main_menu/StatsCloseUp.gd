@@ -2,7 +2,7 @@ class_name StatsCloseUp
 extends Control
 
 # Monitor de stats de cerca: las estadísticas del menú principal. MainMenu acerca la oficina al monitor de
-# la pared izquierda (CombatScoreboard) a BODY_SCALE, y lo que se ve de cerca es ese mismo monitor: la
+# la pared derecha (CombatScoreboard) a BODY_SCALE, y lo que se ve de cerca es ese mismo monitor: la
 # pantalla, pintada por StatsPainter a escala 1 / BODY_SCALE, queda a escala 1, así que no hay cambio de
 # pantalla. Este nodo no pinta nada: aparece encima al final del zoom solo para el ratón. Con él encima
 # de una barra se lee el nombre de la torreta (lo pinta el monitor, que comparte el StatsPainter).
@@ -23,8 +23,8 @@ var painter: StatsPainter
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var m: Array = OfficeLayout.LEFT.stats.rect
-	var s: Array = OfficeLayout.LEFT.stats.screen
+	var m: Array = OfficeLayout.RIGHT.stats.rect
+	var s: Array = OfficeLayout.RIGHT.stats.screen
 	var monitor: Rect2i = Rect2i(m[0], m[1], m[2], m[3])
 	var body_size: Vector2i = Vector2i((Vector2(monitor.size) * BODY_SCALE).round())
 	@warning_ignore("integer_division")

@@ -11,7 +11,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT_DIR = os.path.join(ROOT, "assets", "sprites", "office")
 os.makedirs(OUT_DIR, exist_ok=True)
 W, H = 960, 540
-# Continuación falsa de las vistas por la derecha (left_ext.png, center_ext.png): al acercarse al
+# Continuación falsa de las vistas por la derecha (center_ext.png) y de la derecha por la izquierda (right_ext.png): al acercarse al
 # monitor de stats o a la consola de opciones se ve un poco más allá del borde derecho de la vista (72 px
 # como mucho), y ahí MainMenu enseña esto en vez del borde de la vista de al lado. Se dibuja con la
 # habitación más ancha (EXT_BUILD_W, para que las placas de después no acaben en el borde del lienzo)
@@ -72,9 +72,10 @@ class Canvas:
         Image.fromarray(self.px, "RGBA").save(os.path.join(OUT_DIR, name))
 
 
-def save_ext(cv, name):
-    """Guarda las EXT_W columnas de `cv` que van después del borde derecho de la vista."""
-    Image.fromarray(np.ascontiguousarray(cv.px[:, W:W + EXT_W]), "RGBA").save(os.path.join(OUT_DIR, name))
+def save_ext(cv, name, x0=W):
+    """Guarda las EXT_W columnas de `cv` que empiezan en `x0` (por defecto, las de después del borde
+    derecho de la vista)."""
+    Image.fromarray(np.ascontiguousarray(cv.px[:, x0:x0 + EXT_W]), "RGBA").save(os.path.join(OUT_DIR, name))
 
 
 LEDS = []
@@ -264,8 +265,11 @@ PLATE_W = 120
 PLATE_SPLIT = 250  # junta horizontal de las placas
 
 
-def build_side_room(w=W):
-    """Habitación de las vistas laterales; con `w` mayor que W sigue por la derecha (para la continuación)."""
+def build_side_room(w=W, ox=0):
+    """Habitación de las vistas laterales; con `w` mayor que W sigue por la derecha (para la continuación).
+    Con `ox` (múltiplo de 480, para que placas y luces del zócalo caigan igual) la vista empieza en la
+    columna `ox` del lienzo, así que sigue también por la izquierda."""
+    vpx = VP[0] + ox  # punto de fuga en columnas del lienzo
     cv = Canvas(w, H)
     ys, xs = np.mgrid[0:H, 0:w]
     # --- Techo: placas en perspectiva.
@@ -276,7 +280,7 @@ def build_side_room(w=W):
     for xb in range(-360, w + 360, 120):
         for y in range(0, CEIL):
             k = (VP[1] - y) / (VP[1] - CEIL)
-            x = int(round(VP[0] + (xb - VP[0]) * k))
+            x = int(round(vpx + (xb - vpx) * k))
             cv.put(x, y, OUT)
             cv.put(x + 1, y, OUT)
             cv.put(x + 2, y, D3)
@@ -316,7 +320,7 @@ def build_side_room(w=W):
     fl = ys >= FLOOR
     # Placas: índice de fila y columna en perspectiva.
     k = (ys - VP[1]) / (FLOOR - VP[1])
-    xb = VP[0] + (xs - VP[0]) / np.maximum(k, 1e-6)
+    xb = VP[0] + (xs - vpx) / np.maximum(k, 1e-6)
     col = np.floor(xb / 56).astype(int)
     row = np.searchsorted(np.array(seams_y), ys, side="right")
     grate = fl & ((col + row) % 2 == 0) & (ys % 4 < 2)
@@ -327,7 +331,7 @@ def build_side_room(w=W):
     for xc in range(-1200, w + 1300, 56):
         for y in range(FLOOR, H):
             kk = (y - VP[1]) / (FLOOR - VP[1])
-            x = int(round(VP[0] + (xc - VP[0]) * kk))
+            x = int(round(vpx + (xc - VP[0]) * kk))
             cv.put(x, y, OUT)
             cv.put(x + 1, y, OUT)
             cv.put(x + 2, y, D4)

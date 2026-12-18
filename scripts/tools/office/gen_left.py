@@ -1,5 +1,5 @@
 # Genera los PNG de la vista izquierda de la oficina, píxel a píxel: la habitación, el marco de la
-# puerta con su luz, las dos hojas, el pasillo de detrás, el panel de acceso y la pantalla de stats.
+# puerta con su luz, las dos hojas, el pasillo de detrás, y el panel de acceso.
 # Mismo método que gen_center.py: perfiles por distancia al borde (luz arriba a la izquierda).
 import json, os
 import numpy as np
@@ -8,13 +8,16 @@ from pixkit import *
 ys, xs = np.mgrid[0:H, 0:W]
 
 # ---------------------------------------------------------------- puerta
-DOOR_OUT = (93, 135, 438, 52)     # x0, y0, x1, recorte de las esquinas de arriba
-DOOR_HOLE = (115, 157, 416, 40)
-PLANE = (126, 161, 418, 39)       # plano de las hojas: el hueco un poco más hondo, hacia el punto de fuga
-SEAM_X0, SEAM_X1, SEAM_Y = 248, 294, 282  # junta en zigzag: baja en x0, cruza a 45° y baja en x1
-STRIPS = [(151, 250, 6, 136), (386, 250, 6, 136)]  # franjas de luz de las hojas (con su contorno)
+DOOR_X = 272                       # borde izquierdo del marco; todo lo de la puerta va relativo a él
+DOOR_OUT = (DOOR_X, 135, DOOR_X + 345, 52)     # x0, y0, x1, recorte de las esquinas de arriba
+DOOR_HOLE = (DOOR_X + 22, 157, DOOR_X + 323, 40)
+# Plano de las hojas: el hueco un poco más hondo, hacia el punto de fuga.
+_PL = (to_vp(DOOR_HOLE[0], DOOR_HOLE[1], 0.97), to_vp(DOOR_HOLE[2], DOOR_HOLE[1], 0.97))
+PLANE = (int(round(_PL[0][0])), int(round(_PL[0][1])), int(round(_PL[1][0])), int(round(DOOR_HOLE[3] * 0.97)))
+SEAM_X0, SEAM_X1, SEAM_Y = PLANE[0] + 122, PLANE[0] + 168, 282  # junta en zigzag: baja en x0, cruza a 45° y baja en x1
+STRIPS = [(PLANE[0] + 25, 250, 6, 136), (PLANE[2] - 32, 250, 6, 136)]  # franjas de luz de las hojas (con su contorno)
 SLIDE = 26  # la puerta solo se entreabre: cada hoja se aparta 26 px
-BAR = (206, 106, 120, 18)          # carcasa de la barra de estado encima de la puerta
+BAR = (DOOR_X + 113, 106, 120, 18)          # carcasa de la barra de estado encima de la puerta
 
 
 def chamf_mask(x0, y0, x1, ch, y1=600):
@@ -51,14 +54,15 @@ def build_frame(cv):
         glow[dd] = m
     # Remaches en la cara del marco.
     for y in range(200, FLOOR - 20, 56):
-        rivet(cv, 104, y)
-        rivet(cv, 427, y)
+        rivet(cv, DOOR_X + 11, y)
+        rivet(cv, DOOR_X + 334, y)
     # Jamba: el grosor del hueco hasta el plano de las hojas (solo se ve la izquierda y arriba).
     d_pl, k_pl = chamf_mask(PLANE[0], PLANE[1], PLANE[2], PLANE[3])
     plane = (d_pl <= 0) & room
     jamb = hole & ~plane
     cv.px[jamb & np.isin(k_pl, [0])] = D2
     cv.px[jamb & np.isin(k_pl, [1, 4, 5])] = D1
+    cv.px[jamb & np.isin(k_pl, [2])] = D2
     cv.px[jamb & (d_hole == 0)] = OUT
     cv.px[jamb & (d_pl == 1)] = OUT
     # Canto de luz de la jamba izquierda.
@@ -113,7 +117,7 @@ def build_leaves(plane):
         cv.rect(fx + 1, fy + 1, fw - 2, fh - 2, C0)
         cv.rect(fx - 1, fy + fh + 1, fw + 2, 1, D6)
         # Remaches del zócalo y de arriba.
-        bx0, bx1 = (140, 230) if key == "l" else (312, 400)
+        bx0, bx1 = (PLANE[0] + 14, PLANE[0] + 104) if key == "l" else (PLANE[0] + 186, PLANE[0] + 274)
         for x in (bx0, bx1):
             rivet(cv, x, 420)
             rivet(cv, x, 452)
@@ -153,7 +157,7 @@ def build_corridor(plane):
 
 
 # ---------------------------------------------------------------- panel de acceso
-ACCESS = (456, 230, 52, 112)
+ACCESS = (DOOR_OUT[2] + 18, 230, 52, 112)  # a la derecha de la puerta
 
 
 def build_access(cv):
@@ -193,38 +197,6 @@ def build_access(cv):
     return {"rect": list(ACCESS), "screen": [sx0, sy0, sx1 - sx0, sy1 - sy0], "keys": keys}
 
 
-# ---------------------------------------------------------------- pantalla de stats
-STATS = (524, 87, 376, 330)
-
-
-def build_stats(cv):
-    x, y, w, h = STATS
-    d, k = chamfer_terms(xs, ys, x, y, x + w, y + h, tl=10, br=10)
-    m = d <= 0
-    drop_shadow(cv, m)
-    shade_by_profile(cv, m & (-d < 5), -d, k, [OUT, OUT, (D6, D5, D2), (D6, D5, D2), (D5, D4, D2)], [0, 1, 4], [5, 6])
-    cv.px[m & (-d >= 5)] = D4
-    # Pantalla hundida: el canto de arriba en sombra.
-    bx, by, bw, bh = x + 16, y + 16, w - 32, h - 56
-    sm = rect_mask(bx, by, bx + bw, by + bh)
-    bevel(cv, sm, [OUT, (D6, D4, OUT), (D5, D3, OUT), OUT], body=S1, sunk=True)
-    screen = [bx + 4, by + 4, bw - 8, bh - 8]
-    # Remaches de las esquinas.
-    for (rx, ry) in ((x + 9, y + 9), (x + w - 10, y + 9), (x + 9, y + h - 10), (x + w - 10, y + h - 10)):
-        rivet(cv, rx, ry)
-    # Labio de abajo: rejilla del altavoz y pilotos.
-    ly = by + bh + 10
-    for i in range(18):
-        gx = x + w // 2 - 107 + i * 12
-        cv.rect(gx, ly, 8, 14, OUT)
-        cv.rect(gx, ly + 12, 8, 2, D5)
-        cv.rect(gx + 1, ly + 1, 6, 1, D2)
-    for i, col in enumerate(("G2", "C2")):
-        led_housing(cv, x + 26 + i * 10, ly + 5, col, 0 if i == 0 else 2.2, 6, 3)
-    led_housing(cv, x + w - 34, ly + 5, "A2", 1.1, 6, 3)
-    return screen
-
-
 def build_bar(cv):
     x, y, w, h = BAR
     m = rect_mask(x, y, x + w, y + h)
@@ -241,17 +213,13 @@ def main():
     build_skirting_ends(cv)
     bar = build_bar(cv)
     access = build_access(cv)
-    screen = build_stats(cv)
     cv.save("left_static.png")
-    # Continuación falsa por la derecha (zoom al monitor de stats): la habitación, que sigue igual.
-    save_ext(build_side_room(EXT_BUILD_W), "left_ext.png")
     build_leaves(plane)
     build_corridor(plane)
     meta = {
         "door": {"rect": [DOOR_OUT[0], DOOR_OUT[1], DOOR_OUT[2] - DOOR_OUT[0], FLOOR - DOOR_OUT[1]], "slide": SLIDE, "seam_x": SEAM_X1, "floor": FLOOR,
                  "strips": [[x + 1, y + 1, w - 2, h - 2] for (x, y, w, h) in STRIPS], "bar": bar},
         "access": access,
-        "stats": {"rect": list(STATS), "screen": screen},
         "leds": LEDS,
     }
     print("ok izquierda", len(LEDS), "pilotos")

@@ -1,8 +1,8 @@
 class_name CombatScoreboard
 extends OfficeObject
 
-# Pantalla de stats de la pared izquierda: al pulsarla, MainMenu se acerca a ella y aparece de cerca
-# (StatsCloseUp). El monitor es parte de left_static.png; aquí se pinta la pantalla, que enseña lo mismo
+# Pantalla de stats de la pared derecha, junto a la vitrina: al pulsarla, MainMenu se acerca a ella y aparece
+# de cerca (StatsCloseUp). El monitor es parte de right_static.png; aquí se pinta la pantalla, que enseña lo mismo
 # que la de cerca (StatsPainter) a escala 1 / StatsCloseUp.BODY_SCALE, para que el zoom encaje. Cada vez
 # que la pantalla entra en la vista los datos se vuelven a leer y los gráficos suben desde cero.
 
@@ -12,7 +12,7 @@ var painter: StatsPainter = StatsPainter.new()
 
 func _ready() -> void:
 	super()
-	var s: Array = OfficeLayout.LEFT.stats.screen
+	var s: Array = OfficeLayout.RIGHT.stats.screen
 	_screen = Rect2i(Vector2i(to_local_point(Vector2(s[0], s[1]))), Vector2i(s[2], s[3]))
 
 func _process(delta: float) -> void:
