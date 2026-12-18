@@ -1,14 +1,15 @@
 # Genera los PNG de la vista izquierda de la oficina, píxel a píxel: la habitación, el marco de la
-# puerta con su luz, las dos hojas, el pasillo de detrás, y el panel de acceso.
+# puerta con su luz, las dos hojas, el pasillo de detrás, el panel de acceso y la consola de opciones.
 # Mismo método que gen_center.py: perfiles por distancia al borde (luz arriba a la izquierda).
 import json, os
 import numpy as np
 from pixkit import *
+from gen_center import bbox_of, build_options_close, quad_of, OPT_SWITCHES
 
 ys, xs = np.mgrid[0:H, 0:W]
 
 # ---------------------------------------------------------------- puerta
-DOOR_X = 272                       # borde izquierdo del marco; todo lo de la puerta va relativo a él
+DOOR_X = 140                       # borde izquierdo del marco; todo lo de la puerta va relativo a él
 DOOR_OUT = (DOOR_X, 135, DOOR_X + 345, 52)     # x0, y0, x1, recorte de las esquinas de arriba
 DOOR_HOLE = (DOOR_X + 22, 157, DOOR_X + 323, 40)
 # Plano de las hojas: el hueco un poco más hondo, hacia el punto de fuga.
@@ -197,6 +198,49 @@ def build_access(cv):
     return {"rect": list(ACCESS), "screen": [sx0, sy0, sx1 - sx0, sy1 - sy0], "keys": keys}
 
 
+# ---------------------------------------------------------------- consola de opciones
+OPT = (640, 182, 830, 352)  # colgada en la pared, de frente, a la derecha del panel de acceso
+
+
+def build_options(cv):
+    """Módulo de metal con pantalla (vúmetros y faders, los pinta OptionsConsole) y, abajo, tres pomos
+    y cinco ranuras de interruptor. Devuelve sus posiciones para OptionsConsole y el zoom."""
+    x0, y0, x1, y1 = OPT
+    face = chamfer_terms(xs, ys, x0, y0, x1, y1, tl=8, br=8)[0] <= 0
+    drop_shadow(cv, face, 5, 5)
+    bevel(cv, face, [OUT, OUT, (M3, M2, M0), (M2, M1, M0), (M2, M1, M0)], body=M1)
+    # Recuadros hundidos: pantalla arriba y mandos abajo (luz invertida: el canto de arriba en sombra).
+    scr = chamfer_terms(xs, ys, x0 + 10, y0 + 11, x1 - 10, y0 + 89, tl=4, br=4)[0] <= 0
+    deck = chamfer_terms(xs, ys, x0 + 10, y0 + 98, x1 - 10, y1 - 10, tl=4, br=4)[0] <= 0
+    ds = bevel(cv, scr, [(M2, M1, OUT), (M3, M2, D2), OUT], body=S1, sunk=True)
+    dd = bevel(cv, deck, [(M2, M1, OUT), (M3, M2, D2), OUT], body=M0, sunk=True)
+    for (x, y) in [(x0 + 5, y0 + 5), (x1 - 6, y0 + 5), (x0 + 5, y1 - 6), (x1 - 6, y1 - 6)]:
+        rivet(cv, x, y, light=True)
+    # Mandos centrados en el recuadro de abajo.
+    dq = quad_of(deck & (dd >= 3))
+    cy = (dq["top"] + dq["bot"]) // 2 - 1
+    r, kstep, gap, sstep = 12, 32, 10, 13
+    span = (2 * kstep + 2 * r + 2) + gap + ((OPT_SWITCHES - 1) * sstep + 10)
+    left = x0 + 13 + ((x1 - x0 - 26) - span) // 2
+    knobs = []
+    for i in range(3):
+        kx = left + r + 1 + i * kstep
+        knob(cv, kx, cy, r)
+        knobs.append([kx, cy])
+    # Ranuras de los interruptores (la palanca la pinta OptionsConsole en su trapecio, aquí recto).
+    switches = []
+    sx0 = left + 2 * kstep + 2 * r + 2 + gap
+    sy = cy - 15
+    for i in range(OPT_SWITCHES):
+        x = sx0 + i * sstep
+        cv.rect(x - 1, sy - 1, 10, 32, OUT)
+        cv.rect(x, sy + 2, 8, 28, D1)
+        switches.append({"top": sy, "bot": sy + 29, "tl": x, "tr": x + 8, "bl": x, "br": x + 8})
+    bx, by, bw, bh = bbox_of(face)
+    return {"rect": [bx, by, bw, bh], "quad": [[bx, by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh]],
+            "screen": quad_of(scr & (ds >= 3)), "knobs": knobs, "switches": switches}
+
+
 def build_bar(cv):
     x, y, w, h = BAR
     m = rect_mask(x, y, x + w, y + h)
@@ -213,6 +257,7 @@ def main():
     build_skirting_ends(cv)
     bar = build_bar(cv)
     access = build_access(cv)
+    opt = build_options(cv)
     cv.save("left_static.png")
     build_leaves(plane)
     build_corridor(plane)
@@ -220,6 +265,8 @@ def main():
         "door": {"rect": [DOOR_OUT[0], DOOR_OUT[1], DOOR_OUT[2] - DOOR_OUT[0], FLOOR - DOOR_OUT[1]], "slide": SLIDE, "seam_x": SEAM_X1, "floor": FLOOR,
                  "strips": [[x + 1, y + 1, w - 2, h - 2] for (x, y, w, h) in STRIPS], "bar": bar},
         "access": access,
+        "opt": opt,
+        "opt_close": build_options_close(),
         "leds": LEDS,
     }
     print("ok izquierda", len(LEDS), "pilotos")

@@ -30,9 +30,6 @@ static var party_until_msec: int = 0
 var _leds: Array[Dictionary] = []
 # Tubo de la barra de luz (y, h y los tramos [x, ancho] de las abrazaderas); vacío fuera del centro.
 var _strip: Dictionary = {}
-## Píxeles que el destello del tubo puede pasar del borde derecho de la vista: MainMenu los da mientras
-## se ve la continuación falsa de la vista central (zoom a la consola de opciones), por la que sigue el tubo.
-var overflow_right: int = 0
 var _time: float = 0.0
 
 func _ready() -> void:
@@ -92,11 +89,11 @@ func _draw_glint() -> void:
 	_on_tube(body, head, y + 1, height - 2, OfficePaint.CYAN_LIGHT)
 	_on_tube(head - GLINT_CORE - 4, head - 4, y + 2, 1, Color.WHITE)
 
-# Franja [from, to) de `rows` filas del tubo, recortada a la vista (más overflow_right) y sin pintar encima de las
+# Franja [from, to) de `rows` filas del tubo, recortada a la vista y sin pintar encima de las
 # abrazaderas (OfficePaint.rect no pinta los tramos de ancho 0 o negativo).
 func _on_tube(from: int, to: int, y: int, rows: int, color: Color) -> void:
 	var x: int = maxi(from, 0)
-	var end: int = mini(to, int(size.x) + overflow_right)
+	var end: int = mini(to, int(size.x))
 	for clamp_span: Array in _strip.clamps:
 		var clamp_start: int = clamp_span[0]
 		var clamp_end: int = clamp_start + int(clamp_span[1])

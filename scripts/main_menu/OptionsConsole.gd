@@ -39,7 +39,7 @@ var _meters: PackedFloat32Array = [0.0, 0.0, 0.0]
 
 func _ready() -> void:
 	super()
-	_screen = OfficeLayout.CENTER.opt.screen
+	_screen = OfficeLayout.LEFT.opt.screen
 	_source = OfficePaint.quad_source_size(_screen)
 
 func _process(delta: float) -> void:
@@ -99,14 +99,14 @@ func _draw_object() -> void:
 		_quad_rect(Rect2i(fader_x + 1, fader_y + 1, FADER_WIDTH - 2, 1), OfficePaint.METAL_SHINE, origin)
 		_quad_rect(Rect2i(fader_x + 1, fader_y + 3, FADER_WIDTH - 2, 2), OfficePaint.CYAN_DARK, origin)
 	# Marca de cada pomo, hacia su posición.
-	var knobs: Array = OfficeLayout.CENTER.opt.knobs
+	var knobs: Array = OfficeLayout.LEFT.opt.knobs
 	for i: int in knobs.size():
 		var center: Vector2i = Vector2i(to_local_point(Vector2(knobs[i][0], knobs[i][1])))
 		var tip: Vector2i = center + Vector2i((Vector2.UP * 8.0).rotated(knob_angle(KNOBS[i])).round())
 		OfficePaint.line(self, center, tip, OfficePaint.OUTLINE)
 		OfficePaint.line(self, center + Vector2i.RIGHT, tip + Vector2i.RIGHT, OfficePaint.OUTLINE)
 	# Palancas de los interruptores, en sus ranuras inclinadas: arriba ON, abajo OFF.
-	var switches: Array = OfficeLayout.CENTER.opt.switches
+	var switches: Array = OfficeLayout.LEFT.opt.switches
 	for i: int in switches.size():
 		var slot: Dictionary = switches[i]
 		var lever_y: int = 2 if Settings.get_value(SWITCHES[i]) else 16
@@ -116,7 +116,7 @@ func _draw_object() -> void:
 
 # Los corchetes siguen el contorno inclinado del módulo.
 func hover_quad() -> PackedVector2Array:
-	return to_local_quad(OfficeLayout.CENTER.opt.quad)
+	return to_local_quad(OfficeLayout.LEFT.opt.quad)
 
 func _quad_rect(r: Rect2i, color: Color, origin: Vector2i) -> void:
 	OfficePaint.quad_rect(self, _screen, _source, r, color, origin)
