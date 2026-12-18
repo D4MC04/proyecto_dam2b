@@ -55,7 +55,7 @@ La relación estado → pantalla está solo en el diccionario `_screens_by_state
 - `pause_if_playing()`: pasa a `PAUSED` solo si está en `PLAYING`; en cualquier otro estado no hace nada. La llama `Game` al perder la ventana el foco.
 - Acción `ui_cancel` (Escape): en `PLAYING` pasa a `PAUSED` y en `PAUSED` vuelve a `PLAYING`. En `LOST` y `WON` (también durante la cámara lenta y el respiro) no hace nada (ni marca el evento como gestionado).
 - **Atajos de teclado** (solo en `PLAYING`; en pausa, derrota y victoria `_handle_shortcut` ni se llama). Acciones del Input Map en `project.godot`: `select_turret_1`…`select_turret_10` (teclas 1-9 y 0), `next_wave` (Intro, Intro del teclado numérico y Espacio), `speed_up` (D), `speed_down` (S), `power_meteor` (Q), `power_freeze` (W) y `power_orbital` (E), por tecla física. `LevelUI._unhandled_input` las traduce a los mismos botones que el ratón: 1-9 y 0 llaman a `Sidebar.press_turret_button(i)` (`Sidebar.TURRET_SHORTCUT_COUNT`, 10) (emite `pressed` del i-ésimo `TurretButton` en el orden de la rejilla, así que sin dinero o con selección bloqueada no hacen nada); Intro o Espacio emiten `pressed` de `NextWaveButton` (el `Spawner` solo lanza si la anterior acabó); D y S llaman a `Sidebar.step_speed(1)` y `step_speed(-1)`; Q, W y E llaman a `_use_power` como los botones de poder. No se escribe la tecla en los botones (salvo en los de poder, ver "Poderes").
-- Bloqueo de la selección: `set_state` es lo único que lo decide. Llama a `sidebar.set_selection_locked(new_state != PLAYING)`, así que con pausa (plegada o no), derrota (desde que empieza la cámara lenta) o victoria (desde que empieza el respiro) no se puede seleccionar torreta.
+- Bloqueo de la selección: `set_state` es lo único que lo decide. Llama a `sidebar.set_selection_locked(new_state != PLAYING)`, así que con pausa, derrota (desde que empieza la cámara lenta) o victoria (desde que empieza el respiro) no se puede seleccionar torreta.
 - `show_run_stats(stats: RunStats)`: pasa el resumen de la derrota a `GameOverScreen`. Lo llama `Game` antes de `set_state(LOST)`; la UI no lee el `Level` ni el `LevelState` para el resumen. La victoria no tiene resumen.
 
 **Secuencias de derrota y victoria.** `set_state(LOST)` y `set_state(WON)` no congelan el juego de golpe. Las dos usan el mismo tween (`_screen_delay`):
@@ -300,7 +300,7 @@ Todos los botones del juego son una **caja con esquinas recortadas**: la esquina
 | `disabled` | `#060b14` | `#1c4a60` | `#5a7a96` |
 | `focus` | `StyleBoxEmpty`: sin marca, el juego es de ratón | | |
 
-**Botones de las barras** (pestañas, INICIAR, flechas `<` `>`, `TurretButton` y `EnemyCell`): crean sus estilos por código con `ClippedBoxStyle.create`, con sus propios colores y estados (ver cada uno). `FoldButton` (plegar la pausa) es un botón de icono sin caja.
+**Botones de las barras** (pestañas, INICIAR, flechas `<` `>`, `TurretButton` y `EnemyCell`): crean sus estilos por código con `ClippedBoxStyle.create`, con sus propios colores y estados (ver cada uno).
 
 ## OverlayScreen
 
@@ -326,7 +326,6 @@ Con `decorated` (por defecto), además:
 - **Regla de marcas** arriba, a 7 px del borde y 8 de los lados, en `#0a0f1a` mezclado al 50 %. Es la de `ScreenHeader` (`ScreenHeader.draw_ruler`).
 - **Corchetes** en L de 6 px por fuera de las cuatro esquinas, separados 3 px del panel, en `accent_light_color`. Sobresalen `OUTSIDE_MARGIN` (4 px) del panel.
 
-`FoldedTag` (la etiqueta plegada de la pausa) es otro `OverlayFrame` con `corner_clip = 3` y `decorated = false`: mismo doble borde, recortes y barrido, sin regla ni corchetes.
 
 Cuatro `@export` en la base, que cada escena heredada fija en su `.tscn`:
 
@@ -356,8 +355,6 @@ No dibuja nada propio en `_draw`. Miden 204x36 (texto a 24) con 9 px de separaci
 `scenes/level_ui/PauseMenu.tscn`, escena heredada de `OverlayScreen.tscn` con el script `scripts/level_ui/PauseScreen.gd` (clase `PauseScreen`). Título "PAUSA" y opciones "Continuar" (`RESUME`), "Opciones" (`SETTINGS`, ver abajo), "Reiniciar" (`RESTART`) y "Rendirse" (`QUIT`, clave `BTN_SURRENDER`; lleva a la oficina). Aparece al instante, sin animación de entrada.
 
 - **Cursor:** el título es "PAUSA" en cian y a su derecha hay un `Label` "_" (creado en `_add_cursor`, en un `HBoxContainer` con el título) que parpadea cada 0,5 s con la opacidad, así el panel no cambia de tamaño. A la izquierda del título hay un hueco invisible ("_" con opacidad 0) del mismo ancho, así "PAUSA" queda centrada también con el cursor apagado (en español e inglés). Se enciende cada vez que se abre la pausa.
-- **Plegado:** `FoldButton` (12x12, icono `assets/ui/fold.png`, sin tooltip ni foco) arriba a la derecha dentro del marco, debajo de la regla. Es un botón de icono sin caja (todos sus estilos son `StyleBoxEmpty`): el icono se ve al 60 % y a plena luz con el ratón encima. Al pulsarlo se ocultan `Background` y `Frame` y se enseña `FoldedTag`, un `OverlayFrame` pequeño (ver `OverlayFrame`) con "PAUSA" a 16 px en cian, a 3 px de la esquina superior izquierda del área de juego. Plegada no hay oscurecido y el mapa se ve limpio; el juego sigue en pausa. Clic izquierdo en la etiqueta: se despliega. Escape, plegada o no, quita la pausa (lo gestiona `LevelUI`). Al volver a pausar, `_on_shown` la despliega siempre.
-- Plegar y desplegar es solo cosa de `PauseScreen`: `LevelUI` sigue en `PAUSED`.
 - **Oscurecido:** negro al 60 % (`dim_opacity` 0,6, el mismo que el foco del tutorial) sobre **toda la pantalla**, barras incluidas: `PauseScreen._ready` pone su `Background` en `top_level` y a pantalla completa (la pausa vive en `GameArea`) e ignorando el ratón (los controles `top_level` se miran antes al buscar dónde cae el ratón y si no taparía los botones de la pausa), y `PauseMenu` tiene `z_index` 2 para pintarse encima de las barras. Plegada, el oscurecido se quita.
 - **Deshabilita todo:** con la pausa, `LevelUI.set_state` pone `mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED` en `Sidebar` e `InfoPanel` (no reciben el ratón, ni el hover) y lo devuelve a `INHERITED` al salir; siguen procesando, así que sus animaciones constantes (botones de torreta, escáner) no se paran. El mapa ya está parado (salvo la estación, que sigue girando). Solo responde la propia pausa.
 - **Opciones:** `PauseScreen` escucha su propio `option_chosen` y, con `SETTINGS`, abre la instancia de `scenes/OptionsMenu.tscn` que cuelga de `PauseMenu` (`%OptionsMenu`, ver [menu.md](menu.md)) con `open_from(Center)`: el marco de la pausa se funde a las opciones sobre el mismo oscurecido y "Volver" regresa a él. `LevelUI` ignora `SETTINGS`. El juego sigue en pausa todo el rato; las opciones funcionan porque heredan `process_mode = ALWAYS` de `LevelUI`. Si la pausa se cierra con las opciones abiertas (Escape), `PauseScreen` llama a `close()` para que la siguiente pausa empiece por el marco.
