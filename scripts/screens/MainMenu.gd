@@ -597,9 +597,6 @@ func _on_sector_selected(index: int) -> void:
 	sector_card.show_level(index, sector_radar.get_level_state(index) if index >= 0 else SectorRadar.ContactState.LOCKED)
 
 func _on_sector_launched(index: int) -> void:
-	# El sector del jefe aún no tiene nivel.
-	if index >= GameData.levels.size():
-		return
 	_open_level(GameData.levels[index])
 
 func _on_deploy_pressed() -> void:
