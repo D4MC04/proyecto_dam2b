@@ -33,6 +33,25 @@ func _init(path: String) -> void:
 	sessions += 1
 	_write("")
 
+## El registro de `path` como texto JSON, para copiarlo a otro archivo: tal cual, o las partidas que se puedan
+## leer si está roto. Antes, flush() del que lo tenga abierto.
+static func read_json(path: String) -> String:
+	var text: String = ""
+	if FileAccess.file_exists(path):
+		text = FileAccess.get_file_as_bytes(path).get_string_from_utf8()
+		var json: JSON = JSON.new()
+		if json.parse(text) == OK and json.data is Dictionary and json.data.get("format") is float \
+				and json.data.get("runs") is Array and json.data.get("sessions") is float:
+			return text
+	var content: Dictionary = _recover(text)
+	return _compose(content["runs"]) + FOOTER_START + str(content["sessions"]) + FOOTER_END
+
+## Escribe en `path` un registro nuevo con estas partidas. Devuelve si ha podido.
+static func create_file(path: String, runs: Array[Dictionary], session_count: int) -> bool:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	return file != null and file.store_string(_compose(runs) + FOOTER_START + str(session_count) + FOOTER_END)
+
 ## Segundos que lleva abierta la sesión.
 func session_time() -> float:
 	return (Time.get_ticks_msec() - _session_start) / 1000.0
@@ -96,38 +115,49 @@ func _read_footer() -> bool:
 func _repair() -> void:
 	var runs: Array[Dictionary] = []
 	if FileAccess.file_exists(_path):
-		var text: String = FileAccess.get_file_as_bytes(_path).get_string_from_utf8()
-		var json: JSON = JSON.new()
-		if json.parse(text) == OK and json.data is Dictionary:
-			var data: Dictionary = json.data
-			var format: Variant = data.get("format")
-			if format is float and format > FORMAT:
-				_writable = false
-				return
-			if data.get("runs") is Array:
-				for run: Variant in data["runs"]:
-					if run is Dictionary:
-						runs.append(run)
-			if data.get("sessions") is float:
-				sessions = maxi(int(data["sessions"]), 0)
-		else:
-			for line: String in text.split("\n"):
-				if json.parse(line.trim_suffix(",")) == OK and json.data is Dictionary:
-					runs.append(json.data)
-		for run: Dictionary in runs:
-			if run.get("session") is float:
-				sessions = maxi(sessions, int(run["session"]))
+		var content: Dictionary = _recover(FileAccess.get_file_as_bytes(_path).get_string_from_utf8())
+		if content["format"] > FORMAT:
+			_writable = false
+			return
+		runs = content["runs"]
+		sessions = content["sessions"]
 	_create(runs)
+
+# Lo que se pueda leer de un registro con otra forma o roto: `format`, `runs` y `sessions`.
+static func _recover(text: String) -> Dictionary:
+	var runs: Array[Dictionary] = []
+	var count: int = 0
+	var format: float = FORMAT
+	var json: JSON = JSON.new()
+	if json.parse(text) == OK and json.data is Dictionary:
+		var data: Dictionary = json.data
+		if data.get("format") is float:
+			format = data["format"]
+		if data.get("runs") is Array:
+			for run: Variant in data["runs"]:
+				if run is Dictionary:
+					runs.append(run)
+		if data.get("sessions") is float:
+			count = maxi(int(data["sessions"]), 0)
+	else:
+		for line: String in text.split("\n"):
+			if json.parse(line.trim_suffix(",")) == OK and json.data is Dictionary:
+				runs.append(json.data)
+	for run: Dictionary in runs:
+		if run.get("session") is float:
+			count = maxi(count, int(run["session"]))
+	return {"format": format, "runs": runs, "sessions": count}
+
+# El archivo hasta el final de la última partida, sin el cierre.
+static func _compose(runs: Array[Dictionary]) -> String:
+	var lines: PackedStringArray = []
+	for run: Dictionary in runs:
+		lines.append("\n" + JSON.stringify(run, "", false))
+	return HEADER + ",".join(lines)
 
 # Escribe el archivo entero con estas partidas.
 func _create(runs: Array[Dictionary]) -> void:
-	_end = HEADER.length()
-	DirAccess.make_dir_recursive_absolute(_path.get_base_dir())
-	var file: FileAccess = FileAccess.open(_path, FileAccess.WRITE)
-	if file == null:
-		return
-	file.store_string(HEADER + FOOTER_START + str(sessions) + FOOTER_END)
-	file.close()
-	for run: Dictionary in runs:
-		save_run(run, true)
-	flush()
+	if create_file(_path, runs, sessions):
+		_end = _compose(runs).to_utf8_buffer().size()
+	else:
+		_end = HEADER.length()

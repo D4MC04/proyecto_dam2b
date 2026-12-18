@@ -121,53 +121,69 @@ func load_slot(slot: int) -> void:
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(_slot_path(slot)) != OK:
 		return
-	# El archivo lo puede editar cualquiera: solo se acepta un entero >= 1.
-	var value: Variant = file.get_value(SECTION, "current_level", 1)
-	if typeof(value) == TYPE_INT and value >= 1:
-		current_level = value
-	var done: Variant = file.get_value(SECTION, "tutorial_done", false)
-	if typeof(done) == TYPE_BOOL:
-		tutorial_done = done
-	var won: Variant = file.get_value(SECTION, "tutorial_won", false)
-	if typeof(won) == TYPE_BOOL:
-		tutorial_won = won
-	# Las partidas de antes del tutorial de la oficina no lo tienen: si ya pasaron el nivel de emergencia, ya conocen la oficina.
-	var office_done: Variant = file.get_value(SECTION, "office_tutorial_done", tutorial_done)
-	if typeof(office_done) == TYPE_BOOL:
-		office_tutorial_done = office_done
-	var powers_done: Variant = file.get_value(SECTION, "powers_tutorial_done", false)
-	if typeof(powers_done) == TYPE_BOOL:
-		powers_tutorial_done = powers_done
-	var seen: Variant = file.get_value(SECTION, "seen_enemies", [])
-	if typeof(seen) == TYPE_ARRAY:
-		for key: Variant in seen:
-			if typeof(key) == TYPE_STRING:
-				seen_enemies.append(key)
+	var progress: Dictionary = _read_progress(file)
+	for key: String in progress:
+		if key != "saved_at":
+			set(key if key != "achievements" else "achievement_phases", progress[key])
+	# Las ranuras de antes de las fases se recalculan con los contadores, sin avisos, y se guardan ya.
+	if _update_phases(false) or not file.has_section_key(SECTION, "achievements"):
+		_save()
+
+# Progreso guardado en el archivo de una ranura, con las claves y los tipos de _save(). El archivo lo puede
+# editar cualquiera: lo que no es del tipo que toca se queda con su valor por defecto.
+func _read_progress(file: ConfigFile) -> Dictionary:
+	var level: Variant = file.get_value(SECTION, "current_level", 1)
+	var done: bool = _read_bool(file, "tutorial_done", false)
+	var time: Variant = file.get_value(SECTION, "play_time", 0.0)
+	var saved_at: Variant = file.get_value(SECTION, "saved_at", 0)
+	var counts: Dictionary = {}
 	var counters: Variant = file.get_value(SECTION, "stats", {})
 	if typeof(counters) == TYPE_DICTIONARY:
 		for key: Variant in counters:
 			if typeof(key) == TYPE_STRING and typeof(counters[key]) == TYPE_INT:
-				stats[key] = counters[key]
+				counts[key] = counters[key]
 	# El progreso guardado antes del cambio de tower a turret usa los nombres antiguos: se pasan a los nuevos.
-	_load_list(file, "fused_turrets" if file.has_section_key(SECTION, "fused_turrets") else "fused_towers", fused_turrets)
-	if stats.has("towers"):
-		stats["turrets"] = stats.get("turrets", 0) + stats["towers"]
-		stats.erase("towers")
-	achievement_phases = _read_phases(file)
-	var time: Variant = file.get_value(SECTION, "play_time", 0.0)
-	if typeof(time) == TYPE_FLOAT and time >= 0.0:
-		play_time = time
+	var fused_key: String = "fused_turrets" if file.has_section_key(SECTION, "fused_turrets") else "fused_towers"
+	if counts.has("towers"):
+		counts["turrets"] = counts.get("turrets", 0) + counts["towers"]
+		counts.erase("towers")
 	# Las partidas de antes de las estrellas no tienen esta clave: se quedan sin estrellas.
+	var best_stars: Dictionary[int, int] = {}
 	var stars: Variant = file.get_value(SECTION, "level_stars", {})
 	if typeof(stars) == TYPE_DICTIONARY:
 		for key: Variant in stars:
 			var value_stars: Variant = stars[key]
 			if typeof(key) == TYPE_INT and key >= 1 and typeof(value_stars) == TYPE_INT \
 					and value_stars >= 1 and value_stars <= MAX_STARS:
-				level_stars[key] = value_stars
-	# Las ranuras de antes de las fases se recalculan con los contadores, sin avisos, y se guardan ya.
-	if _update_phases(false) or not file.has_section_key(SECTION, "achievements"):
-		_save()
+				best_stars[key] = value_stars
+	return {
+		"current_level": level if typeof(level) == TYPE_INT and level >= 1 else 1,
+		"tutorial_done": done,
+		"tutorial_won": _read_bool(file, "tutorial_won", false),
+		# Las partidas de antes del tutorial de la oficina no lo tienen: si ya pasaron el nivel de emergencia, ya conocen la oficina.
+		"office_tutorial_done": _read_bool(file, "office_tutorial_done", done),
+		"powers_tutorial_done": _read_bool(file, "powers_tutorial_done", false),
+		"seen_enemies": _read_list(file, "seen_enemies"),
+		"stats": counts,
+		"fused_turrets": _read_list(file, fused_key),
+		"achievements": _read_phases(file),
+		"play_time": time if typeof(time) == TYPE_FLOAT and time >= 0.0 else 0.0,
+		"level_stars": best_stars,
+		"saved_at": saved_at if typeof(saved_at) == TYPE_INT else 0,
+	}
+
+func _read_bool(file: ConfigFile, key: String, default: bool) -> bool:
+	var value: Variant = file.get_value(SECTION, key, default)
+	return value if typeof(value) == TYPE_BOOL else default
+
+func _read_list(file: ConfigFile, key: String) -> Array[String]:
+	var result: Array[String] = []
+	var list: Variant = file.get_value(SECTION, key, [])
+	if typeof(list) == TYPE_ARRAY:
+		for item: Variant in list:
+			if typeof(item) == TYPE_STRING:
+				result.append(item)
+	return result
 
 func has_save(slot: int) -> bool:
 	return slot >= 1 and slot <= SLOT_COUNT and FileAccess.file_exists(_slot_path(slot))
@@ -184,22 +200,50 @@ func delete_slot(slot: int) -> void:
 		run_log = null
 		_set_defaults()
 
+## Escribe en `path` la partida de la ranura y su registro, para cargarla en otro juego con import_slot().
+func export_slot(slot: int, path: String) -> SaveTransfer.Result:
+	var file: ConfigFile = ConfigFile.new()
+	if not has_save(slot) or file.load(_slot_path(slot)) != OK:
+		return SaveTransfer.Result.UNREADABLE
+	if _run_logs.has(slot):
+		_run_logs[slot].flush()
+	var text: String = SaveTransfer.make_text(_read_progress(file), RunLog.read_json(_runs_path(slot)))
+	var out: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if out == null or not out.store_string(text):
+		return SaveTransfer.Result.WRITE_FAILED
+	# Con el disco lleno, el fallo sale al vaciar lo que queda por escribir.
+	out.flush()
+	return SaveTransfer.Result.OK if out.get_error() == OK else SaveTransfer.Result.WRITE_FAILED
+
+## Carga en la ranura, que tiene que estar vacía, la partida exportada en `path`. Si algo va mal, sigue vacía.
+func import_slot(slot: int, path: String) -> SaveTransfer.Result:
+	if slot < 1 or slot > SLOT_COUNT or has_save(slot):
+		return SaveTransfer.Result.WRITE_FAILED
+	var save: SaveTransfer.Save = SaveTransfer.read(path)
+	if save.result != SaveTransfer.Result.OK:
+		return save.result
+	# Quita lo que quedara de una partida anterior en esta ranura (un registro suelto o abierto).
+	delete_slot(slot)
+	# El progreso va el último: hasta que no está, la ranura cuenta como vacía.
+	if not RunLog.create_file(_runs_path(slot), save.runs, save.sessions) or not _write_progress(slot, save.progress):
+		delete_slot(slot)
+		return SaveTransfer.Result.WRITE_FAILED
+	return SaveTransfer.Result.OK
+
 ## Resumen de la ranura sin cargarla en la partida activa. Vacío si no hay partida.
 func get_slot_summary(slot: int) -> Dictionary:
 	var file: ConfigFile = ConfigFile.new()
 	if not has_save(slot) or file.load(_slot_path(slot)) != OK:
 		return {}
-	var level: Variant = file.get_value(SECTION, "current_level", 1)
-	var time: Variant = file.get_value(SECTION, "play_time", 0.0)
-	var saved_at: Variant = file.get_value(SECTION, "saved_at", 0)
+	var progress: Dictionary = _read_progress(file)
+	var phases: Dictionary[String, int] = progress["achievements"]
 	var count: int = 0
-	var phases: Dictionary[String, int] = _read_phases(file)
 	for id: String in phases:
 		count += _goals_for(id, phases[id])
 	return {
-		"saved_at": saved_at if typeof(saved_at) == TYPE_INT else 0,
-		"play_time": time if typeof(time) == TYPE_FLOAT and time >= 0.0 else 0.0,
-		"sector": level if typeof(level) == TYPE_INT and level >= 1 else 1,
+		"saved_at": progress["saved_at"],
+		"play_time": progress["play_time"],
+		"sector": progress["current_level"],
 		"achievements": count,
 		"achievements_total": total_phase_count(),
 	}
@@ -538,13 +582,6 @@ func _show_next_toast() -> void:
 	if not _toast_queue.is_empty():
 		_toasts.add_child(_toast_queue.front())
 
-func _load_list(file: ConfigFile, key: String, into: Array[String]) -> void:
-	var list: Variant = file.get_value(SECTION, key, [])
-	if typeof(list) == TYPE_ARRAY:
-		for item: Variant in list:
-			if typeof(item) == TYPE_STRING:
-				into.append(item)
-
 # Vuelve al nivel 1 (con el nivel de emergencia otra vez), guarda y avisa para que el menú de niveles se reconstruya.
 func reset_progress() -> void:
 	_set_defaults()
@@ -605,19 +642,27 @@ func _migrate_legacy_save() -> void:
 func _save() -> void:
 	if active_slot == 0:
 		return
+	_write_progress(active_slot, {
+		"current_level": current_level,
+		"tutorial_done": tutorial_done,
+		"tutorial_won": tutorial_won,
+		"office_tutorial_done": office_tutorial_done,
+		"powers_tutorial_done": powers_tutorial_done,
+		"seen_enemies": seen_enemies,
+		"stats": stats,
+		"fused_turrets": fused_turrets,
+		"achievements": achievement_phases,
+		"play_time": play_time,
+		"level_stars": level_stars,
+		"saved_at": int(Time.get_unix_time_from_system()),
+	})
+
+func _write_progress(slot: int, progress: Dictionary) -> bool:
 	var file: ConfigFile = ConfigFile.new()
-	file.set_value(SECTION, "current_level", current_level)
-	file.set_value(SECTION, "tutorial_done", tutorial_done)
-	file.set_value(SECTION, "tutorial_won", tutorial_won)
-	file.set_value(SECTION, "office_tutorial_done", office_tutorial_done)
-	file.set_value(SECTION, "powers_tutorial_done", powers_tutorial_done)
-	file.set_value(SECTION, "seen_enemies", seen_enemies)
-	file.set_value(SECTION, "stats", stats)
-	file.set_value(SECTION, "fused_turrets", fused_turrets)
-	file.set_value(SECTION, "achievements", achievement_phases)
-	file.set_value(SECTION, "play_time", play_time)
-	file.set_value(SECTION, "level_stars", level_stars)
-	file.set_value(SECTION, "saved_at", int(Time.get_unix_time_from_system()))
+	for key: String in progress:
+		file.set_value(SECTION, key, progress[key])
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
-	if file.save(_slot_path(active_slot)) != OK:
-		push_warning("GameState: no se pudo guardar " + _slot_path(active_slot))
+	if file.save(_slot_path(slot)) != OK:
+		push_warning("GameState: no se pudo guardar " + _slot_path(slot))
+		return false
+	return true
