@@ -26,11 +26,14 @@ var _finished: bool = false
 var _leaks_this_wave: int = 0
 # Enemigo que dio el golpe que destruyó la estación; null hasta entonces.
 var _killer: EnemyData
+# Apunta la partida en la ranura; null si no se registra (pruebas).
+var _recorder: RunRecorder
 
 @onready var grid: Grid = $Grid
 @onready var spawner: Spawner = $Spawner
 @onready var build_manager: BuildManager = $BuildManager
 @onready var game_state: LevelState = $LevelState
+@onready var powers: Powers = $Powers
 
 func _ready() -> void:
 	build_manager.state = game_state
@@ -47,7 +50,7 @@ func _ready() -> void:
 	spawner.wave_cleared.connect(_on_wave_cleared)
 	spawner.enemy_died.connect(func(_reward: int) -> void: GameState.add_stat("kills"))
 	game_state.turret_placed.connect(func() -> void: GameState.add_stat("turrets"))
-	$Powers.power_used.connect(func(_power: Powers.Power) -> void: GameState.add_stat("powers"))
+	powers.power_used.connect(func(_power: Powers.Power) -> void: GameState.add_stat("powers"))
 
 func _process(delta: float) -> void:
 	# En tiempo real: delta ya viene multiplicado por la velocidad del juego.
@@ -59,7 +62,7 @@ func setup(data: LevelData) -> void:
 	turrets = GameState.available_turrets(data)
 	# Las explosiones generadas al tamaño del área se hacen ahora, no en el primer impacto.
 	ExplosionCache.warm_up(turrets)
-	game_state.money = data.starting_money + GameState.take_bonus_money()
+	game_state.money = data.starting_money
 	add_child(map)
 	move_child(map, 0)
 	_center_map()
@@ -71,6 +74,18 @@ func setup(data: LevelData) -> void:
 	spawner.enemy_reached_end.connect(shake_map)
 	spawner.boss_died.connect(shake_map.bind(BOSS_SHAKE_DAMAGE))
 	base.destroyed.connect(_lose)
+
+## Empieza a apuntar esta partida en el registro de la ranura. `sector` es el número del nivel (0, emergencia).
+func start_recording(run_log: RunLog, sector: int) -> void:
+	_recorder = RunRecorder.new()
+	_recorder.name = "RunRecorder"
+	_recorder.setup(self, run_log, sector)
+	add_child(_recorder)
+
+## Cierra el registro de la partida, si lo hay. Si ya se había cerrado (ganada o perdida) no cambia nada.
+func finish_recording(result: RunRecorder.Result) -> void:
+	if _recorder != null:
+		_recorder.finish(result)
 
 ## Resumen de la derrota: oleada alcanzada, total de oleadas y el enemigo que acabó con la estación.
 func get_run_stats() -> RunStats:
@@ -128,6 +143,7 @@ func _lose() -> void:
 		return
 	_finished = true
 	_killer = spawner.last_leaker
+	finish_recording(RunRecorder.Result.LOST)
 	# Durante la cámara lenta de la derrota el juego sigue corriendo: el nivel deja de construir ya.
 	build_manager.stop_building()
 	# Se pierde al acabar la explosión de la base: el game over pausa el juego y la cortaría
@@ -140,4 +156,5 @@ func _win() -> void:
 	_finished = true
 	# Durante el respiro de la victoria el juego sigue corriendo: el nivel deja de construir ya.
 	build_manager.stop_building()
+	finish_recording(RunRecorder.Result.WON)
 	won.emit()

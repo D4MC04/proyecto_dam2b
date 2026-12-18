@@ -29,3 +29,4 @@ radar_distance = 0.34
 radar_bearing = 195.0
 distance_mkm = 85
 metadata/_custom_type_script = "uid://du40p5btlpgd0"
+radar_ship = 4

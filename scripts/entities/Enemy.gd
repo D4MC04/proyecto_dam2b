@@ -176,7 +176,8 @@ func _update_animation() -> void:
 # `source` va sin tipo Turret a propósito: una bala sigue volando aunque su torreta se venda o se mejore,
 # y pasar una torreta ya borrada a un parámetro tipado da error antes de poder comprobarla.
 ## `ignore_armor`: el daño continuo (FocusBeam) ya trae restado el blindaje.
-func take_damage(amount: float, source: Variant = null, ignore_armor: bool = false) -> void:
+## `record`: dónde se apunta en el registro de partidas; si no se da, en el de la torreta `source`.
+func take_damage(amount: float, source: Variant = null, ignore_armor: bool = false, record: DamageRecord = null) -> void:
 	if data.armor > 0.0 and not ignore_armor:
 		amount = _hit_armor(amount, source)
 	if data.max_hit > 0.0 and amount > data.max_hit:
@@ -187,6 +188,10 @@ func take_damage(amount: float, source: Variant = null, ignore_armor: bool = fal
 	hp -= amount
 	if is_instance_valid(source):
 		(source as Turret).register_damage(dealt, was_alive and hp <= 0)
+		if record == null:
+			record = (source as Turret).damage_record
+	if record != null:
+		record.add(dealt, was_alive and hp <= 0)
 	_health_bar.update(hp, max_hp)
 	_update_drain_frames()
 	if data.reveal_time > 0.0 and amount > 0.0 and hp > 0:

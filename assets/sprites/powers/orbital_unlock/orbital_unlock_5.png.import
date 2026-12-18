@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wldwer48ppg2"
-path="res://.godot/imported/fold.png-b31645d3cea8c4a2f6d89df3890584bf.ctex"
+uid="uid://ckmb13q7uf2ul"
+path="res://.godot/imported/orbital_unlock_5.png-f7486d3c03c798bd49c09f66e90bee17.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/fold.png"
-dest_files=["res://.godot/imported/fold.png-b31645d3cea8c4a2f6d89df3890584bf.ctex"]
+source_file="res://assets/sprites/powers/orbital_unlock/orbital_unlock_5.png"
+dest_files=["res://.godot/imported/orbital_unlock_5.png-f7486d3c03c798bd49c09f66e90bee17.ctex"]
 
 [params]
 

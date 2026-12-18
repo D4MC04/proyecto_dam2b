@@ -51,8 +51,6 @@ const SECTORS_HINT_MARGIN: float = 16.0
 const LIGHT_SHOW_TIME: float = 5.0
 const LIGHT_SHOW_TURNS: float = 3.0
 const LIGHT_SHOW_COOLDOWN: float = 60.0
-# Dinero extra del código de ventaja, al empezar el siguiente nivel.
-const CODE_BONUS_MONEY: int = 100
 
 @onready var office: Control = $Office
 @onready var views: Control = $Office/Views
@@ -537,6 +535,8 @@ func _set_access_zoom(amount: float) -> void:
 func _on_access_code_accepted(code: String) -> void:
 	match code:
 		AccessCloseUp.CODE_LIGHTS:
+			# El logro Hacker se da siempre, también con la fiesta recargándose.
+			GameState.unlock_hacker()
 			# No se puede repetir seguido: hay que esperar LIGHT_SHOW_COOLDOWN.
 			if Time.get_ticks_msec() < _party_ready_msec:
 				access_close_up.show_result("ACCESS_RESULT_COOLDOWN")
@@ -544,15 +544,6 @@ func _on_access_code_accepted(code: String) -> void:
 				_party_ready_msec = Time.get_ticks_msec() + roundi(LIGHT_SHOW_COOLDOWN * 1000.0)
 				_party_pending = true
 				access_close_up.show_result("ACCESS_RESULT_LIGHTS")
-		AccessCloseUp.CODE_MONEY:
-			if GameState.use_code(code):
-				GameState.add_bonus_money(CODE_BONUS_MONEY)
-				access_close_up.show_result("ACCESS_RESULT_MONEY")
-			else:
-				access_close_up.show_result("ACCESS_RESULT_USED")
-		AccessCloseUp.CODE_HACKER:
-			GameState.unlock_hacker()
-			access_close_up.show_result("ACCESS_RESULT_HACKER")
 
 # Se aleja del panel de acceso y, si se ha puesto el modo fiesta, empieza ahora, que ya se ve la oficina.
 func _close_access() -> void:
@@ -597,9 +588,6 @@ func _on_sector_selected(index: int) -> void:
 	sector_card.show_level(index, sector_radar.get_level_state(index) if index >= 0 else SectorRadar.ContactState.LOCKED)
 
 func _on_sector_launched(index: int) -> void:
-	# El sector del jefe aún no tiene nivel.
-	if index >= GameData.levels.size():
-		return
 	_open_level(GameData.levels[index])
 
 func _on_deploy_pressed() -> void:

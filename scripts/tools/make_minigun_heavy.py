@@ -1,4 +1,4 @@
-"""Genera los sprites de la Minigun pesada (nivel 2; el 3 usa los mismos) en assets/sprites/turrets/minigun_fusion/
+"""Genera los sprites de la Minigun pesada (nivel 2) en assets/sprites/turrets/minigun_fusion/
 y sus SpriteFrames, con la animación de mejora desde la Minigun.
 
 Uso (desde la raíz del proyecto):
@@ -6,7 +6,8 @@ Uso (desde la raíz del proyecto):
 	python scripts/tools/make_minigun_heavy.py --preview D  # solo una lámina y el GIF de la mejora en D
 
 Archivos: minigun_base.png (placa, 32x32), minigun_cannon_sheet.png (4 frames de 32x40 del giro, con la luz
-encendida), minigun_cannon_off_sheet.png (los mismos sin luz: el primero es el reposo), minigun_full_up.png (icono),
+encendida), minigun_cannon_off_sheet.png (los mismos sin luz: el primero es el reposo), minigun_cannon_neck_sheet.png (de esos,
+solo el cuello: el juego lo pone al rojo al calentarse, ver HotCannon.gd), minigun_full_up.png (icono),
 minigun_flash_sheet.png (3 de 16x16), minigun_bullet_sheet.png (2 de 6x12), minigun_impact_sheet.png (4 de 16x16) y
 minigun_transform_sheet.png (la mejora: las placas de los dos niveles y 56 frames del cañón, de 64x64).
 
@@ -16,7 +17,8 @@ cargadores blindados con balas grandes que bajan hacia la media luna, los tubos 
 tambor es más larga.
 
 Se dibuja en coordenadas (u, v) desde el centro de la placa (el píxel 0 queda a la derecha y debajo del centro), la
-mitad izquierda (u < 0) y se refleja. Las piezas del nivel 1 salen de make_minigun.py. Caracteres: los de allí y
+mitad izquierda (u < 0) y se refleja. Las piezas del nivel 1 salen de make_minigun.py, y make_minigun_level3.py parte
+de las de aquí: si se cambian, volver a lanzarlo también. Caracteres: los de allí y
 'k' fondo del cargador, 'p' 'q' 'r' 's' pintura de oscura a clara y 'e' 'f' 'g' 'h' 'i' 'j' luz de apagada a blanca.
 """
 import math
@@ -73,6 +75,8 @@ ROUND_LEFT = -12
 
 class Grid:
 	"""Lienzo de caracteres de PAL en coordenadas (u, v) desde el centro de la placa ('.' = transparente)."""
+	palette = PAL
+	right = RIGHT
 
 	def __init__(self) -> None:
 		self.rows = [['.'] * WIDTH for _ in range(HEIGHT)]
@@ -93,7 +97,7 @@ class Grid:
 	def mirror(self) -> None:
 		for row in self.rows:
 			for x in range(CENTER_X):
-				row[WIDTH - 1 - x] = RIGHT.get(row[x], row[x])
+				row[WIDTH - 1 - x] = self.right.get(row[x], row[x])
 
 	def close_outline(self) -> None:
 		"""Pinta de contorno los píxeles vacíos que tocan (en cruz) uno opaco que no sea contorno."""
@@ -110,7 +114,7 @@ class Grid:
 		for y in range(HEIGHT):
 			for x in range(WIDTH):
 				if self.rows[y][x] != '.':
-					px[x, y] = light.rgba(PAL[self.rows[y][x]])
+					px[x, y] = light.rgba(self.palette[self.rows[y][x]])
 		return img
 
 
@@ -182,16 +186,16 @@ def drum(g: Grid, lit: bool, half: int = 8, bottom: int = DRUM_BOTTOM, lamp: int
 	g.put(-lamp - 1, LAMP_ROW, 'O' + (('g' + 'h' * (lamp - 2) + 'i') if lit else 'e' + 'f' * (lamp - 1)))
 
 
-def magazine_window() -> set:
-	return region(lambda a, v: 8 <= a <= 12 and -14 <= v <= -3 and a - v <= 25 and a + v <= MAG_CUT - 4)
+def magazine_window(lift: int = 0) -> set:
+	return region(lambda a, v: 8 <= a <= 12 and -14 - lift <= v <= -3 and a - v <= 25 + lift and a + v <= MAG_CUT - 4)
 
 
-def magazine(g: Grid, drop: int = 0) -> None:
+def magazine(g: Grid, drop: int = 0, lift: int = 0) -> None:
 	"""Caja del cargador, vacía, con la misma escalera de 1 px en las esquinas de fuera, arriba y abajo. Con `drop`,
-	aún no ha subido del todo: sale del hombro de la media luna."""
-	case = region(lambda a, v: 7 <= a <= 15 and -17 <= v <= 2 and a - v <= 29 and a + v <= MAG_CUT)
+	aún no ha subido del todo: sale del hombro de la media luna. Con `lift`, está estirada esas filas hacia arriba."""
+	case = region(lambda a, v: 7 <= a <= 15 and -17 - lift <= v <= 2 and a - v <= 29 + lift and a + v <= MAG_CUT)
 	tones = relief(case, METAL, half=False)
-	window = magazine_window()
+	window = magazine_window(lift)
 	for (u, v) in window:
 		for dx, dy in N4:
 			tones[(u + dx, v + dy)] = 'O'
@@ -206,9 +210,9 @@ def magazine(g: Grid, drop: int = 0) -> None:
 			g.set(u, v + drop, ch)
 
 
-def rounds(g: Grid, frame: int, lit: bool) -> None:
-	"""Balas del cargador, con la punta hacia fuera: bajan 1 px por frame hacia la media luna."""
-	for (u, v) in magazine_window():
+def rounds(g: Grid, frame: int, lit: bool, window: set | None = None) -> None:
+	"""Balas del cargador (dentro de `window`), con la punta hacia fuera: bajan 1 px por frame hacia la media luna."""
+	for (u, v) in magazine_window() if window is None else window:
 		k = (v - frame + 2) % 4
 		if k < 3:
 			g.set(u, v, (ROUND_LIT if lit else ROUND_OFF)[k][u - ROUND_LEFT])
@@ -250,21 +254,34 @@ def tube_row(g: Grid, v: int, spin: float, mouths: bool) -> None:
 		g.set(u, v, '4' if tone > 0.75 else '3' if tone > 0.3 else '2' if tone > -0.15 else '1')
 
 
-def barrel(g: Grid, spin: float, drop: int = 0) -> None:
+def barrel(g: Grid, spin: float, drop: int = 0, top_row: int = BARREL_TOP, rings: tuple = RINGS) -> None:
 	"""Haz de cuatro tubos gordos que acaba en una tapa recta de dos filas, con las bocas en la segunda. Con `drop`,
 	aún no ha salido del todo."""
-	top = BARREL_TOP + drop
+	top = top_row + drop
 	neck = Grid()
 	for v in range(top + 1, NECK_BOTTOM):
 		tube_row(neck, v, spin, v == top + 1)
 	neck.put(-BARREL_HALF - 1, top, 'O' + '4443333322' + 'O')
 	neck.put(-BARREL_HALF, top - 1, 'O' * (2 * BARREL_HALF))
-	for offset, half, height in RINGS:
+	for offset, half, height in rings:
 		ring(neck, top + offset, half, PAINT, height)
-	_stamp(g, neck, 0, NECK_BOTTOM - 1 if drop else NECK_BOTTOM)
+	stamp(g, neck, 0, NECK_BOTTOM - 1 if drop else NECK_BOTTOM)
 
 
-def _stamp(g: Grid, piece: Grid, dv: int, last: int) -> None:
+def neck_image(img: Image.Image, frame: int, top_row: int = BARREL_TOP, rings: tuple = RINGS) -> Image.Image:
+	"""De un frame del cañón (sin recortar), solo los píxeles del cuello que pinta barrel()."""
+	alone = Grid()
+	barrel(alone, frame / FRAMES, 0, top_row, rings)
+	out = img.copy()
+	px = out.load()
+	for y in range(HEIGHT):
+		for x in range(WIDTH):
+			if alone.rows[y][x] == '.':
+				px[x, y] = (0, 0, 0, 0)
+	return out
+
+
+def stamp(g: Grid, piece: Grid, dv: int, last: int) -> None:
 	"""Copia `piece` sobre g bajada dv filas, hasta la fila `last` incluida."""
 	for y, row in enumerate(piece.rows):
 		for x, ch in enumerate(row):
@@ -316,17 +333,17 @@ FLASH = (('.....hh.....', '.....ii.....', '..h..ii..h..', '...hijjih...', '...hj
 FLASH_BOTTOM = 9
 
 
-def from_rows(rows: tuple, w: int, h: int, x0: int, y0: int) -> Image.Image:
+def from_rows(rows: tuple, w: int, h: int, x0: int, y0: int, palette: dict = PAL) -> Image.Image:
 	"""Dibujo de caracteres; 't' es el tono oscuro de la luz a medio desvanecer."""
 	img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
 	for y, row in enumerate(rows):
 		for x, ch in enumerate(row):
 			if ch != '.':
-				img.putpixel((x0 + x, y0 + y), light.rgba(PAL['g'], 120) if ch == 't' else light.rgba(PAL[ch]))
+				img.putpixel((x0 + x, y0 + y), light.rgba(palette['g'], 120) if ch == 't' else light.rgba(palette[ch]))
 	return img
 
 
-def impact_frames() -> list:
+def impact_frames(palette: dict = PAL) -> list:
 	"""El impacto del nivel 1 en el color de la luz."""
 	ramp = dict(zip(light.RED, 'ghij'))
 	frames = light.effect_frames(4, light.draw_impact, 16, 16)
@@ -335,7 +352,7 @@ def impact_frames() -> list:
 		for y in range(16):
 			for x in range(16):
 				if px[x, y][3]:
-					px[x, y] = light.rgba(PAL[ramp['%02x%02x%02x' % px[x, y][:3]]], px[x, y][3])
+					px[x, y] = light.rgba(palette[ramp['%02x%02x%02x' % px[x, y][:3]]], px[x, y][3])
 	return frames
 
 
@@ -363,7 +380,7 @@ TF_EVENTS = (
 )
 
 
-def _ease(t: float, start: float, end: float) -> float:
+def ease(t: float, start: float, end: float) -> float:
 	p = max(0.0, min(1.0, (t - start) / (end - start)))
 	return p * p * (3 - 2 * p)
 
@@ -415,18 +432,18 @@ def transform_state(t: float) -> Grid:
 	else:
 		drum(g, False)
 	# Cargadores: la caja sube desde el hombro; los cartuchos se apartan y se estiran dentro
-	rise = _ease(t, CASE_OUT, CASE_SET)
+	rise = ease(t, CASE_OUT, CASE_SET)
 	if rise > 0.0:
 		magazine(g, round(20 * (1 - rise)))
 	for i, row in enumerate((-14, -10, -6)):
-		grow = _ease(t, ROUNDS_GROW[i], ROUNDS_GROW[i] + 0.12)
+		grow = ease(t, ROUNDS_GROW[i], ROUNDS_GROW[i] + 0.12)
 		start = -13 + 3 * i
 		_round_piece(g, round(-9 + (ROUND_LEFT + 9) * rise), round(start + (row - start) * rise), grow, row)
 	# Media luna: la pintura avanza del centro a las puntas
 	_level1_body(g)
 	painted = Grid()
 	moon(painted, 0, False)
-	reach = _ease(t, PAINT_START, PAINT_END) * 15
+	reach = ease(t, PAINT_START, PAINT_END) * 15
 	for (u, v) in moon_mask():
 		if -u <= reach:
 			g.set(u, v, painted.get(u, v))
@@ -439,20 +456,21 @@ def transform_state(t: float) -> Grid:
 		for y in range(light.SIZE):
 			for x in range(light.SIZE):
 				neck.set(x - 16, y - 17, piece.rows[y][x])
-		drop = round(12 * _ease(t, NECK_IN, NECK_GONE))
-		_stamp(g, neck, drop, NECK_BOTTOM if drop == 0 else NECK_BOTTOM - 1)
+		drop = round(12 * ease(t, NECK_IN, NECK_GONE))
+		stamp(g, neck, drop, NECK_BOTTOM if drop == 0 else NECK_BOTTOM - 1)
 	elif t >= BARREL_OUT:
-		drop = round(13 * (1 - _ease(t, BARREL_OUT, BARREL_SET)))
+		drop = round(13 * (1 - ease(t, BARREL_OUT, BARREL_SET)))
 		# Gira al salir y se para en el encaje
 		barrel(g, (drop / 4.0) % 1.0, drop)
 	g.close_outline()
 	return g
 
 
-def _particles() -> list:
+def particles(events: tuple) -> list:
+	"""Chispas y vapor de cada encaje de `events`, a los dos lados."""
 	rnd = random.Random(7)
 	parts = []
-	for (start, u, v, kind) in TF_EVENTS:
+	for (start, u, v, kind) in events:
 		for side in (-1, 1):
 			for _ in range(5 if kind == 'spark' else 3):
 				angle = rnd.uniform(0, light.TAU) if kind == 'spark' else rnd.uniform(-2.4, -0.7)
@@ -461,7 +479,21 @@ def _particles() -> list:
 	return parts
 
 
-def _framed(img: Image.Image) -> Image.Image:
+def draw_particles(frame: Image.Image, parts: list, t: float, palette: dict = PAL) -> None:
+	for (start, u, v, kind, vx, vy) in parts:
+		age = t - start
+		life = SPARK_LIFE if kind == 'spark' else STEAM_LIFE
+		if not 0 <= age < life:
+			continue
+		x, y = round(TF_SIZE / 2 + u + vx * age), round(TF_SIZE / 2 + v + vy * age)
+		color = light.rgba(palette['j' if age < life / 2 else 'h'])
+		size = 1
+		if kind == 'steam':
+			color, size = (150, 158, 176, round(128 * (1 - age / life))), 2
+		frame.alpha_composite(Image.new('RGBA', (size, size), color), (x, y))
+
+
+def framed(img: Image.Image) -> Image.Image:
 	frame = Image.new('RGBA', (TF_SIZE, TF_SIZE), (0, 0, 0, 0))
 	frame.alpha_composite(img, (TF_SIZE // 2 - CENTER_X, TF_SIZE // 2 - CENTER_Y))
 	return frame
@@ -469,30 +501,20 @@ def _framed(img: Image.Image) -> Image.Image:
 
 def transform_frames() -> tuple:
 	"""Las dos capas de la mejora: (placa, la del nivel 1 y la del 2, y cañón). En el juego la del cañón gira hacia donde apuntaba la torreta."""
-	parts = _particles()
+	parts = particles(TF_EVENTS)
 	rest, lit = cannon(0, False).image(), cannon(0).image()
 	cannons = []
 	for f in range(TF_FRAMES):
 		t = f / TF_FPS
 		g = transform_state(t)
 		# La luz se enciende y se apaga fundida, como en el juego al arrancar y parar los tubos
-		glow = _ease(t, LIGHT_ON, LIGHT_ON + 0.12) - _ease(t, LIGHT_ON + 0.16, LIGHT_OFF)
-		frame = _framed(g.image() if glow <= 0.0 else Image.blend(rest, lit, glow))
-		for (start, u, v, kind, vx, vy) in parts:
-			age = t - start
-			life = SPARK_LIFE if kind == 'spark' else STEAM_LIFE
-			if not 0 <= age < life:
-				continue
-			x, y = round(TF_SIZE / 2 + u + vx * age), round(TF_SIZE / 2 + v + vy * age)
-			color = light.rgba(PAL['j' if age < life / 2 else 'h'])
-			size = 1
-			if kind == 'steam':
-				color, size = (150, 158, 176, round(128 * (1 - age / life))), 2
-			frame.alpha_composite(Image.new('RGBA', (size, size), color), (x, y))
+		glow = ease(t, LIGHT_ON, LIGHT_ON + 0.12) - ease(t, LIGHT_ON + 0.16, LIGHT_OFF)
+		frame = framed(g.image() if glow <= 0.0 else Image.blend(rest, lit, glow))
+		draw_particles(frame, parts, t)
 		cannons.append(frame)
 	# El último frame es la torreta nueva en reposo
-	cannons[-1] = _framed(rest)
-	return [_framed(_level1_plate().image()), _framed(plate().image())], cannons
+	cannons[-1] = framed(rest)
+	return [framed(_level1_plate().image()), framed(plate().image())], cannons
 
 
 # ---------------------------------------------------------------- Salida
@@ -516,6 +538,8 @@ def build() -> dict:
 		'minigun_base.png': crop(base, 32, 32),
 		'minigun_cannon_sheet.png': light.strip([crop(i, CANNON_WIDTH, CANNON_HEIGHT) for i in on]),
 		'minigun_cannon_off_sheet.png': light.strip([crop(i, CANNON_WIDTH, CANNON_HEIGHT) for i in off]),
+		'minigun_cannon_neck_sheet.png': light.strip(
+				[crop(neck_image(i, f), CANNON_WIDTH, CANNON_HEIGHT) for f, i in enumerate(off)]),
 		'minigun_full_up.png': crop(icon, CANNON_WIDTH, CANNON_HEIGHT),
 		'minigun_flash_sheet.png': light.strip([from_rows(r, 16, 16, 2, FLASH_BOTTOM - len(r)) for r in FLASH]),
 		'minigun_bullet_sheet.png': light.strip([from_rows(r, 6, 12, 0, 1) for r in BULLET]),
@@ -524,21 +548,27 @@ def build() -> dict:
 	}
 
 
-def write_cannon_frames() -> None:
-	"""SpriteFrames del cañón: default (reposo, sin luz), off (los 4 frames sin luz) y spin (encendido, en bucle)."""
-	path = FRAMES_DIR + 'minigun_fusion_cannon.tres'
-	with open(path, encoding='utf-8') as f:
-		header = [ln for ln in f.read().split('\n') if ln.startswith(('[gd_resource', '[ext_resource'))]
-	if len(header) == 2:
-		header.append('[ext_resource type="Texture2D" path="res://%sminigun_cannon_off_sheet.png" id="2"]' % OUT_DIR)
+def write_cannon_frames(path: str = FRAMES_DIR + 'minigun_fusion_cannon.tres', sheets: str = OUT_DIR,
+		height: int = CANNON_HEIGHT) -> None:
+	"""SpriteFrames del cañón: default (reposo, sin luz), off (los 4 frames sin luz), spin (encendido, en bucle) y neck
+	(solo el cuello, para el calor: ver HotCannon.gd). Si ya existe, conserva su cabecera."""
+	if os.path.exists(path):
+		with open(path, encoding='utf-8') as f:
+			header = [ln for ln in f.read().split('\n') if ln.startswith(('[gd_resource', '[ext_resource'))]
+	else:
+		header = ['[gd_resource type="SpriteFrames" format=3]']
+		for sheet_id, sheet in (('1', 'minigun_cannon_sheet.png'), ('2', 'minigun_cannon_off_sheet.png')):
+			header.append('[ext_resource type="Texture2D" path="res://%s%s" id="%s"]' % (sheets, sheet, sheet_id))
+	if not any('minigun_cannon_neck_sheet.png' in ln for ln in header):
+		header.append('[ext_resource type="Texture2D" path="res://%sminigun_cannon_neck_sheet.png" id="3"]' % sheets)
 	out = [header[0], '', *header[1:], '']
-	for sheet, name in (('1', ''), ('2', 'off_')):
+	for sheet, name in (('1', ''), ('2', 'off_'), ('3', 'neck_')):
 		for i in range(FRAMES):
 			out += ['[sub_resource type="AtlasTexture" id="AtlasTexture_%s%d"]' % (name, i), 'atlas = ExtResource("%s")' % sheet,
-					'region = Rect2(%d, 0, %d, %d)' % (i * CANNON_WIDTH, CANNON_WIDTH, CANNON_HEIGHT), '']
+					'region = Rect2(%d, 0, %d, %d)' % (i * CANNON_WIDTH, CANNON_WIDTH, height), '']
 	blocks = []
 	for name, ids, loop, fps in (('default', ['off_0'], 'false', 5.0), ('off', ['off_%d' % i for i in range(FRAMES)], 'false', 12.0),
-			('spin', [str(i) for i in range(FRAMES)], 'true', 12.0)):
+			('spin', [str(i) for i in range(FRAMES)], 'true', 12.0), ('neck', ['neck_%d' % i for i in range(FRAMES)], 'false', 12.0)):
 		frames = ', '.join('{\n"duration": 1.0,\n"texture": SubResource("AtlasTexture_%s")\n}' % i for i in ids)
 		blocks.append('{\n"frames": [%s],\n"loop": %s,\n"name": &"%s",\n"speed": %s\n}' % (frames, loop, name, fps))
 	out += ['[resource]', 'animations = [' + ', '.join(blocks) + ']', '']

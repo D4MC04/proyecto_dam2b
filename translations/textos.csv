@@ -7,6 +7,25 @@ START_CONFIRM_TITLE,¿SEGURO?,ARE YOU SURE?
 START_CONFIRM_DELETE,"Se borrará la partida de la ranura %d.
 No se puede deshacer.","The save in slot %d will be deleted.
 This cannot be undone."
+BTN_ACCEPT,Aceptar,
+EXPORT_DIALOG_TITLE,Exportar la partida de la ranura %d,
+IMPORT_DIALOG_TITLE,Importar una partida en la ranura %d,
+TRANSFER_FILTER,Partida de Astro Artillery,
+EXPORT_OK_TITLE,EXPORTADA,
+EXPORT_OK,"La partida %d se ha guardado en
+%s",
+EXPORT_ERROR_TITLE,NO SE PUEDE EXPORTAR,
+EXPORT_ERROR,"No se ha podido escribir el archivo.
+Prueba a guardarlo en otra carpeta.",
+IMPORT_OK_TITLE,IMPORTADA,
+IMPORT_OK,La partida ya está en la ranura %d.,
+IMPORT_ERROR_TITLE,NO SE PUEDE IMPORTAR,
+IMPORT_ERROR_EMPTY,La ranura %d sigue vacía.,
+IMPORT_ERROR_UNREADABLE,No se ha podido leer el archivo.,
+IMPORT_ERROR_NOT_A_SAVE,El archivo no es una partida de Astro Artillery.,
+IMPORT_ERROR_BROKEN,El archivo está dañado.,
+IMPORT_ERROR_NEWER,El archivo es de una versión más nueva del juego.,
+IMPORT_ERROR_WRITE,No se ha podido guardar la partida.,
 BTN_DELETE,Borrar,Delete
 BTN_CANCEL,Cancelar,Cancel
 HUD_LEVEL,SECTOR,SECTOR
@@ -15,7 +34,6 @@ DEFEAT_TITLE,"SEÑAL
 PERDIDA","SIGNAL
 LOST"
 BTN_RETRY,Reintentar,Retry
-BTN_MENU,Oficina,Office
 BTN_SURRENDER,Rendirse,Surrender
 HUD_STATION,ESTACIÓN,STATION
 HUD_CREDITS,CRÉDITOS,CREDITS
@@ -69,11 +87,11 @@ TURRET_DISINTEGRATOR_LEVEL3_NAME,Reactor,Reactor
 TURRET_DISINTEGRATOR_LEVEL3_DESC,Haz continuo que alcanza su máxima potencia en la mitad de tiempo. Fusión de dos Disintegrator.,Continuous beam that reaches full power in half the time. Fusion of two Disintegrators.
 TURRET_MINER_NAME,Minero,Miner
 TURRET_MINER_DESC,No dispara: durante las oleadas perfora asteroides y saca oro.,Doesn't shoot: during waves it drills asteroids and digs up gold.
-TURRET_MINIGUN_NAME,Minigun,Minigun
+TURRET_MINIGUN_NAME,Ametralladora,Minigun
 TURRET_MINIGUN_DESC,"Empieza lenta y acelera hasta una lluvia de balas, pero se sobrecalienta y para un momento.","Starts slow and spins up into a hail of bullets, but overheats and stops for a moment."
-TURRET_MINIGUN_FUSION_NAME,Minigun pesada,Heavy Minigun
+TURRET_MINIGUN_FUSION_NAME,Ametralladora II,Minigun II
 TURRET_MINIGUN_FUSION_DESC,"Más daño y alcance, dispara aún más rápido y aguanta más antes de sobrecalentarse.","More damage and range, fires even faster and lasts longer before overheating."
-TURRET_MINIGUN_LEVEL3_NAME,Minigun pesada III,Heavy Minigun III
+TURRET_MINIGUN_LEVEL3_NAME,Ametralladora III,Minigun III
 TURRET_MINIGUN_LEVEL3_DESC,"Más daño y alcance, dispara aún más rápido y aguanta más antes de sobrecalentarse.","More damage and range, fires even faster and lasts longer before overheating."
 TURRET_ORBITER_NAME,Orbitador,Orbiter
 TURRET_ORBITER_DESC,Genera cargas de plasma que giran a su alrededor y golpean a la primera nave que tocan.,Creates plasma charges that orbit around it and strike the first ship they touch.
@@ -248,9 +266,6 @@ ACCESS_DENIED,DENEGADO,DENIED
 ACCESS_GRANTED,ACCESO CONCEDIDO,ACCESS GRANTED
 ACCESS_RESULT_LIGHTS,MODO FIESTA. SAL DEL PANEL PARA VERLO,PARTY MODE. LEAVE THE PANEL TO SEE IT
 ACCESS_RESULT_COOLDOWN,LA FIESTA SE ESTÁ RECARGANDO. VUELVE LUEGO,THE PARTY IS RECHARGING. COME BACK LATER
-ACCESS_RESULT_MONEY,+100 DE DINERO AL EMPEZAR EL PRÓXIMO SECTOR,+100 MONEY WHEN YOU START THE NEXT SECTOR
-ACCESS_RESULT_USED,CÓDIGO YA USADO EN ESTA PARTIDA,CODE ALREADY USED IN THIS GAME
-ACCESS_RESULT_HACKER,LOGRO SECRETO: HACKER. MIRA LA VITRINA,SECRET ACHIEVEMENT: HACKER. CHECK THE MEDAL CASE
 TAG_ENEMY,ENEMIGO,ENEMY
 TAG_SUPPORT,APOYO,SUPPORT
 TAG_ORBIT,ÓRBITA,ORBIT
@@ -312,8 +327,6 @@ THREAT_HIGH,ALTA,HIGH
 THREAT_EXTREME,EXTREMA,EXTREME
 BTN_DEPLOY,» DESPLEGAR «,» DEPLOY «
 BTN_REPLAY,REPETIR,REPLAY
-CARD_NO_DATA,SIN DATOS,NO DATA
-BTN_UNAVAILABLE,NO DISPONIBLE,UNAVAILABLE
 HINT_ESC_BACK,ESC para volver,ESC to go back
 SECTOR_1_NAME,Órbita Baja,Low Orbit
 SECTOR_2_NAME,Campo Helado,Frozen Field
@@ -327,7 +340,14 @@ SECTOR_9_NAME,Frontera Muerta,Dead Frontier
 QUIT_CONFIRM_TITLE,¿VOLVER AL INICIO?,BACK TO THE TITLE?
 UNLOCK_TURRET,TORRETA NUEVA,NEW TURRET
 UNLOCK_SECTOR,SECTOR NUEVO,NEW SECTOR
-UNLOCK_SECTOR_TEXT,Ya puedes desplegar tu flota en él desde la mesa de Sectores.,You can now deploy your fleet there from the Sectors table.
+UNLOCK_POWER,PODER NUEVO,NEW POWER
+POWER_METEOR_NAME,Meteorito,Meteor
+POWER_METEOR_DESC,Lanza una roca en llamas que arrasa todas las naves de la zona donde cae.,Drops a flaming rock that wrecks every ship where it lands.
+POWER_ORBITAL_NAME,Rayo orbital,Orbital beam
+POWER_ORBITAL_DESC,Un satélite barre una fila entera del mapa con un rayo gigante que daña a todas las naves que toca.,A satellite sweeps a whole row of the map with a giant beam that hits every ship it touches.
+POWER_FREEZE_NAME,Congelación,Freeze
+POWER_FREEZE_DESC,Frena durante unos segundos a todas las naves del mapa.,Slows every ship on the map for a few seconds.
+UNLOCK_SECTOR_TEXT,Ya puedes desplegar tu flota en él desde la mesa de sectores.,You can now deploy your fleet there from the Sectors table.
 BTN_NEXT,Siguiente,Next
 TITLE_SUBTITLE_001,Ahora con un 40 % más de espacio,Now with 40% more space
 TITLE_SUBTITLE_002,Los asteroides no se apartan solos,Asteroids won't move themselves

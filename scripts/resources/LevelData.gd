@@ -4,7 +4,7 @@ class_name LevelData
 # Nivel de amenaza que enseña la ficha del radar. EXTREME es solo para el jefe.
 enum Threat { LOW, MEDIUM, HIGH, EXTREME }
 # Nave del icono del contacto en el radar (sprites de scripts/tools/make_radar_ships.gd).
-enum RadarShip { RAIDER, FANG, CRUSHER, SPECTER }
+enum RadarShip { RAIDER, FANG, CRUSHER, SPECTER, MANTA, CLAW, BEETLE, LANCE, EXECUTIONER }
 
 @export var map: PackedScene
 ## Dinero con el que empieza el jugador el nivel.
@@ -23,5 +23,5 @@ enum RadarShip { RAIDER, FANG, CRUSHER, SPECTER }
 ## la usa para colocar el contacto (eso es radar_distance).
 @export_range(0, 999, 1) var distance_mkm: int = 0
 @export var threat: Threat = Threat.LOW
-## Nave del icono: la de su enemigo más peligroso.
+## Nave del icono: cada sector tiene la suya.
 @export var radar_ship: RadarShip = RadarShip.RAIDER

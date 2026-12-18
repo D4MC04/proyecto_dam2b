@@ -30,8 +30,8 @@ Recursos en `resources/enemy_data/` (los archivos conservan el nombre de antes; 
 | `nodriza` | Mothership | 750 | 0,75 (45) | 130 | 50 | 14 | 8 | Miniboss (ver abajo) |
 | `reparadora` | Mender | 100 | 0,75 (45) | 25 | 5 | 12 | 6 | Se vacía para curar (ver Curación) |
 | `saboteadora` | Payload | 100 | 0,75 (45) | 25 | 25 | 13 | 8 | Bomba: explota al morir (ver Habilidades) |
-| `shell` | Shell | 150 | 0,5 (30) | 30 | 15 | 13 | 4 | Con mecánica: resta 5 a cada golpe (ver Blindaje) |
-| `damper` | Damper | 300 | 0,75 (45) | 70 | 25 | 13 | 9 | Ningún golpe le quita más de 25 (ver Daño y muerte) |
+| `shell` | Shell | 150 | 1,67 (100) | 35 | 15 | 13 | 4 | Con mecánica: resta 5 a cada golpe (ver Blindaje) |
+| `damper` | Damper | 250 | 1,25 (75) | 40 | 25 | 13 | 9 | Ningún golpe le quita más de 25 (ver Daño y muerte) |
 | `espectro` | Specter | 75 | 60 | 20 | 10 | 12 | 7 | Con mecánica |
 | `divisora` | Divisora | 120 | 35 | 20 | 15 | 13 | 5 | Con mecánica |
 | `fragmento_divisora_izquierdo`, `_central`, `_derecho` | Fragmento de Divisora | 25 | 50 | 5 | 5 | 7 | 5 (al partirse la Divisora) | Trozos |

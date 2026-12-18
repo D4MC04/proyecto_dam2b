@@ -5,7 +5,7 @@ class_name VictoryScreen
 # funde el oscurecido. Un clic en el área de juego (fuera de los botones) salta la entrada. Bajo el
 # título van las estrellas, que se encienden una a una al llegar el marco. Si la victoria desbloquea algo,
 # el botón dice "Siguiente" y, dentro del mismo marco, enseña cada desbloqueo (tipo, icono, nombre y
-# frase); en el último dice "Oficina" y ya lleva a la oficina.
+# frase), con rayos de luz por fuera del marco (UnlockRays); en el último dice "Volver" y ya lleva a la oficina.
 # Corre con el árbol en pausa (hereda process_mode ALWAYS de LevelUI), así que va en tiempo real.
 
 # Duración del fundido del oscurecido, a la vez que la entrada.
@@ -71,10 +71,11 @@ const PAGE_FADE_TIME: float = 0.2
 const ICON_BOX: int = 64
 # Texto del botón mientras queda algo por ver y al final.
 const NEXT_KEY: String = "BTN_NEXT"
-const LAST_KEY: String = "BTN_MENU"
+const LAST_KEY: String = "BTN_BACK"
 
 @onready var stars_row: Control = %StarsRow
 @onready var center: CenterContainer = $Center
+@onready var unlock_rays: UnlockRays = %UnlockRays
 @onready var unlock_page: VBoxContainer = %UnlockPage
 @onready var kind_label: Label = %KindLabel
 @onready var icon_frame: OverlayFrame = %IconFrame
@@ -127,7 +128,7 @@ func set_unlocks(unlocks: Array[UnlockInfo]) -> void:
 	_unlocks = unlocks
 	_show_page(0)
 
-# "Siguiente" pasa a la página siguiente; en la última, el botón ya elige la opción (Oficina).
+# "Siguiente" pasa a la página siguiente; en la última, el botón ya elige la opción (Volver).
 func _on_option_pressed(option: Option) -> void:
 	if option == Option.QUIT and _page < _unlocks.size():
 		_finish_intro()
@@ -148,6 +149,7 @@ func _show_page(page: int) -> void:
 		_page_fade = null
 	unlock_page.modulate.a = 1.0
 	if victory:
+		unlock_rays.stop()
 		frame.custom_minimum_size.x = 0.0
 		return
 	# El marco no encoge al pasar de la victoria a los desbloqueos, y la frase reserva el alto de la más
@@ -167,6 +169,7 @@ func _show_page(page: int) -> void:
 	else:
 		_set_icon(info.icon)
 	icon_rect.modulate = info.icon_tint
+	unlock_rays.play(frame, info.accent)
 	unlock_page.modulate.a = 0.0
 	_page_fade = create_tween().set_ignore_time_scale()
 	_page_fade.tween_property(unlock_page, "modulate:a", 1.0, PAGE_FADE_TIME)

@@ -12,28 +12,19 @@ class_name SectorRadar
 signal sector_selected(index: int)
 signal sector_launched(index: int)
 
-# UNKNOWN = el sector del jefe final (SEC-10), que aún no tiene nivel: se ve siempre, pero no se juega.
-enum ContactState { LOCKED, PENDING, COMPLETED, UNKNOWN }
-
-## Sectores totales de la campaña: si GameData.levels tiene menos, el último (el del jefe) sale
-## como contacto UNKNOWN de prueba, arriba en el centro, cuando se ha ganado el último nivel.
-const TOTAL_SECTORS: int = 10
-const BOSS_DISTANCE: float = 0.84
-const BOSS_BEARING: float = 0.0
-const BOSS_COLOR: Color = Color("#e65a4f")
-const BOSS_MARK_SIZE: int = 32
+enum ContactState { LOCKED, PENDING, COMPLETED }
 
 const RING_COUNT: int = 4
 # Hueco entre el borde del control y el borde del radar.
 const EDGE_MARGIN: float = 4.0
-# Alcance: margen tras el último contacto visible, y tope.
-const RANGE_MARGIN: float = 0.04
-const RANGE_NEXT_MARGIN: float = 0.02
-const RANGE_MAX: float = 0.9
+# Alcance: margen tras el centro del último contacto visible (caben su icono, su rótulo y algo de
+# aire), y tope.
+const RANGE_MARGIN: float = 0.19
+const RANGE_MAX: float = 0.95
 
 const SHIP_DIR: String = "res://assets/sprites/enemies/radar/"
 # Nombre del sprite por LevelData.RadarShip (los genera scripts/tools/make_radar_ships.gd).
-const SHIP_FILES: Array[String] = ["raider", "fang", "crusher", "specter"]
+const SHIP_FILES: Array[String] = ["raider", "fang", "crusher", "specter", "manta", "claw", "beetle", "lance", "executioner"]
 const SHIP_SCALE: int = 2
 const LABEL_SIZE: int = 16
 # Distancia de la línea base del rótulo "SEC-0N" al centro del contacto.
@@ -58,18 +49,26 @@ const DASH: float = 6.0
 const RANGE_DASH_SPEED: float = 20.0
 const ROUTE_DASH: float = 5.0
 const ROUTE_DASH_SPEED: float = 25.0
-# La ruta empieza tras la estación y acaba antes del icono.
+# La ruta empieza tras la estación y acaba a ROUTE_GAP px de la mira del contacto.
 const ROUTE_START: float = 9.0
-const ROUTE_END: float = 16.0
+const ROUTE_GAP: float = 5.0
+# Alto de las mayúsculas del rótulo sobre su línea base.
+const LABEL_CAP_HEIGHT: float = 7.0
 
-# Salto al seleccionar, flotación posterior y onda circular.
+# Salto al seleccionar y flotación posterior.
 const JUMP_TIME: float = 0.35
 const JUMP_HEIGHT: float = 6.0
 const FLOAT_PERIOD: float = 1.6
 const FLOAT_HEIGHT: float = 2.0
-const RIPPLE_TIME: float = 1.4
-const RIPPLE_FROM: float = 8.0
-const RIPPLE_TO: float = 30.0
+
+# Mira del seleccionado: cuatro esquinas a AIM_MARGIN px (con su grosor) de lo que se ve de la nave y
+# el rótulo. Al elegirlo se cierra desde AIM_OPEN px más afuera y luego late 1 px.
+const AIM_MARGIN: float = 7.0
+const AIM_LENGTH: float = 8.0
+const AIM_WIDTH: float = 2.0
+const AIM_OPEN: float = 10.0
+const AIM_CLOSE_TIME: float = 0.25
+const AIM_PULSE_PERIOD: float = 1.2
 
 # Parpadeo de los ojos: ciclo en s y tramos (fracción del ciclo, alfa) como en el boceto.
 const BLINK_PERIOD: float = 3.5
@@ -93,9 +92,10 @@ const STATION_HOLE_COLOR: Color = Color("#060b14")
 const PENDING_COLOR: Color = Color("#ecb23c")
 const COMPLETED_COLOR: Color = Color("#3cb860")
 const SELECTED_COLOR: Color = Color("#54a0e2")
+const AIM_COLOR: Color = Color("#befaff")
 const EYE_COLOR: Color = Color("#f0323c")
 
-# Un contacto por nivel (data = null en el sector del jefe sin nivel).
+# Un contacto por nivel.
 class Contact:
 	var index: int
 	var data: LevelData
@@ -103,6 +103,8 @@ class Contact:
 	var bearing: float
 	var state: SectorRadar.ContactState
 	var hull: Texture2D
+	# Parte pintada del casco (con su contorno), en píxeles del sprite.
+	var hull_rect: Rect2i
 	var eyes: Texture2D
 	# Último momento (en _time) en que pasó el barrido.
 	var hit_time: float = -100.0
@@ -143,23 +145,16 @@ func refresh() -> void:
 		contact.bearing = contact.data.radar_bearing
 		contact.state = get_level_state(i)
 		contact.hull = _load_texture(SHIP_DIR + "radar_%s.png" % SHIP_FILES[contact.data.radar_ship])
+		if contact.hull != null:
+			contact.hull_rect = contact.hull.get_image().get_used_rect()
 		contact.eyes = _load_texture(SHIP_DIR + "radar_%s_eyes.png" % SHIP_FILES[contact.data.radar_ship])
 		_contacts.append(contact)
 		if contact.state != ContactState.LOCKED:
 			last_visible = i
 	_range = _compute_range(last_visible)
-	# El jefe solo aparece al ganar el último nivel que hay; entonces el radar llega a su tope.
-	if GameData.levels.size() < TOTAL_SECTORS and last_visible >= 0 and _contacts[last_visible].index == GameData.levels.size() - 1 and _contacts[last_visible].state == ContactState.COMPLETED:
-		_range = RANGE_MAX
-		var boss: Contact = Contact.new()
-		boss.index = TOTAL_SECTORS - 1
-		boss.distance = BOSS_DISTANCE
-		boss.bearing = BOSS_BEARING
-		boss.state = ContactState.UNKNOWN
-		_contacts.append(boss)
 	if last_visible < 0:
 		selected_index = -1
-	elif selected_index < 0 or selected_index >= _contacts.size() or (selected_index > last_visible and _contacts[selected_index].state != ContactState.UNKNOWN):
+	elif selected_index < 0 or selected_index >= _contacts.size() or selected_index > last_visible:
 		select(_default_selection(last_visible))
 	queue_redraw()
 
@@ -174,8 +169,6 @@ func select(index: int) -> void:
 ## Estado del nivel `index` (desde 0) según GameState. El radar solo enseña hasta el progreso real
 ## (current_level), aunque is_unlocked() deje jugar todos los niveles mientras se prueba.
 func get_level_state(index: int) -> ContactState:
-	if index >= GameData.levels.size():
-		return ContactState.UNKNOWN
 	if not GameState.is_unlocked(index) or index >= GameState.current_level:
 		return ContactState.LOCKED
 	if GameState.get_level_stars(index + 1) > 0 or index + 1 < GameState.current_level:
@@ -191,15 +184,11 @@ func _load_texture(path: String) -> Texture2D:
 		return load(path) as Texture2D
 	return null
 
-# El alcance llega justo al último contacto visible, sin enseñar el siguiente.
+# El alcance deja dentro el último contacto visible entero (los siguientes no se dibujan).
 func _compute_range(last_visible: int) -> float:
 	if last_visible < 0:
 		return RANGE_MARGIN
-	var distance: float = _contacts[last_visible].distance
-	if last_visible + 1 >= _contacts.size():
-		return minf(distance + RANGE_MARGIN, RANGE_MAX)
-	var next_distance: float = _contacts[last_visible + 1].distance
-	return minf(distance + RANGE_MARGIN, (distance + next_distance) / 2.0 + RANGE_NEXT_MARGIN)
+	return minf(_contacts[last_visible].distance + RANGE_MARGIN, RANGE_MAX)
 
 func _default_selection(last_visible: int) -> int:
 	for contact: Contact in _contacts:
@@ -238,7 +227,7 @@ func _gui_input(event: InputEvent) -> void:
 		if index < 0:
 			return
 		select(index)
-		if button.double_click and _contacts[index].state != ContactState.UNKNOWN:
+		if button.double_click:
 			sector_launched.emit(index)
 		accept_event()
 
@@ -326,11 +315,38 @@ func _draw_fog(center: Vector2, radius: float, range_radius: float) -> void:
 func _draw_route(center: Vector2) -> void:
 	if selected_index < 0:
 		return
-	var target: Vector2 = _contact_position(_contacts[selected_index])
+	var contact: Contact = _contacts[selected_index]
+	var target: Vector2 = _contact_position(contact)
 	var direction: Vector2 = center.direction_to(target)
+	var box: Rect2 = _aim_rect(contact).grow(ROUTE_GAP)
+	var length: float = ROUTE_START
+	while length < center.distance_to(target) and not box.has_point(center + direction * length):
+		length += 1.0
 	var color: Color = SELECTED_COLOR
 	color.a = 0.9
-	_draw_dashed_line(center + direction * ROUTE_START, target - direction * ROUTE_END, color, ROUTE_DASH, _time * ROUTE_DASH_SPEED)
+	_draw_dashed_line(center + direction * ROUTE_START, center + direction * length, color, ROUTE_DASH, _time * ROUTE_DASH_SPEED)
+
+# Lo que se ve del icono de un contacto en reposo, sin el contorno oscuro.
+func _icon_rect(contact: Contact) -> Rect2:
+	var point: Vector2 = _contact_position(contact)
+	if contact.hull == null:
+		return Rect2(point - Vector2(5, 4), Vector2(10, 8))
+	var ship_size: Vector2 = Vector2(contact.hull_rect.grow(-1).size * SHIP_SCALE)
+	return Rect2(point - ship_size / 2.0, ship_size)
+
+# Lo que se ve del rótulo "SEC-0N" de un contacto.
+func _label_rect(contact: Contact) -> Rect2:
+	var point: Vector2 = _contact_position(contact)
+	var width: float = _label_width(contact)
+	# La fuente deja 1 px libre detrás de la última letra.
+	return Rect2(roundf(point.x - width / 2.0), point.y + LABEL_OFFSET - LABEL_CAP_HEIGHT, width - 1.0, LABEL_CAP_HEIGHT)
+
+# Caja de la mira cerrada, centrada por lo que se ve de la nave y el rótulo juntos.
+func _aim_rect(contact: Contact) -> Rect2:
+	return _icon_rect(contact).merge(_label_rect(contact)).grow(AIM_MARGIN)
+
+func _label_width(contact: Contact) -> float:
+	return get_theme_default_font().get_string_size(get_sector_code(contact.index), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
 
 # La estación: cruz y cuadro con un hueco en el centro.
 func _draw_station(center: Vector2) -> void:
@@ -347,47 +363,44 @@ func _draw_contacts() -> void:
 			continue
 		var contact_point: Vector2 = _contact_position(contact)
 		var is_selected: bool = contact.index == selected_index
-		if contact.state == ContactState.UNKNOWN:
-			_draw_unknown(contact, contact_point, is_selected, font)
-			continue
 		var color: Color = COMPLETED_COLOR if contact.state == ContactState.COMPLETED else PENDING_COLOR
 		var alpha: float = maxf(GLOW_MIN_CURRENT if contact.index == current else GLOW_MIN, 1.0 - (_time - contact.hit_time) / GLOW_FADE)
 		if is_selected or contact.index == _hover_index:
 			color = SELECTED_COLOR
 			alpha = 1.0
 		color.a = alpha
-		var icon_point: Vector2 = contact_point
+		# El seleccionado salta y flota entero: la nave con su rótulo.
 		if is_selected:
-			icon_point.y -= _selected_lift()
-			_draw_ripple(contact_point, color)
-		_draw_ship(contact, icon_point, color)
+			contact_point.y -= _selected_lift()
+		_draw_ship(contact, contact_point, color)
 		var code: String = get_sector_code(contact.index)
-		var width: float = font.get_string_size(code, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
-		draw_string(font, Vector2(roundf(contact_point.x - width / 2.0), contact_point.y + LABEL_OFFSET), code,
+		draw_string(font, Vector2(roundf(contact_point.x - _label_width(contact) / 2.0), contact_point.y + LABEL_OFFSET), code,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)
+		if is_selected:
+			_draw_aim(contact)
 
-# Sector del jefe sin nivel: un "?" rojo que late, con su rótulo (el modo corrupto es otro ticket).
-func _draw_unknown(contact: Contact, point: Vector2, is_selected: bool, font: Font) -> void:
-	var color: Color = BOSS_COLOR
-	color.a = 0.55 + 0.45 * absf(sin(_time * 2.0))
-	if is_selected or contact.index == _hover_index:
-		color.a = 1.0
-	if is_selected:
-		_draw_ripple(point, color)
-	var mark_width: float = font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, BOSS_MARK_SIZE).x
-	draw_string(font, Vector2(roundf(point.x - mark_width / 2.0), point.y + 8.0), "?",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, BOSS_MARK_SIZE, color)
-	var code: String = get_sector_code(contact.index)
-	var width: float = font.get_string_size(code, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
-	draw_string(font, Vector2(roundf(point.x - width / 2.0), point.y + LABEL_OFFSET), code,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, color)
+# Mira del seleccionado: salta y flota con él, así que siempre queda centrada.
+func _draw_aim(contact: Contact) -> void:
+	var elapsed: float = _time - _select_time
+	var open: float = 0.0
+	if elapsed < AIM_CLOSE_TIME:
+		open = roundf(AIM_OPEN * pow(1.0 - elapsed / AIM_CLOSE_TIME, 2.0))
+	elif fmod(elapsed, AIM_PULSE_PERIOD) > AIM_PULSE_PERIOD / 2.0:
+		open = 1.0
+	var box: Rect2 = _aim_rect(contact).grow(open)
+	box.position.y -= _selected_lift()
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		for arm: Vector2 in [Vector2(AIM_LENGTH, AIM_WIDTH), Vector2(AIM_WIDTH, AIM_LENGTH)]:
+			draw_rect(Rect2(box.position + (box.size - arm) * corner, arm), AIM_COLOR)
 
 func _draw_ship(contact: Contact, point: Vector2, color: Color) -> void:
 	if contact.hull == null:
 		draw_rect(Rect2(point - Vector2(5, 4), Vector2(10, 8)), color)
 		return
 	var ship_size: Vector2 = contact.hull.get_size() * SHIP_SCALE
-	var rect: Rect2 = Rect2((point - ship_size / 2.0).round(), ship_size)
+	# Centrada por lo que se ve, no por la imagen.
+	var visible_center: Vector2 = Vector2(contact.hull_rect.position * 2 + contact.hull_rect.size) / 2.0 * SHIP_SCALE
+	var rect: Rect2 = Rect2((point - visible_center).round(), ship_size)
 	draw_texture_rect(contact.hull, rect, false, color)
 	if contact.eyes != null:
 		var eye_color: Color = EYE_COLOR
@@ -401,13 +414,6 @@ func _selected_lift() -> float:
 		return roundf(JUMP_HEIGHT * sin(PI * elapsed / JUMP_TIME))
 	var phase: float = (elapsed - JUMP_TIME) / FLOAT_PERIOD
 	return roundf(FLOAT_HEIGHT * (0.5 - 0.5 * cos(TAU * phase)))
-
-# Onda circular que sale del contacto seleccionado y se desvanece.
-func _draw_ripple(point: Vector2, color: Color) -> void:
-	var progress: float = fmod(maxf(_time - _select_time, 0.0), RIPPLE_TIME) / RIPPLE_TIME
-	var ripple_color: Color = color
-	ripple_color.a = 0.9 * (1.0 - progress)
-	draw_arc(point, roundf(lerpf(RIPPLE_FROM, RIPPLE_TO, progress)), 0.0, TAU, 48, ripple_color, 1.0)
 
 # Alfa de los ojos en la fracción `cycle` del parpadeo (se repite cada 1.0).
 func _eye_alpha(cycle: float) -> float:

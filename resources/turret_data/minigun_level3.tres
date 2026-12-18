@@ -3,13 +3,14 @@
 [ext_resource type="Script" uid="uid://dmo7ci57slbqu" path="res://scripts/resources/TurretData.gd" id="1"]
 [ext_resource type="Shape2D" path="res://resources/collision_shapes/minigun_level3.tres" id="2"]
 [ext_resource type="Resource" path="res://resources/bullet_data/minigun_level3_bullet.tres" id="3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/turrets/minigun_fusion/minigun_full_up.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turrets/minigun_level3/minigun_full_up.png" id="4"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/minigun_fusion.tres" id="5"]
-[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/minigun_fusion_flash.tres" id="6"]
-[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/minigun_fusion_cannon.tres" id="7"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/minigun_level3_flash.tres" id="6"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/minigun_level3_cannon.tres" id="7"]
 [ext_resource type="AudioStream" path="res://assets/audio/effects/Turrets/Turret/DobleLaserShoot.wav" id="snd"]
 [ext_resource type="Resource" path="res://resources/amp_effects/minigun.tres" id="amp"]
 [ext_resource type="Shader" path="res://resources/shaders/straight_rotation.gdshader" id="rotation"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/minigun_level3_transform.tres" id="transform"]
 
 [resource]
 script = ExtResource("1")
@@ -21,15 +22,16 @@ sprite_frames = ExtResource("5")
 attack_range = ExtResource("2")
 bullet_data = ExtResource("3")
 muzzle_flash = ExtResource("6")
-muzzle_offset = Vector2(0, -20)
+muzzle_offset = Vector2(0, -23)
 cannon = ExtResource("7")
 cannon_shader = ExtResource("rotation")
-overheat_shots = 105
-warmup_shots = 52
-overheat_min_cooldown = 0.035
+upgrade_frames = ExtResource("transform")
+overheat_shots = 150
+warmup_shots = 25
+overheat_min_cooldown = 0.03
 overheat_time = 1.5
-overheat_cool_time = 3.0
-spin_up_time = 0.275
+overheat_cool_time = 5.0
+spin_up_time = 0.25
 amp_effect = ExtResource("amp")
 description = "TURRET_MINIGUN_LEVEL3_DESC"
 metadata/_custom_type_script = "uid://dmo7ci57slbqu"

@@ -13,6 +13,8 @@ const LIFE_TIME: float = 5.0
 var data: BulletData
 # Torreta que la disparó (para apuntarle el daño y las bajas).
 var source: Turret
+# El de su torreta, para apuntarle el daño aunque ya no exista (ver DamageRecord).
+var damage_record: DamageRecord
 var target: Enemy
 var direction: Vector2
 # Enemigos ya golpeados (con perforación no se daña dos veces al mismo).
@@ -82,7 +84,7 @@ func _physics_process(delta: float) -> void:
 func _hit_enemy(enemy: Enemy) -> void:
 	if slows and data.slow_duration > 0:
 		enemy.slow(data.slow_factor, data.slow_duration)
-	enemy.take_damage(data.damage, source)
+	enemy.take_damage(data.damage, source, false, damage_record)
 
 # El sonido va en un nodo aparte porque la bala se libera al impactar.
 func _play_hit_sound() -> void:

@@ -3,8 +3,7 @@ extends Control
 
 # Mesa del radar de cerca: MainMenu se acerca a la mesa de la oficina (RadarConsole) y, por el camino,
 # esta la sustituye. Se dibuja como la mesa de center_static.png (gen_center.py › build_table): el
-# mismo bisel de metal, los proyectores ámbar de las esquinas, los pilotos cian de arriba (que
-# parpadean como los de la oficina) y el canto de delante. Con `tilt` 1 tiene justo la forma de la mesa
+# mismo bisel de metal, los pilotos cian de arriba (que parpadean como los de la oficina) y el canto de delante. Con `tilt` 1 tiene justo la forma de la mesa
 # de la oficina acercada (en trapecio, con el canto y sus píxeles a la escala de la oficina), así que el
 # cambio no se ve; al bajar a 0 se endereza hasta verse de frente, nítida y a PIXEL px por píxel, y el
 # canto desaparece, como si la vista girara hacia la mesa. Dentro, `Screen` (shader office_radar, con el
@@ -31,21 +30,6 @@ const PROFILE: Array[Array] = [
 	[OfficePaint.OUTLINE, OfficePaint.OUTLINE],
 	[OfficePaint.OUTLINE, OfficePaint.OUTLINE],
 ]
-# Proyector de las esquinas (12x8 píxeles de la mesa), como EMIT en gen_center.py.
-const PROJECTOR: Array[String] = [
-	"oooooooooooo",
-	"ommmmmmmmmmo",
-	"omhaaaaaahso",
-	"omaccccccaso",
-	"omacbbbbcaso",
-	"omaccccccaso",
-	"omssssssssso",
-	"oooooooooooo",
-]
-const PROJECTOR_COLORS: Dictionary[String, Color] = {
-	"o": OfficePaint.OUTLINE, "m": OfficePaint.METAL_LIGHT, "h": OfficePaint.METAL_SHINE,
-	"a": OfficePaint.AMBER_DARK, "c": OfficePaint.AMBER, "b": OfficePaint.AMBER_LIGHT, "s": OfficePaint.METAL_DARK,
-}
 # Canto de delante de la mesa (gen_center.py › TABLE_EDGE), de arriba abajo; la última fila es el
 # contorno (como lo deja thickness()).
 const EDGE: Array[Color] = [OfficePaint.METAL_DARK, OfficePaint.METAL_DARK, Color("#4f596d"), Color("#4f596d"),
@@ -188,11 +172,6 @@ func _draw() -> void:
 		return
 	_draw_edge()
 	_draw_bevel()
-	var projector: Vector2 = Vector2(PROJECTOR[0].length(), PROJECTOR.size())
-	_draw_projector(Vector2(_face.tl + _pixel.x, _face.top + _pixel.y))
-	_draw_projector(Vector2(_face.tr - (projector.x + 1.0) * _pixel.x, _face.top + _pixel.y))
-	_draw_projector(Vector2(_face.bl + _pixel.x, _face.bottom - (projector.y + 1.0) * _pixel.y))
-	_draw_projector(Vector2(_face.br - (projector.x + 1.0) * _pixel.x, _face.bottom - (projector.y + 1.0) * _pixel.y))
 	_draw_leds()
 
 # Canto de delante, debajo de la cara: una fila por color, con contorno a los lados. De frente no se ve.
@@ -230,11 +209,6 @@ func _draw_bevel() -> void:
 
 func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([a, b, c, d]), color)
-
-func _draw_projector(at: Vector2) -> void:
-	for y: int in PROJECTOR.size():
-		for x: int in PROJECTOR[y].length():
-			draw_rect(Rect2(at + Vector2(x, y) * _pixel, _pixel), PROJECTOR_COLORS[PROJECTOR[y][x]])
 
 # Los pilotos de la mesa de la oficina, en su fila y repartidos por el ancho igual que allí, con su hueco.
 func _draw_leds() -> void:
