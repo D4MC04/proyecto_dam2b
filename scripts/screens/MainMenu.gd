@@ -56,7 +56,7 @@ const LIGHT_SHOW_COOLDOWN: float = 60.0
 @onready var views: Control = $Office/Views
 @onready var center_view: Control = $Office/Views/CenterView
 @onready var right_view: Control = $Office/Views/RightView
-# Continuación falsa de la vista central y de la derecha por la derecha (ver _show_continuation()).
+# Continuación falsa de la vista central por la derecha y de la derecha por la izquierda (ver _show_continuation()).
 @onready var right_continuation: TextureRect = $Office/Views/RightView/RoomContinuation
 @onready var center_continuation: TextureRect = $Office/Views/CenterView/RoomContinuation
 @onready var center_lights: OfficeLights = $Office/Views/CenterView/Lights
@@ -367,15 +367,14 @@ func _zoom_office(focus: Vector2, final_scale: Vector2, target: Vector2, amount:
 	space.scale = zoom
 	space.position = offset + Vector2(views.position.x, 0.0) * zoom
 
-# Al acercarse a un objeto pegado al borde derecho de su vista (el monitor de stats, la consola de
-# opciones) se ve un poco más allá del borde: mientras dura el zoom (`amount` > 0) la vista de al lado
-# se oculta y en su lugar se ve `continuation`, la habitación de la vista que sigue (pared, techo, suelo,
-# consola), dibujada por los generadores de la oficina como si la vista fuera más ancha. La vista derecha
-# no tiene vecina (`neighbor` null): su continuación tapa el fondo de detrás.
+# Al acercarse a un objeto pegado al borde de su vista (la consola de opciones, a la derecha de la
+# central; el monitor de stats, a la izquierda de la derecha) se ve un poco más allá del borde: mientras
+# dura el zoom (`amount` > 0) la vista de al lado se oculta y en su lugar se ve `continuation`, la
+# habitación de la vista que sigue (pared, techo, suelo, consola), dibujada por los generadores de la
+# oficina como si la vista fuera más ancha.
 func _show_continuation(continuation: TextureRect, neighbor: Control, amount: float) -> void:
 	continuation.visible = amount > 0.0
-	if neighbor:
-		neighbor.visible = not continuation.visible
+	neighbor.visible = not continuation.visible
 
 # --- Mesa del radar ------------------------------------------------------------------------
 
@@ -517,7 +516,7 @@ func _set_stats_zoom(amount: float) -> void:
 	_zoom_office(Vector2(screen[0], screen[1]), Vector2.ONE * StatsCloseUp.BODY_SCALE,
 			stats_close_up.get_screen_rect().position, amount, true)
 	stats_close_up.visible = amount >= 1.0
-	_show_continuation(right_continuation, null, amount)
+	_show_continuation(right_continuation, center_view, amount)
 
 # --- Panel de acceso -----------------------------------------------------------------------
 

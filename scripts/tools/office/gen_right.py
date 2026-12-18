@@ -8,7 +8,7 @@ from pixkit import *
 ys, xs = np.mgrid[0:H, 0:W]
 
 # La peana va del suelo a la pared; la vitrina está de pie sobre ella, separada de la pared.
-CASE_X0, CASE_W = 82, 332         # la vitrina cabe justa con las filas de 4 medallas
+CASE_X0, CASE_W = 544, 332        # la vitrina cabe justa con las filas de 4 medallas
 CASE_Y0, CASE_Y1 = 80, 408
 CASE = (CASE_X0, CASE_Y0, CASE_X0 + CASE_W, CASE_Y1)  # marco de fuera (abajo: donde apoya en la tapa de la peana)
 OPEN = (CASE[0] + 16, CASE_Y0 + 24, CASE[2] - 16, CASE_Y1 - 16)  # hueco del cristal
@@ -20,7 +20,15 @@ BASE = (CASE[0] - BASE_OVER, CASE[2] + BASE_OVER, 506)  # frente: x0, x1, abajo
 # Tapa: ancho junto a la pared, simétrica (8 px por dentro de la vitrina a cada lado), aunque la vitrina
 # no esté en el centro: con la perspectiva real sube una cuña por un lado.
 BASE_BACK = (CASE[0] + 8, CASE[2] - 8)
-STATS = (524, 87, 376, 330)       # monitor de stats, a la derecha de la vitrina
+STATS = (58, 87, 376, 330)        # monitor de stats, a la izquierda de la vitrina (mismo margen a cada lado de la vista)
+# El interior de la vitrina va de frente, hacia su propio centro y no al punto de fuga de la vista: así
+# se ve igual a los dos lados y las medallas quedan centradas en el cristal.
+CASE_CX = (OPEN[0] + OPEN[2]) / 2
+
+
+def to_back(x, y):
+    """Punto del hueco del cristal llevado al fondo de la vitrina."""
+    return (CASE_CX + (x - CASE_CX) * DEPTH, VP[1] + (y - VP[1]) * DEPTH)
 
 
 def quad(pts):
@@ -30,8 +38,8 @@ def quad(pts):
 def build_case(cv):
     x0, y0, x1, y1 = CASE
     ox0, oy0, ox1, oy1 = OPEN
-    bx0, by0 = to_vp(ox0, oy0, DEPTH)
-    bx1, by1 = to_vp(ox1, oy1, DEPTH)
+    bx0, by0 = to_back(ox0, oy0)
+    bx1, by1 = to_back(ox1, oy1)
     bx0, by0, bx1, by1 = int(round(bx0)), int(round(by0)), int(round(bx1)), int(round(by1))
     case = rect_mask(x0, y0, x1, y1)
     cap = rect_mask(x0 - 8, y0 - 6, x1 + 8, y0 + 10)
@@ -409,8 +417,8 @@ def build_empty():
 def medal_positions():
     """Filas de 4, 3 y 4, centradas y escalonadas medio paso, sin solaparse y con margen en el fondo."""
     ox0, oy0, ox1, oy1 = OPEN
-    by0, by1 = to_vp(ox0, oy0, DEPTH)[1], to_vp(ox1, oy1, DEPTH)[1]
-    cx = int(round((to_vp(ox0, oy0, DEPTH)[0] + to_vp(ox1, oy1, DEPTH)[0]) / 2))
+    by0, by1 = to_back(ox0, oy0)[1], to_back(ox1, oy1)[1]
+    cx = int(round(CASE_CX))
     pitch, gap = 66, 11
     top0 = int(round((by0 + by1) / 2 - (3 * MH + 2 * gap) / 2))
     pos = []
@@ -467,8 +475,8 @@ def main():
     back = build_case(cv)
     screen = build_stats(cv)
     cv.save("right_static.png")
-    # Continuación falsa por la derecha (zoom al monitor de stats): la habitación, que sigue igual.
-    save_ext(build_side_room(EXT_BUILD_W), "right_ext.png")
+    # Continuación falsa por la izquierda (zoom al monitor de stats): la habitación, que sigue igual.
+    save_ext(build_side_room(W + 480, ox=480), "right_ext.png", 480 - EXT_W)
     build_glass()
     for ach_id, fam in ACH:
         build_medal(ach_id, fam)
