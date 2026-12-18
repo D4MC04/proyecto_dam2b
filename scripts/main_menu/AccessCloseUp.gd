@@ -15,6 +15,8 @@ extends Control
 signal back_pressed
 ## Se ha aceptado un código de CODES (cada vez, aunque ya se hubiera usado).
 signal code_accepted(code: String)
+## Ha acabado de salir lo que ha hecho el código aceptado: MainMenu aleja la vista del panel.
+signal result_finished
 
 const VIEW_SIZE: Vector2i = Vector2i(960, 540)
 ## Aumento del panel de la oficina: el zoom de MainMenu acaba con él a este tamaño.
@@ -64,6 +66,8 @@ var _denied: bool = false
 var _message_left: float = 0.0
 # Lo que ha hecho el código aceptado, que sale al acabar "ACCESO CONCEDIDO" ("" nada).
 var _result: String = ""
+# El mensaje que se ve es el de lo que ha hecho el código (al acabar emite result_finished).
+var _showing_result: bool = false
 var _hovered_key: int = -1
 var _pressed_key: int = -1
 var _pressed_left: float = 0.0
@@ -101,10 +105,14 @@ func _process(delta: float) -> void:
 		if _message_left <= 0.0 and _result != "":
 			_message = _result
 			_result = ""
+			_showing_result = true
 			_message_left = RESULT_TIME
 		elif _message_left <= 0.0:
 			_message = ""
 			_entered = ""
+			if _showing_result:
+				_showing_result = false
+				result_finished.emit()
 
 # Teclado: números (también los del teclado numérico), Retroceso borra e Intro acepta. Solo con el
 # panel de cerca encima (al acabar el zoom).
@@ -239,8 +247,8 @@ func _wrap(value: String, size: int) -> PackedStringArray:
 			lines.append(word)
 	return lines
 
-## Teclas: sus rótulos y, con el panel de cerca encima, la tecla hundida y los corchetes de la que tiene el
-## ratón. Se pinta en `item` con la esquina del panel en `origin`, a escala `scale` (como draw_screen) y
+## Teclas: sus rótulos y, con el panel de cerca encima, la tecla hundida.
+## Se pinta en `item` con la esquina del panel en `origin`, a escala `scale` (como draw_screen) y
 ## con los rótulos a opacidad `labels_alpha` (de lejos no se ven).
 func draw_keys(item: CanvasItem, origin: Vector2, scale: float, labels_alpha: float) -> void:
 	item.draw_set_transform(origin - Vector2(_body.position) * scale, 0.0, Vector2.ONE * scale)
@@ -270,8 +278,6 @@ func _draw_key(item: CanvasItem, index: int, labels_alpha: float) -> void:
 	var visible_width: int = OfficePaint.text_width(KEYS[index], KEY_TEXT_SIZE) - KEY_TEXT_TRAIL
 	@warning_ignore("integer_division")
 	OfficePaint.text(item, Vector2i(face.get_center().x - visible_width / 2, y), KEYS[index], color, KEY_TEXT_SIZE)
-	if index == _hovered_key:
-		OfficePaint.brackets(item, r, OfficePaint.CYAN_LIGHT, 6, 2)
 
 # Rectángulo de la vista de la oficina, aumentado al sitio que le toca en el panel de cerca.
 func _to_body(r: Rect2i) -> Rect2i:

@@ -66,10 +66,11 @@ func _ready() -> void:
 			if not _inside(x, y) and (_inside(x + 1, y) or _inside(x - 1, y) or _inside(x, y + 1) or _inside(x, y - 1)):
 				_outline.append(Vector2i(x, y))
 
-## Baja, gira `duration` segundos (contando la bajada y la subida) y vuelve a subir.
+## Baja, gira `duration` segundos (contando la bajada y la subida) y vuelve a subir. Si ya estaba
+## puesta, se queda abajo y empieza de nuevo (sin volver a subir ni bajar).
 func play(duration: float) -> void:
 	_duration = duration
-	_left = duration
+	_left = duration - DROP_TIME if visible else duration
 	show()
 
 func _process(delta: float) -> void:
