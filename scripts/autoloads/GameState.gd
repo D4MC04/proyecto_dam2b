@@ -272,17 +272,19 @@ func complete_level(number: int) -> Array[UnlockInfo]:
 	unlocks.append(UnlockInfo.from_sector(current_level))
 	return unlocks
 
-## Torretas que se pueden usar en el nivel `data`: las suyas más las ya desbloqueadas con el progreso, que
-## son permanentes (con `current_level` K se tienen las K + 1 primeras de `GameData.turret_order`). El nivel
-## de emergencia solo usa las suyas.
+## Torretas que se pueden usar en el nivel `data`: solo las que tocan en su sector. En el sector N (desde 1)
+## son las N + 1 primeras de `GameData.turret_order`, también al repetirlo con el progreso más adelantado;
+## si el progreso va por detrás (`current_level` menor que N), cuenta el progreso. El nivel de emergencia
+## solo usa las suyas.
 func available_turrets(data: LevelData) -> Array[TurretData]:
-	var result: Array[TurretData] = data.turrets.duplicate()
 	if data == GameData.emergency_level:
-		return result
-	for index: int in mini(current_level + 1, GameData.turret_order.size()):
-		var turret: TurretData = GameData.turret_order[index]
-		if turret not in result:
-			result.append(turret)
+		return data.turrets.duplicate()
+	var sector: int = GameData.levels.find(data) + 1
+	if sector < 1:
+		return data.turrets.duplicate()
+	var result: Array[TurretData] = []
+	for index: int in mini(mini(sector, current_level) + 1, GameData.turret_order.size()):
+		result.append(GameData.turret_order[index])
 	return result
 
 ## La Navedex enseña esta torreta: una base, si ya está desbloqueada con el progreso (como en
@@ -334,12 +336,13 @@ func complete_tutorial(won: bool) -> void:
 	_save()
 
 ## Poderes que se pueden usar en el nivel número `level_number` (desde 1; 0 el nivel de emergencia, que no
-## lleva). Como las torretas, son permanentes: cuenta el nivel que se juega y el progreso (`current_level`).
+## lleva). Como las torretas, solo valen los que tocan en ese sector: los que se ganan en uno anterior,
+## sin pasar del progreso (`current_level`).
 func unlocked_powers(level_number: int) -> Array[Powers.Power]:
 	var result: Array[Powers.Power] = []
 	if level_number < 1:
 		return result
-	var reached: int = maxi(level_number, current_level)
+	var reached: int = mini(level_number, current_level)
 	for power: Powers.Power in POWER_UNLOCK_SECTORS:
 		if reached > POWER_UNLOCK_SECTORS[power]:
 			result.append(power)

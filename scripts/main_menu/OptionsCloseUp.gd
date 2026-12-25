@@ -4,7 +4,7 @@ extends Control
 # Consola de opciones de cerca: el menú de opciones del menú principal. MainMenu se acerca a la consola
 # de la oficina (OptionsConsole) y, al final del zoom, aparece esta, de frente y a resolución
 # completa, centrada en la vista. Lo fijo es options_close.png (lo genera make_office.py, con las
-# posiciones en OfficeLayout.CENTER.opt_close); aquí se pintan los mandos con los valores de Settings
+# posiciones en OfficeLayout.LEFT.opt_close); aquí se pintan los mandos con los valores de Settings
 # y se tocan con el ratón: faders (arrastrar o rueda), pomos (clic o rueda), palancas y el pulsador
 # de silenciar (clic). La pantallita dice qué es y cuánto vale el mando que hay bajo el ratón.
 # "Volver", Escape (lo lleva MainMenu) o un clic fuera de la consola emiten back_pressed.
@@ -46,7 +46,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"pause_on_focus_loss": "OPT_PAUSE_ON_FOCUS_LOSS",
 }
 
-var _layout: Dictionary = OfficeLayout.CENTER.opt_close
+var _layout: Dictionary = OfficeLayout.LEFT.opt_close
 # Esquina de la consola en la vista (centrada).
 var _origin: Vector2i
 var _bar_height: int = SEGMENTS * (SEGMENT_HEIGHT + SEGMENT_GAP) - SEGMENT_GAP

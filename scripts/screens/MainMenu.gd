@@ -54,11 +54,8 @@ const LIGHT_SHOW_TURNS: float = 3.0
 @onready var office: Control = $Office
 @onready var views: Control = $Office/Views
 @onready var center_view: Control = $Office/Views/CenterView
-@onready var right_view: Control = $Office/Views/RightView
-# Continuación falsa de la vista central por la derecha y de la derecha por la izquierda (ver _show_continuation()).
+# Continuación falsa de la vista derecha por la izquierda (ver _show_continuation()).
 @onready var right_continuation: TextureRect = $Office/Views/RightView/RoomContinuation
-@onready var center_continuation: TextureRect = $Office/Views/CenterView/RoomContinuation
-@onready var center_lights: OfficeLights = $Office/Views/CenterView/Lights
 @onready var medal_case: MedalCase = $Office/Views/RightView/MedalCase
 @onready var radar_console: RadarConsole = $Office/Views/CenterView/RadarConsole
 @onready var radar_viewport: SubViewport = $RadarViewport
@@ -84,7 +81,7 @@ const LIGHT_SHOW_TURNS: float = 3.0
 @onready var disco_ball: DiscoBall = $Office/DiscoBall
 @onready var navedex: Navedex = $Navedex
 @onready var archive_tablet: ArchiveTablet = $Office/Views/CenterView/ArchiveTablet
-@onready var options_console: OptionsConsole = $Office/Views/CenterView/OptionsConsole
+@onready var options_console: OptionsConsole = $Office/Views/LeftView/OptionsConsole
 @onready var options_close_up: OptionsCloseUp = $OptionsCloseUp
 @onready var quit_confirm: Control = $QuitConfirm
 @onready var intro_dialog: IntroDialog = $IntroDialog
@@ -364,8 +361,8 @@ func _zoom_office(focus: Vector2, final_scale: Vector2, target: Vector2, amount:
 	space.scale = zoom
 	space.position = offset + Vector2(views.position.x, 0.0) * zoom
 
-# Al acercarse a un objeto pegado al borde de su vista (la consola de opciones, a la derecha de la
-# central; el monitor de stats, a la izquierda de la derecha) se ve un poco más allá del borde: mientras
+# Al acercarse a un objeto pegado al borde de su vista (el monitor de stats, a la izquierda de la
+# derecha) se ve un poco más allá del borde: mientras
 # dura el zoom (`amount` > 0) la vista de al lado se oculta y en su lugar se ve `continuation`, la
 # habitación de la vista que sigue (pared, techo, suelo, consola), dibujada por los generadores de la
 # oficina como si la vista fuera más ancha.
@@ -491,17 +488,14 @@ func _move_close_up(panel: Control, viewport: SubViewport, into_viewport: bool) 
 # --- Consola de opciones -------------------------------------------------------------------
 
 # Zoom de 0 a 1 con cambio en marcha (_set_tilted_zoom): la consola de la oficina (su trapecio
-# OfficeLayout.CENTER.opt.quad) se cambia por la de cerca, que se endereza. La de cerca es opaca y su
+# OfficeLayout.LEFT.opt.quad) se cambia por la de cerca, que se endereza. La de cerca es opaca y su
 # trapecio siempre cubre el de la oficina, así que no hace falta ocultar la de la oficina.
 func _set_options_zoom(amount: float) -> void:
-	var quad: Array = OfficeLayout.CENTER.opt.quad
+	var quad: Array = OfficeLayout.LEFT.opt.quad
 	var face: SectorsCloseUp.Trapezoid = SectorsCloseUp.Trapezoid.new(quad[0][1], quad[2][1] + 1, quad[0][0], quad[1][0],
 			quad[3][0], quad[2][0])
 	_set_tilted_zoom(face, options_close_up.get_body_rect(), options_close_up, close_up_viewport, amount)
 	options_close_up.visible = amount >= CLOSE_UP_SWAP_AT
-	_show_continuation(center_continuation, right_view, amount)
-	# El destello del tubo de la barra de luz sigue por la continuación en vez de cortarse en el borde.
-	center_lights.overflow_right = int(center_continuation.size.x) if center_continuation.visible else 0
 
 # --- Monitor de stats ----------------------------------------------------------------------
 

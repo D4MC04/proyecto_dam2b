@@ -1,5 +1,6 @@
 # Genera los PNG de la vista central de la oficina, píxel a píxel: marco del ventanal, alféizar,
-# consola inclinada pegada al ventanal, mesa del radar, módulo de opciones (y de cerca), bandeja y tablet.
+# consola inclinada pegada al ventanal, mesa del radar, bandeja y tablet, y la consola de opciones de cerca
+# (la de la oficina está en la vista izquierda, gen_left.py).
 # Los marcos se sombrean por perfiles (distancia al borde -> color, con luz arriba a la izquierda),
 # los detalles pequeños son plantillas de texto (un carácter por píxel).
 import json, os
@@ -246,7 +247,7 @@ def plane_seam(cv, X, y0, y1):
 
 
 # ---------------------------------------------------------------- mesa del radar
-TABLE = (115, 314, 503, 494)    # rectángulo de mundo: X0, y0, X1, y1
+TABLE = (120, 314, 590, 494)    # rectángulo de mundo: X0, y0, X1, y1
 TABLE_EDGE = [M0, M0, D6, D6, D5, D5, D4, D4]
 TABLE_INSET = 14
 
@@ -268,87 +269,8 @@ def build_table(cv, ys, xs):
     return quad_of(inner), [[q["tl"], q["top"]], [q["tr"], q["top"]], [q["br"], q["bot"] + len(TABLE_EDGE)], [q["bl"], q["bot"] + len(TABLE_EDGE)]]
 
 
-# ---------------------------------------------------------------- módulo de opciones
-OPT = (690, 316, 860, 486)      # rectángulo de mundo
-OPT_EDGE = [M0, M0, D6, D6, D5, D5, D4, D4]
+# Interruptores de la consola de opciones de cerca (la consola está en la vista izquierda, gen_left.py).
 OPT_SWITCHES = 5
-
-
-def build_options(cv, ys, xs):
-    X0, y0, X1, y1 = OPT
-    face = plane_rect(ys, xs, X0, y0, X1, y1, tl=8, br=8)
-    solid = face.copy()
-    for dd in range(1, len(OPT_EDGE) + 1):
-        solid |= np.roll(face, dd, 0)
-    shadow_on_surface(cv, solid)
-    thickness(cv, face, OPT_EDGE)
-    bevel(cv, face, [OUT, OUT, (M3, M2, M0), (M2, M1, M0), (M2, M1, M0)], body=M1)
-    # Recuadros hundidos: pantalla arriba y mandos abajo (luz invertida: el canto de arriba en sombra).
-    scr = plane_rect(ys, xs, X0 + 10, y0 + 11, X1 - 10, y0 + 89, tl=4, br=4)
-    deck = plane_rect(ys, xs, X0 + 10, y0 + 98, X1 - 10, y1 - 10, tl=4, br=4)
-    ds = bevel(cv, scr, [(M2, M1, OUT), (M3, M2, D2), OUT], body=S1, sunk=True)
-    dd_ = bevel(cv, deck, [(M2, M1, OUT), (M3, M2, D2), OUT], body=M0, sunk=True)
-    for (X, y) in [(X0 + 5, y0 + 5), (X1 - 6, y0 + 5), (X0 + 5, y1 - 6), (X1 - 6, y1 - 6)]:
-        rivet(cv, int(round(to_screen(X, y))), y, light=True)
-    # Mandos centrados en el recuadro de abajo: tres pomos brillantes y cinco interruptores.
-    # Se colocan en la fila del medio y se pasan a x de mundo: cada mando se inclina con el plano.
-    dq = quad_of(deck & (dd_ >= 3))
-    cy = (dq["top"] + dq["bot"]) // 2 - 1
-    wl, wr = to_screen(X0 + 13, cy), to_screen(X1 - 13, cy)
-    r, kstep, gap, sstep = 12, 32, 10, 13
-    span = (2 * kstep + 2 * r + 2) + gap + ((OPT_SWITCHES - 1) * sstep + 10)
-    left = wl + ((wr - wl) - span) / 2
-
-    def world(x):
-        return 480 + (x - 480) / kk(cy)
-
-    knobs = []
-    for i in range(3):
-        kx = left + r + 1 + i * kstep
-        lean_knob(cv, world(kx), cy, r)
-        knobs.append([rnd(kx), cy])
-    # Ranuras de los interruptores (la palanca la pinta OptionsConsole en su trapecio).
-    switches = []
-    sx0 = left + 2 * kstep + 2 * r + 2 + gap
-    sy = cy - 15
-    for i in range(OPT_SWITCHES):
-        q = lean_quad(world(sx0 + i * sstep + 4), sy, sy + 29, 8)
-        for y in range(sy - 1, sy + 31):
-            x = lean_x(q, min(max(y, sy), sy + 29))
-            cv.rect(x - 1, y, 10, 1, OUT)
-            if sy + 2 <= y < sy + 30:
-                cv.rect(x, y, 8, 1, D1)
-        switches.append(q)
-    return {"rect": bbox_of(face, len(OPT_EDGE)), "quad": plane_corners(X0, y0, X1, y1, len(OPT_EDGE)),
-            "screen": quad_of(scr & (ds >= 3)), "knobs": knobs, "switches": switches}
-
-
-def lean_knob(cv, KX, cy, r):
-    """Pomo de la consola (como pixkit.knob) apoyado en el plano: cada fila se desplaza con la línea
-    de mundo KX, así que se inclina como las demás piezas, y deja ver su canto abajo."""
-    face = np.zeros((H, W), bool)
-    pix = {}
-    for y in range(cy - r - 2, cy + r + 3):
-        cx = to_screen(KX, y + 0.5)
-        for x in range(int(cx) - r - 3, int(cx) + r + 4):
-            xx, yy = x + 0.5 - cx, y - cy
-            dd = (xx * xx + yy * yy) ** 0.5
-            if dd <= r + 1.5:
-                face[y, x] = True
-                pix[(x, y)] = (xx, yy, dd)
-    thickness(cv, face, [M0, M0, D2])
-    for (x, y), (xx, yy, dd) in pix.items():
-        if dd > r + 0.5:
-            cv.put(x, y, OUT)
-        elif dd > r - 2.5:
-            # Aro: luz arriba a la izquierda.
-            lt = (-xx - yy) / (abs(xx) + abs(yy) + 1e-6)
-            cv.put(x, y, M3 if lt > 0.5 else M2 if lt > -0.2 else M0)
-        else:
-            # Cara del pomo: rampa por la normal de una semiesfera.
-            nz = max(0.0, 1 - (dd / (r - 2)) ** 2) ** 0.5
-            lum = (-xx * 0.5 - yy * 0.6) / (r - 2) + nz * 0.6
-            cv.put(x, y, M3 if lum > 0.75 else M2 if lum > 0.45 else M1 if lum > 0.1 else M0)
 
 
 # ---------------------------------------------------------------- consola de opciones de cerca
@@ -416,20 +338,19 @@ def build_options_close():
 
 
 # ---------------------------------------------------------------- tablet y su bandeja
-# Bandeja hundida (mundo), centrada en su hueco de la consola entre las juntas X = 525 y 679 (la
-# línea de la junta ocupa 3 px: el hueco empieza en 527). De alto ocupa lo mismo que el módulo de
-# opciones, contando su canto (y casi lo mismo que la mesa del radar).
-SEAM_XS = (525, 679)
-TRAY_W = 120
-TRAY_X0 = (SEAM_XS[0] + 2 + SEAM_XS[1] - TRAY_W) // 2
-TRAY_Y0 = OPT[1]
-TRAY_H = OPT[3] + len(OPT_EDGE) - OPT[1]
+# Bandeja hundida (mundo), a la derecha de la única junta de la consola (X = 640), entre la mesa del
+# radar y el borde de la vista. De alto llega hasta el canto de la mesa del radar (y = 502).
+SEAM_XS = (640,)
+TRAY_W = 136
+TRAY_X0 = 680
+TRAY_Y0 = 306
+TRAY_H = 196
 TRAY = (TRAY_X0, TRAY_Y0, TRAY_X0 + TRAY_W, TRAY_Y0 + TRAY_H)
 # Cara de la tablet (mundo): centrada a la vista en el hueco oscuro de la bandeja. El borde hundido de
 # la bandeja es oscuro arriba y a la izquierda (parece hueco) y claro abajo y a la derecha (parece
 # marco), y el canto oscuro de la tablet también parece hueco: por eso no está en el centro geométrico.
 # La ranura de luz queda bajo el canto.
-TAB = (TRAY[0] + 7, TRAY[1] + 10, TRAY[0] + 111, TRAY[1] + TRAY_H - 14)
+TAB = (TRAY[0] + 8, TRAY[1] + 11, TRAY[0] + 126, TRAY[1] + TRAY_H - 15)
 # Terminal de mano militar: carcasa de metal oscuro con las esquinas cortadas (como los paneles del
 # juego) y su canto, asas atornilladas a los lados, pantalla, tira de luz cian y abajo tres botones físicos (NAVES encendido, TORRETAS y VOLVER)
 # con un piloto encima de cada uno, como el de cerca (Navedex).
@@ -519,15 +440,10 @@ def main():
         plane_seam(cv, X, SEAM + 3, LIP)
     table_in, table_out = build_table(cv, ys, xs)
     tray, tray_quad, tray_light = build_tray(cv, ys, xs)
-    opt = build_options(cv, ys, xs)
     cv.save("center_static.png")
-    # Continuación falsa por la derecha (zoom a la consola de opciones): el marco del ventanal acaba y
-    # siguen la pared, la barra de luz, la consola y su borde delantero, sin piezas encima.
-    save_ext(build_center(EXT_BUILD_W)[0], "center_ext.png")
-    opt_close = build_options_close()
     tablet = build_tablet(ys, xs)
     build_tablet(ys, xs, 1, "tablet_turrets.png")
-    meta = {"table_in": table_in, "table_out": table_out, "opt": opt, "opt_close": opt_close, "tablet": tablet, "tray": tray,
+    meta = {"table_in": table_in, "table_out": table_out, "tablet": tablet, "tray": tray,
             "tray_quad": tray_quad, "tray_light": tray_light, "leds": LEDS, "sill": SILL, "top": SEAM,
             "strip": {"y": TUBE_Y, "h": TUBE_H, "clamps": clamps}}
     print("ok", json.dumps(table_in), json.dumps(tablet), len(LEDS), "pilotos")
