@@ -47,10 +47,9 @@ const ACCESS_LABELS_FADE_START: float = 0.5
 # Hueco entre la ficha del sector y la pista "ESC para volver" de debajo.
 const SECTORS_HINT_MARGIN: float = 16.0
 # Modo fiesta (código de las luces del panel de acceso): cuánto dura, cuántas vueltas da el tinte al
-# arcoíris y cuánto hay que esperar para volver a ponerlo.
+# arcoíris.
 const LIGHT_SHOW_TIME: float = 5.0
 const LIGHT_SHOW_TURNS: float = 3.0
-const LIGHT_SHOW_COOLDOWN: float = 60.0
 
 @onready var office: Control = $Office
 @onready var views: Control = $Office/Views
@@ -106,8 +105,6 @@ var _zoom_tween: Tween
 var _light_tween: Tween
 # El modo fiesta está puesto y empieza al alejarse del panel de acceso.
 var _party_pending: bool = false
-# Hasta este Time.get_ticks_msec() el modo fiesta no se puede volver a poner.
-var _party_ready_msec: int = 0
 # Sitio de la pantalla de Sectores entre los hijos del menú (para volver a ponerla en su capa).
 var _sectors_index: int
 # Sitio en MainMenu de cada panel de cerca que se pinta en un SubViewport, para devolverlo ahí.
@@ -530,15 +527,9 @@ func _set_access_zoom(amount: float) -> void:
 func _on_access_code_accepted(code: String) -> void:
 	match code:
 		AccessCloseUp.CODE_LIGHTS:
-			# El logro Hacker se da siempre, también con la fiesta recargándose.
 			GameState.unlock_hacker()
-			# No se puede repetir seguido: hay que esperar LIGHT_SHOW_COOLDOWN.
-			if Time.get_ticks_msec() < _party_ready_msec:
-				access_close_up.show_result("ACCESS_RESULT_COOLDOWN")
-			else:
-				_party_ready_msec = Time.get_ticks_msec() + roundi(LIGHT_SHOW_COOLDOWN * 1000.0)
-				_party_pending = true
-				access_close_up.show_result("ACCESS_RESULT_LIGHTS")
+			_party_pending = true
+			access_close_up.show_result("ACCESS_RESULT_LIGHTS")
 
 # Se aleja del panel de acceso y, si se ha puesto el modo fiesta, empieza ahora, que ya se ve la oficina.
 func _close_access() -> void:
@@ -549,13 +540,22 @@ func _close_access() -> void:
 
 # Modo fiesta: baja la bola de discoteca, los pilotos pasan por el arcoíris y la oficina entera se
 # tiñe; al acabar todo vuelve a su color.
+# Si ya había una en marcha, empieza de nuevo sin saltos: la bola se queda abajo y el tinte sigue puesto.
 func _light_show() -> void:
+	var running: bool = _light_tween != null and _light_tween.is_running()
 	OfficeLights.party_until_msec = Time.get_ticks_msec() + roundi(LIGHT_SHOW_TIME * 1000.0)
 	disco_ball.play(LIGHT_SHOW_TIME)
 	if _light_tween:
 		_light_tween.kill()
+	# Con una en marcha el tinte ya está a tope (t = 0,1): se sigue desde ahí.
+	var from: float = 0.1 if running else 0.0
 	_light_tween = create_tween()
-	_light_tween.tween_method(_tint_office, 0.0, 1.0, LIGHT_SHOW_TIME)
+	_light_tween.tween_method(_tint_office, from, 1.0, LIGHT_SHOW_TIME * (1.0 - from))
+
+# Lo que ha hecho el código ya se ha visto: la vista se aleja sola del panel (si sigue ahí).
+func _on_access_result_finished() -> void:
+	if _panel == access_close_up and not _zooming:
+		_close_access()
 
 # Tinte de la oficina en el modo fiesta (t de 0 a 1): da vueltas al arcoíris; entra y sale en el
 # primer y el último 10 %.
