@@ -12,15 +12,11 @@ func get_inspect_icon() -> Texture2D:
 func get_inspect_frames() -> Array[SpriteFrames]:
 	return []
 
-## Nombre que sale bajo el icono.
+## Nombre que sale en la franja bajo el icono (18 caracteres como máximo).
 func get_inspect_name() -> String:
 	return ""
 
-## Etiqueta corta del tipo (9 caracteres como máximo).
-func get_inspect_tag() -> String:
-	return ""
-
-## Color de acento de las esquinas del marco y de la etiqueta.
+## Color de acento de las esquinas del marco y de la franja del nombre.
 func get_inspect_accent() -> Color:
 	return Color.WHITE
 

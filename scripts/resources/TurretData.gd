@@ -153,24 +153,6 @@ func is_amplifier() -> bool:
 func is_miner() -> bool:
 	return money_amount > 0
 
-## Clave de traducción de la etiqueta corta del tipo de ataque (9 caracteres como máximo).
-func get_attack_label() -> String:
-	if is_amplifier() or is_miner():
-		return "TAG_SUPPORT"
-	if orbit != null:
-		return "TAG_ORBIT"
-	if focus_beam != null:
-		return "TAG_FOCUS_BEAM"
-	if beam != null:
-		return "TAG_BEAM"
-	if chain != null:
-		return "TAG_CHAIN"
-	if pulse != null:
-		return "TAG_PULSE"
-	if bullet_data != null:
-		return "TAG_BULLET"
-	return ""
-
 func get_inspect_icon() -> Texture2D:
 	return icon
 
@@ -183,9 +165,6 @@ func get_inspect_frames() -> Array[SpriteFrames]:
 
 func get_inspect_name() -> String:
 	return tr(name)
-
-func get_inspect_tag() -> String:
-	return tr(get_attack_label())
 
 func get_inspect_accent() -> Color:
 	return ACCENT_COLOR

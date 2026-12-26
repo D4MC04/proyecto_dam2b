@@ -34,7 +34,7 @@ Recursos en `resources/enemy_data/` (los archivos conservan el nombre de antes; 
 | `damper` | Damper | 250 | 1,25 (75) | 40 | 25 | 13 | 9 | Ningún golpe le quita más de 25 (ver Daño y muerte) |
 | `espectro` | Specter | 75 | 60 | 20 | 10 | 12 | 7 | Con mecánica |
 | `divisora` | Divisora | 120 | 35 | 20 | 15 | 13 | 5 | Con mecánica |
-| `fragmento_divisora_izquierdo`, `_central`, `_derecho` | Fragmento de Divisora | 25 | 50 | 5 | 5 | 7 | 5 (al partirse la Divisora) | Trozos |
+| `fragmento_divisora_izquierdo`, `_central`, `_derecho` | Fragmento Divisora | 25 | 50 | 5 | 5 | 7 | 5 (al partirse la Divisora) | Trozos |
 
 Las naves con mecánica (velocidad en px/s) solo tienen ya el botín nuevo; su vida, velocidad y nombre en inglés los cambian sus tickets (ver [naves-plan.md](naves-plan.md)).
 
@@ -85,7 +85,7 @@ El sprite (`assets/sprites/enemies/espectro/espectro_0` a `_2`, 32x32, mirando h
 2. Salen los trozos en su punto del camino, cada uno en su sitio del dibujo (separados `SPLIT_GAP`, 11 px, de lado según hacia dónde mira la nave) y con `flash()`. Se alejan `SPLIT_PUSH` (6 px) más en 0,12 s y vuelven al camino en 0,35 s. Lo que se mueve es el sprite, no el enemigo, para que el empujón no cambie hacia dónde mira.
 3. Cuentan como vivos, así que la oleada no se limpia hasta matarlos también.
 
-Solo la Divisora lo usa: se parte en sus tres módulos (`fragmento_divisora_izquierdo`, `_central` y `_derecho`, mismos valores; cambia el sprite). En el ARCHIVO sale solo el central, como "Fragmento de Divisora".
+Solo la Divisora lo usa: se parte en sus tres módulos (`fragmento_divisora_izquierdo`, `_central` y `_derecho`, mismos valores; cambia el sprite). En el ARCHIVO sale solo el central, como "Fragmento Divisora".
 
 Sprites: `assets/sprites/enemies/divisora/` (`divisora_0..2.png` de 32x32, `divisora_crack.png` y `fragmento_<lado>_0..2.png` de 20x20), todos mirando hacia arriba con `rotate_sprite = true`. Los genera `scripts/tools/make_divisora_sprites.gd` (`godot --headless --path . -s scripts/tools/make_divisora_sprites.gd`). Ver [art.md](art.md).
 
