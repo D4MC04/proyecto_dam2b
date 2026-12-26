@@ -48,6 +48,11 @@ const OUTSIDE_MARGIN: int = BRACKET_GAP + 1
 	set(value):
 		decorated = value
 		queue_redraw()
+## Opacidad del fondo: 1 para una etiqueta montada sobre otro marco, que no deje ver su línea debajo.
+@export_range(0.0, 1.0) var background_alpha: float = BG_ALPHA:
+	set(value):
+		background_alpha = value
+		queue_redraw()
 
 func _ready() -> void:
 	# El marco lo pinta _draw; el estilo solo deja el hueco del marco alrededor del contenido.
@@ -62,7 +67,7 @@ static func background_color(accent: Color) -> Color:
 func _draw() -> void:
 	var ci: RID = get_canvas_item()
 	var r: Rect2i = Rect2i(Vector2i.ZERO, Vector2i(size))
-	var bg: Color = background_color(accent_color)
+	var bg: Color = Color(background_color(accent_color), background_alpha)
 	# Cada anillo está 1 px más adentro y con 1 px menos de recorte, así las diagonales se tocan.
 	var outer_clip: int = corner_clip + 1
 	ClippedBoxStyle.draw_outline(ci, r, outer_clip, BG_COLOR.lerp(accent_color, GLOW_MIX))

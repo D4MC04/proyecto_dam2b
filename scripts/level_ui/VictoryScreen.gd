@@ -4,8 +4,9 @@ class_name VictoryScreen
 # Pantalla de victoria ("sector asegurado"): el marco entra deslizando desde arriba mientras se
 # funde el oscurecido. Un clic en el área de juego (fuera de los botones) salta la entrada. Bajo el
 # título van las estrellas, que se encienden una a una al llegar el marco. Si la victoria desbloquea algo,
-# el botón dice "Siguiente" y, dentro del mismo marco, enseña cada desbloqueo (tipo, icono, nombre y
-# frase), con rayos de luz por fuera del marco (UnlockRays); en el último dice "Volver" y ya lleva a la oficina.
+# el botón dice "Siguiente" y, dentro del mismo marco, enseña cada desbloqueo (nombre, icono y frase), con el
+# tipo en una etiqueta sobre el borde de arriba y rayos de luz por fuera del marco (UnlockRays); en el último
+# dice "Volver" y ya lleva a la oficina.
 # Corre con el árbol en pausa (hereda process_mode ALWAYS de LevelUI), así que va en tiempo real.
 
 # Duración del fundido del oscurecido, a la vez que la entrada.
@@ -77,6 +78,7 @@ const LAST_KEY: String = "BTN_BACK"
 @onready var center: CenterContainer = $Center
 @onready var unlock_rays: UnlockRays = %UnlockRays
 @onready var unlock_page: VBoxContainer = %UnlockPage
+@onready var kind_tab: OverlayFrame = %KindTab
 @onready var kind_label: Label = %KindLabel
 @onready var icon_frame: OverlayFrame = %IconFrame
 @onready var icon_rect: TextureRect = %IconRect
@@ -115,6 +117,9 @@ func _ready() -> void:
 	# El oscurecido cubre el área de juego; el marco para los clics que caen encima.
 	for area: Control in [background, frame]:
 		area.gui_input.connect(_on_area_gui_input)
+	# La etiqueta del tipo va montada sobre el borde del marco: lo sigue si cambia de sitio o de tamaño.
+	frame.item_rect_changed.connect(_place_kind_tab)
+	kind_tab.resized.connect(_place_kind_tab)
 	visibility_changed.connect(_on_visibility_changed)
 	set_process(is_visible_in_tree())
 
@@ -143,11 +148,13 @@ func _show_page(page: int) -> void:
 	title_label.visible = victory
 	stars_row.visible = victory
 	unlock_page.visible = not victory
+	kind_tab.visible = not victory
 	set_option_text(Option.QUIT, NEXT_KEY if page < _unlocks.size() else LAST_KEY)
 	if _page_fade != null:
 		_page_fade.kill()
 		_page_fade = null
 	unlock_page.modulate.a = 1.0
+	kind_tab.modulate.a = 1.0
 	if victory:
 		unlock_rays.stop()
 		frame.custom_minimum_size.x = 0.0
@@ -160,8 +167,12 @@ func _show_page(page: int) -> void:
 	var info: UnlockInfo = _unlocks[page - 1]
 	kind_label.text = tr(info.kind_key)
 	kind_label.add_theme_color_override(&"font_color", info.accent)
+	kind_tab.accent_color = info.accent
+	# Se ajusta al texto nuevo (un contenedor no encoge solo).
+	kind_tab.reset_size()
 	icon_frame.accent_color = info.accent
 	name_label.text = info.title
+	name_label.add_theme_color_override(&"font_color", info.accent)
 	text_label.text = info.text
 	text_label.visible = not info.text.is_empty()
 	if info.sprite_frames != null:
@@ -171,8 +182,15 @@ func _show_page(page: int) -> void:
 	icon_rect.modulate = info.icon_tint
 	unlock_rays.play(frame, info.accent)
 	unlock_page.modulate.a = 0.0
+	kind_tab.modulate.a = 0.0
 	_page_fade = create_tween().set_ignore_time_scale()
 	_page_fade.tween_property(unlock_page, "modulate:a", 1.0, PAGE_FADE_TIME)
+	_page_fade.parallel().tween_property(kind_tab, "modulate:a", 1.0, PAGE_FADE_TIME)
+
+# Centra la etiqueta del tipo sobre el borde de arriba del marco, en píxeles enteros.
+func _place_kind_tab() -> void:
+	var corner: Vector2 = frame.global_position - global_position
+	kind_tab.position = Vector2(corner.x + (frame.size.x - kind_tab.size.x) / 2.0, corner.y - kind_tab.size.y / 2.0).round()
 
 # Alto de la frase: el de la que más líneas ocupa con el ancho `width` (más el margen de su estilo).
 func _reserve_text_height(width: float) -> void:
