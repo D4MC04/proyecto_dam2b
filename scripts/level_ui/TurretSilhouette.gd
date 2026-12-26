@@ -6,14 +6,14 @@ const EDGE_COLOR: Color = Color("#40e0f0")
 const FILL_COLOR: Color = Color("#16506a")
 ## Líneas de barrido, una fila sí y otra no, como un holograma.
 const SCAN_COLOR: Color = Color("#0c2c40")
-## La que asoma a un lado de la ficha: lisa, más apagada y sin candado (la flecha va encima).
+## La que asoma a un lado de la ficha: lisa y más apagada.
 const SIDE_EDGE_COLOR: Color = Color("#2f7f9c")
 const SIDE_FILL_COLOR: Color = Color("#12324a")
 
 # Ya construidas; clave: si es la que asoma a un lado.
 static var _textures: Dictionary[bool, ImageTexture] = {}
 
-## El octógono con candado o, con `side`, el que asoma a un lado.
+## El octógono con candado; con `side`, el que asoma a un lado.
 static func get_texture(side: bool) -> ImageTexture:
 	if not _textures.has(side):
 		_textures[side] = ImageTexture.create_from_image(build_image(side))
@@ -33,6 +33,5 @@ static func build_image(side: bool) -> Image:
 			var inner: bool = (TurretButton.in_silhouette(rect, x - 1, y) and TurretButton.in_silhouette(rect, x + 1, y)
 					and TurretButton.in_silhouette(rect, x, y - 1) and TurretButton.in_silhouette(rect, x, y + 1))
 			image.set_pixel(x, y, (fill if y % 2 == 0 else scan) if inner else edge)
-	if not side:
-		TurretButton.draw_lock_pixels(image, size)
+	TurretButton.draw_lock_pixels(image, size)
 	return image

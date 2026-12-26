@@ -58,7 +58,7 @@ Sacado de desmontar las tres que funcionan (Cañón doble, Lanzacohetes y Rail) 
 - Se juzga en el mapa, a tamaño real, en reposo y girada, al lado de esas tres; no en la lámina ampliada.
 
 ### Legibilidad
-- Lo bloqueado se enseña igual en todas partes (candado, no una silueta negra) y las listas de desbloqueables van en el orden en que se consiguen. Ejemplo: las torretas de la Navedex usan el candado de la tienda. En la tienda y en la ficha, el mismo octógono de holograma con candado (`TurretSilhouette`), igual para todas las torretas: con la silueta real de cada una se veían raros los píxeles de cañón que asomaban.
+- Lo bloqueado se enseña igual en todas partes (candado, no una silueta negra) y las listas de desbloqueables van en el orden en que se consiguen. Ejemplo: las torretas de la Navedex usan el candado de la tienda. En la tienda y en la ficha, el mismo octógono de holograma con candado (`TurretSilhouette`), igual para todas las torretas y también en los niveles que solo asoman a un lado (se tiene que notar que está bloqueado sin llegar a él): con la silueta real de cada una se veían raros los píxeles de cañón que asomaban.
 - Los cambios de aspecto de una nave o torreta durante la partida cuentan su mecánica; si no tienen que ver con ella, no van. Ejemplo: en la Damper (limita el daño por golpe) se quitó que fuera perdiendo planchas con la vida; en la Wildfire (acelera según pierde vida) sí tendría sentido.
 - Se tiene que leer a ×1 sobre el fondo real del juego, no solo ampliado: la silueta y el color de acento bastan para saber qué es y distinguirlo de lo que tiene al lado.
 - Pocos detalles y grandes antes que muchos de 1 px que a ×1 son ruido.
