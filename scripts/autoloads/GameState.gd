@@ -30,8 +30,10 @@ const PHASE_GOLD: int = 3
 const PHASE_NAMES: Array[String] = ["", "ACH_PHASE_BRONZE", "ACH_PHASE_SILVER", "ACH_PHASE_GOLD"]
 # Color del texto de cada fase (aviso y lista de logros).
 const PHASE_COLORS: Array[Color] = [Color("606a7c"), Color("e08a4a"), Color("c8d2e0"), Color("ecb23c")]
-# Meta que vale "todas" (las torretas de GameData.turret_order): ver get_goals().
+# Meta que vale "todas" las torretas o "todos" los demás logros: ver get_goals().
 const GOAL_ALL: int = -1
+# Logro de tener todos los demás en oro. En ACHIEVEMENTS va el sexto para que quede en el centro de la vitrina.
+const MASTER_ACHIEVEMENT: String = "grand_admiral"
 # Logros por orden: id -> [clave del nombre, clave de la descripción, metas]. Metas: 3 (bronce, plata y
 # oro) o 1 (oro). La descripción lleva %d con la meta; si la meta es 1 se usa la clave con _ONE detrás.
 # Qué cuenta cada uno está en get_progress(); hacker no tiene contador (unlock_hacker).
@@ -41,7 +43,9 @@ const ACHIEVEMENTS: Dictionary = {
 	"kills": ["ACH_KILLS_NAME", "ACH_KILLS_DESC", [1000, 2500, 5000]],
 	"turrets": ["ACH_TURRETS_NAME", "ACH_TURRETS_DESC", [250, 500, 1000]],
 	"upgrades": ["ACH_UPGRADES_NAME", "ACH_UPGRADES_DESC", [50, 100, 150]],
+	MASTER_ACHIEVEMENT: ["ACH_GRAND_ADMIRAL_NAME", "ACH_GRAND_ADMIRAL_DESC", [GOAL_ALL]],
 	"max_turrets": ["ACH_MAX_TURRETS_NAME", "ACH_MAX_TURRETS_DESC", [GOAL_ALL]],
+	"sold": ["ACH_SOLD_NAME", "ACH_SOLD_DESC", [50, 100, 250]],
 	"powers": ["ACH_POWERS_NAME", "ACH_POWERS_DESC", [100, 250, 500]],
 	"perfect_waves": ["ACH_PERFECT_WAVES_NAME", "ACH_PERFECT_WAVES_DESC", [50, 100, 150]],
 	"hacker": ["ACH_HACKER_NAME", "ACH_HACKER_DESC", [1]],
@@ -72,7 +76,7 @@ var office_tutorial_done: bool = false
 var powers_tutorial_done: bool = false
 # Enemigos que ya han salido en una partida, por nombre de archivo del EnemyData.
 var seen_enemies: Array[String] = []
-# Contadores acumulados entre partidas: wins, kills, turrets, powers, perfect_waves, spent, built_<torreta> y
+# Contadores acumulados entre partidas: wins, kills, turrets, powers, perfect_waves, sold, spent, built_<torreta> y
 # upgraded_<mejora>.
 var stats: Dictionary = {}
 # Niveles 2 construidos alguna vez, por nombre de archivo, en partidas de antes de contar `upgraded_`. Solo
@@ -414,7 +418,7 @@ func total_phase_count() -> int:
 func get_goals(id: String) -> Array[int]:
 	var goals: Array[int] = []
 	for goal: int in ACHIEVEMENTS[id][2]:
-		goals.append(GameData.turret_order.size() if goal == GOAL_ALL else goal)
+		goals.append(_goal_all(id) if goal == GOAL_ALL else goal)
 	return goals
 
 ## Valor actual del contador del logro; -1 si no tiene (hacker).
@@ -433,6 +437,13 @@ func get_progress(id: String) -> int:
 					count += stats[key]
 			return count
 		"max_turrets": return GameData.turret_order.filter(_is_maxed).size()
+		MASTER_ACHIEVEMENT:
+			var count: int = 0
+			for other: String in ACHIEVEMENTS:
+				if other != MASTER_ACHIEVEMENT and get_phase(other) == PHASE_GOLD:
+					count += 1
+			return count
+		"sold": return stats.get("sold", 0)
 		"powers": return stats.get("powers", 0)
 		"perfect_waves": return stats.get("perfect_waves", 0)
 	return -1
@@ -455,6 +466,10 @@ func achievement_description(id: String) -> String:
 func phase_name(phase: int) -> String:
 	return tr(PHASE_NAMES[phase]) if phase > PHASE_NONE else ""
 
+# Total para la meta GOAL_ALL del logro.
+func _goal_all(id: String) -> int:
+	return ACHIEVEMENTS.size() - 1 if id == MASTER_ACHIEVEMENT else GameData.turret_order.size()
+
 # La torreta base `data` está desbloqueada y se ha mejorado alguna vez hasta su último nivel. A las que no
 # tienen mejoras les basta con estar desbloqueadas.
 func _is_maxed(data: TurretData) -> bool:
@@ -476,7 +491,11 @@ func _goals_for(id: String, phase: int) -> int:
 # (solo de la fase más alta, si se salta alguna). Devuelve si cambió alguno; no guarda.
 func _update_phases(notify: bool) -> bool:
 	var changed: bool = false
-	for id: String in ACHIEVEMENTS:
+	# El de tener todos los demás en oro se mira el último, con los otros ya al día.
+	var ids: Array = ACHIEVEMENTS.keys()
+	ids.erase(MASTER_ACHIEVEMENT)
+	ids.append(MASTER_ACHIEVEMENT)
+	for id: String in ids:
 		var progress: int = get_progress(id)
 		if progress < 0:
 			continue
@@ -503,6 +522,8 @@ func _unlock(id: String) -> void:
 	achievement_phases[id] = PHASE_GOLD
 	_save()
 	_show_toast(id, PHASE_GOLD)
+	# Puede ser el último que faltaba en oro.
+	_check_achievements()
 
 # Fases guardadas en el archivo de una ranura. Las ranuras viejas tienen la lista `unlocked` con los
 # ids de antes: cada uno cuenta como mínimo para la fase que le toca (LEGACY_ACHIEVEMENTS).

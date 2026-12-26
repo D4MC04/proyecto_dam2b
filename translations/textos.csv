@@ -252,6 +252,10 @@ ACH_UPGRADES_NAME,Maestro de mejoras,Upgrade master
 ACH_UPGRADES_DESC,Mejora torretas %d veces,
 ACH_MAX_TURRETS_NAME,Arsenal completo,
 ACH_MAX_TURRETS_DESC,Desbloquea todas las torretas y mejóralas a su nivel máximo,
+ACH_GRAND_ADMIRAL_NAME,Gran Almirante,
+ACH_GRAND_ADMIRAL_DESC,Consigue todos los demás logros en oro,
+ACH_SOLD_NAME,Chatarrero,
+ACH_SOLD_DESC,Vende %d torretas,
 ACH_POWERS_NAME,Poder desatado,Power unleashed
 ACH_POWERS_DESC,Usa %d poderes,Use %d powers
 ACH_PERFECT_WAVES_NAME,Defensa perfecta,Perfect defense

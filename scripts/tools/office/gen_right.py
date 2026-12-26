@@ -198,7 +198,7 @@ FAMILIES = {"A": (A1, A2, A3), "R": (R1, R2, R3), "C": (C1, C2, C3), "G": (G1, G
 
 # Logros del juego (GameState.ACHIEVEMENTS) y color de su cinta.
 ACH = [("wins", "A"), ("three_stars", "A"), ("kills", "R"), ("turrets", "C"), ("upgrades", "A"),
-       ("max_turrets", "A"), ("powers", "C"), ("perfect_waves", "C"), ("hacker", "G")]
+       ("grand_admiral", "R"), ("max_turrets", "A"), ("sold", "A"), ("powers", "C"), ("perfect_waves", "C"), ("hacker", "G")]
 ICON_DIR = os.path.join(ROOT, "assets", "ui", "achievements")
 PLATE = {OUT[:3], M1[:3], M0[:3]}  # colores de la placa de metal del icono, que se quita
 # Medallas cuyo símbolo no sale bien del icono tal cual: se dibuja aquí, a escala 1 (luego ×3).

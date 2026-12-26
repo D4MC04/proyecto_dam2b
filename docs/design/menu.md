@@ -216,7 +216,7 @@ Rendirse (o "Saltar" en el nivel de emergencia) desde la pausa, y "Volver" de la
 
 Los logros se ven en la vitrina de condecoraciones de la oficina (`MedalCase`, ver "Oficina"): no hay pantalla propia. Al pasar el ratón por una medalla sale su ficha con el nombre, la fase conseguida, todo en su color (si aún no se tiene, el nombre es "???" en gris apagado y sin fase; la descripción sale siempre) y la descripción con la meta de la siguiente fase (`GameState.achievement_description`). La Navedex no tiene pestaña de logros.
 
-**Fases.** Cada logro tiene 3 fases (bronce, plata y oro, `GameState.PHASE_BRONZE`..`PHASE_GOLD`) con metas crecientes, o 1 sola, que se consigue directamente en oro; no hay de 2. Los 9 logros están en `GameState.ACHIEVEMENTS` (id -> nombre, descripción con `%d` y metas; `GOAL_ALL` = todos) y lo que cuenta cada uno en `GameState.get_progress()`:
+**Fases.** Cada logro tiene 3 fases (bronce, plata y oro, `GameState.PHASE_BRONZE`..`PHASE_GOLD`) con metas crecientes, o 1 sola, que se consigue directamente en oro; no hay de 2. Los 11 logros están en `GameState.ACHIEVEMENTS` (id -> nombre, descripción con `%d` y metas; `GOAL_ALL` = todos) y lo que cuenta cada uno en `GameState.get_progress()`:
 
 | Id | Nombre | Cuenta | Bronce | Plata | Oro |
 |---|---|---|---|---|---|
@@ -225,22 +225,24 @@ Los logros se ven en la vitrina de condecoraciones de la oficina (`MedalCase`, v
 | `kills` | Cazador | naves destruidas | 1000 | 2500 | 5000 |
 | `turrets` | Constructor | torretas construidas | 250 | 500 | 1000 |
 | `upgrades` | Maestro de mejoras | mejoras hechas, a nivel 2 o a nivel 3 (suma de `stats.upgraded_*`) | 50 | 100 | 150 |
+| `grand_admiral` | Gran Almirante | los demás logros en oro, también el secreto (`MASTER_ACHIEVEMENT`; se mira el último) | | | todos |
 | `max_turrets` | Arsenal completo | torretas de `GameData.turret_order` desbloqueadas y mejoradas alguna vez a su último nivel (`_is_maxed`; a las que no tienen mejoras les basta con estar desbloqueadas) | | | todas |
+| `sold` | Chatarrero | torretas vendidas (`LevelState.sell_selected_turret`) | 50 | 100 | 250 |
 | `powers` | Poder desatado | poderes usados | 100 | 250 | 500 |
 | `perfect_waves` | Defensa perfecta | oleadas perfectas | 50 | 100 | 150 |
 | `hacker` | Hacker (secreto) | código `1337` del panel de acceso (`unlock_hacker`) | | | sí |
 
-El oro de `wins` y de `three_stars` pide 10 sectores porque el juego final tendrá 10: con los 9 de ahora no se puede conseguir. Los logros no se incluyen unos a otros a propósito.
+El oro de `wins` y de `three_stars` pide 10 sectores porque el juego final tendrá 10: con los 9 de ahora no se puede conseguir, y por eso tampoco `grand_admiral`. Los demás logros no se incluyen unos a otros a propósito. El orden de `ACHIEVEMENTS` es el de los sitios de la vitrina: `grand_admiral` va el sexto para quedar en el centro, y ahí tiene que seguir.
 
-**Iconos provisionales** (hasta `logros-iconos`): `three_stars` lleva el escudo de antes, `upgrades` los galones, `max_turrets` la estrella y `hacker` el cursor de terminal de su medalla.
+**Iconos provisionales** (hasta `logros-iconos`): `three_stars` lleva el escudo de antes, `upgrades` los galones, `max_turrets` la estrella, `hacker` el cursor de terminal de su medalla, `grand_admiral` una corona y `sold` el símbolo del euro.
 
 `get_phase(id)`, `phase_count(id)`, `get_goals(id)`, `next_goal(id)`, `phase_name(fase)` y `PHASE_COLORS` sirven a la vitrina y la lista. Las medallas y los iconos tienen un solo PNG; `AchievementTint.tint(textura, fase, filas que no se tocan)` (`scripts/main_menu/AchievementTint.gd`) cambia los colores ámbar, rojo y cian de la paleta de la oficina por el tono del mismo brillo del bronce, la plata o el oro (el oro es el ámbar tal cual) y guarda la textura. Si un contador salta varias metas de golpe, solo avisa la fase más alta.
 
 **Aviso.** `GameState._show_toast` crea un `AchievementToast` (`scripts/level_ui/AchievementToast.gd`, pintado en código): una medalla pequeña (disco de 26 px del color de la fase con el símbolo del icono, cinta con los colores de la medalla del logro) y debajo una placa de al menos 132x37 px con borde del color de la fase, el nombre en `#dcecff` y la fase, a 16 px. Cuelga del borde de arriba por un hilo: baja en 0,55 s pasándose un poco, se balancea 1,8 s con destellos y a los 3 s sube y se desvanece en 0,5 s, en tiempo real. No recibe el ratón. Si hay varios, salen de uno en uno (`_toast_queue`): el siguiente baja cuando se va el anterior. En un nivel sale sobre el mapa, a 12 px de la barra derecha (`LevelUI` pone `GameState.toast_right_margin` con el ancho de la barra y lo vuelve a 0 al salir); fuera, a 12 px del borde.
 
-**Guardado.** La fase de cada logro se guarda en la ranura activa, `user://saves/slot_N.cfg` (`achievements`: id -> fase, más los contadores `stats` y `fused_turrets`) y se borra al borrar la ranura. Las ranuras viejas tienen la lista `unlocked` con los ids de antes: `GameState.LEGACY_ACHIEVEMENTS` dice para qué fase cuenta cada uno como mínimo (`kills_1000` es plata de `kills`...); los que ya no existen se ignoran, igual que los de `achievements`. Si las metas suben, la fase ya conseguida se conserva, y al cargarla (`load_slot`) las fases se recalculan con los contadores, sin avisos, y se guarda. `load_slot` también migra los nombres antiguos (`fused_towers`, contador `towers`) a `fused_turrets` y `turrets`. El contador de logros de las ranuras (`get_slot_summary`) es fases conseguidas sobre el total de fases (23).
+**Guardado.** La fase de cada logro se guarda en la ranura activa, `user://saves/slot_N.cfg` (`achievements`: id -> fase, más los contadores `stats` y `fused_turrets`) y se borra al borrar la ranura. Las ranuras viejas tienen la lista `unlocked` con los ids de antes: `GameState.LEGACY_ACHIEVEMENTS` dice para qué fase cuenta cada uno como mínimo (`kills_1000` es plata de `kills`...); los que ya no existen se ignoran, igual que los de `achievements`. Si las metas suben, la fase ya conseguida se conserva, y al cargarla (`load_slot`) las fases se recalculan con los contadores, sin avisos, y se guarda. `load_slot` también migra los nombres antiguos (`fused_towers`, contador `towers`) a `fused_turrets` y `turrets`. El contador de logros de las ranuras (`get_slot_summary`) es fases conseguidas sobre el total de fases (27).
 
-- Contadores (`GameState.add_stat`): bajas (`Level`, por `enemy_died`), torretas construidas, poderes usados, oleadas perfectas y niveles ganados. Las mejoras (`upgraded_<mejora>`) las suma `BuildManager.upgrade_selected`; `register_win()` lo llama `Game` al ganar, después de `record_level_stars`.
+- Contadores (`GameState.add_stat`): bajas (`Level`, por `enemy_died`), torretas construidas y vendidas, poderes usados, oleadas perfectas y niveles ganados. Las mejoras (`upgraded_<mejora>`) las suma `BuildManager.upgrade_selected`; `register_win()` lo llama `Game` al ganar, después de `record_level_stars`.
 - Los contadores se guardan con `flush()` al limpiar una oleada y al ganar o perder, no a cada baja; al conseguir una fase se guarda al momento.
 - Al conseguir una fase sale `LOGRO: nombre (fase)`, en el color de la fase, arriba a la derecha 3 s y se desvanece (capa propia de `GameState`, también en pausa y victoria).
 

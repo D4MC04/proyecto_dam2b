@@ -59,6 +59,7 @@ func sell_selected_turret() -> void:
 	add_money(value)
 	FloatingText.spawn(sellable_turret.get_parent(), sellable_turret.global_position, "+" + UiFormat.money(value))
 	turret_sold.emit(sellable_turret)
+	GameState.add_stat("sold")
 	sellable_turret.play_sell()
 	sellable_turret.queue_free()
 	sellable_turret = null
