@@ -35,7 +35,7 @@ const POWER_NAMES: Dictionary[Powers.Power, String] = {
 ## Sprite grande de los poderes, animado en reposo: resources/sprite_frames/power_<nombre>_unlock.tres.
 const POWER_FRAMES_PATH: String = "res://resources/sprite_frames/power_%s_unlock.tres"
 
-## Clave de traducción del tipo ("TORRETA NUEVA", "SECTOR NUEVO"...).
+## Clave de traducción del tipo ("TORRETA DESBLOQUEADA", "SECTOR DESBLOQUEADO"...).
 var kind_key: String = ""
 ## Nombre ya traducido.
 var title: String = ""
@@ -47,7 +47,7 @@ var sprite_frames: SpriteFrames
 var cannon_frames: SpriteFrames
 ## Tinte del icono (los sprites del radar son monocromos y se tiñen).
 var icon_tint: Color = Color.WHITE
-## Color del marco y de la etiqueta de tipo.
+## Color del nombre, de la etiqueta de tipo, del marco del icono y de los rayos.
 var accent: Color = TurretData.ACCENT_COLOR
 
 ## Datos de una torreta nueva: nombre, icono y frase de su ficha, en su color de `TURRET_COLORS`.

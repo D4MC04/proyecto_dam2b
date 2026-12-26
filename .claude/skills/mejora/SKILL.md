@@ -56,6 +56,6 @@ Paso a tickets con `/add`, dos por torreta:
   - `<torreta>-nivel3`: aspecto nuevo, bala o efecto, los números y, si la hay, la mecánica nueva visible en `<x>_level3.tres`. Opus, esfuerzo high.
   - `<torreta>-transformacion3`: animación de mejora del nivel 2 al 3 (`upgrade_frames` de `<x>_level3.tres`). Va después del primero. Opus, esfuerzo medium.
 
-**Color de desbloqueo:** al rediseñar una torreta, revisar su color del aviso "TORRETA NUEVA" (`TURRET_COLORS` en `scripts/resources/UnlockInfo.gd`, uno por torreta, el de su nivel 1) y, si cambia su paleta, cambiarlo por un tono de la nueva que no se confunda con el de las demás. Ponerlo en el ticket y actualizar la lista de `docs/design/art.md` › "Paleta".
+**Color de desbloqueo:** al rediseñar una torreta, revisar su color del aviso "TORRETA DESBLOQUEADA" (`TURRET_COLORS` en `scripts/resources/UnlockInfo.gd`, uno por torreta, el de su nivel 1) y, si cambia su paleta, cambiarlo por un tono de la nueva que no se confunda con el de las demás. Ponerlo en el ticket y actualizar la lista de `docs/design/art.md` › "Paleta".
 
 En los dos, poner los números exactos, los pasos de la animación y la ruta de los GIF de referencia.
