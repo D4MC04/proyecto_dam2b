@@ -64,14 +64,14 @@ func hover_rect() -> Rect2i:
 func _draw_object() -> void:
 	var ids: Array = GameState.ACHIEVEMENTS.keys()
 	var positions: Array = OfficeLayout.RIGHT.medals
-	for i: int in ids.size():
+	for i: int in _medal_count():
 		var phase: int = GameState.get_phase(ids[i])
 		var texture: Texture2D = EMPTY
 		if phase != GameState.PHASE_NONE:
 			texture = AchievementTint.tint(_medals[i], phase, RIBBON_ROWS)
 		draw_texture(texture, _medal_rect(positions[i]).position)
 	draw_texture(GLASS, Vector2i(-position))
-	for i: int in ids.size():
+	for i: int in _medal_count():
 		if GameState.get_phase(ids[i]) == GameState.PHASE_NONE:
 			continue
 		var phase: float = fmod(time * 0.7 + i * 0.37, SPARKLE_PERIOD)
@@ -131,6 +131,10 @@ func _wrap(value: String, width: int) -> PackedStringArray:
 	lines.append(current)
 	return lines
 
+# Medallas que se enseñan: una por logro, hasta llenar los sitios de la vitrina.
+func _medal_count() -> int:
+	return mini(_medals.size(), OfficeLayout.RIGHT.medals.size())
+
 func _medal_rect(at: Array) -> Rect2i:
 	var medal: Dictionary = OfficeLayout.RIGHT.medal
 	var w: int = medal.w
@@ -141,7 +145,7 @@ func _medal_rect(at: Array) -> Rect2i:
 func _medal_at(point: Vector2) -> int:
 	var medal: Dictionary = OfficeLayout.RIGHT.medal
 	var positions: Array = OfficeLayout.RIGHT.medals
-	for i: int in positions.size():
+	for i: int in _medal_count():
 		var r: Rect2i = _medal_rect(positions[i])
 		var disc: Vector2 = Vector2(r.position.x + r.size.x / 2.0, r.position.y + float(medal.disc_cy))
 		var ribbon: Rect2 = Rect2(r.position.x + r.size.x / 2.0 - 12, r.position.y, 24, 28)
