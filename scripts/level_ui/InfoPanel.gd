@@ -201,15 +201,15 @@ func _show_neighbor(preview: IdlePreview, index: int) -> void:
 	if GameState.knows_turret(version):
 		preview.show_frames(version.get_inspect_frames(), version.get_inspect_icon())
 	else:
-		preview.show_frames([], TurretSilhouette.get_texture(version, true, int(preview.size.y)))
+		preview.show_frames([], TurretSilhouette.get_texture(true))
 
 func _show_info(info: InspectableData) -> void:
 	icon_rect.show_frames(info.get_inspect_frames(), info.get_inspect_icon())
 	_show_detail(info.get_inspect_name(), info.get_inspect_accent(), info.get_stats(), info.get_inspect_description())
 
-# Nivel sin ver: silueta, "???" y datos cifrados, que no dicen nada del real.
+# Nivel sin ver: octógono con candado, "???" y datos cifrados, que no dicen nada del real.
 func _show_unknown(version: TurretData) -> void:
-	icon_rect.show_frames([], TurretSilhouette.get_texture(version, false, int(icon_rect.size.y)))
+	icon_rect.show_frames([], TurretSilhouette.get_texture(false))
 	_show_detail(UNKNOWN_TEXT, version.get_inspect_accent(), [], "")
 	for i: int in CIPHER_ROWS:
 		var row: PanelContainer = StatRow.create(StatEntry.new("", UNKNOWN_TEXT, UNKNOWN_TEXT), i)
