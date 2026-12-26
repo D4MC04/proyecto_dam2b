@@ -2,21 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dhlh3gd84drr"
-path="res://.godot/imported/medal_first_win.png-5ad5f964c7335e1ab9bea8e5dae6e067.ctex"
+uid="uid://chvw85ivwnxfd"
+path="res://.godot/imported/medal_three_stars.png-12088c58ebecc9bf8da35320fe0d141a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/office/medal_first_win.png"
-dest_files=["res://.godot/imported/medal_first_win.png-5ad5f964c7335e1ab9bea8e5dae6e067.ctex"]
+source_file="res://assets/sprites/office/medal_three_stars.png"
+dest_files=["res://.godot/imported/medal_three_stars.png-12088c58ebecc9bf8da35320fe0d141a.ctex"]
 
 [params]
 
 compress/mode=0
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -25,6 +26,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

@@ -4,6 +4,7 @@
 import json, math, os
 import numpy as np
 from pixkit import *
+import medal_symbols
 
 ys, xs = np.mgrid[0:H, 0:W]
 
@@ -197,160 +198,8 @@ FAMILIES = {"A": (A1, A2, A3), "R": (R1, R2, R3), "C": (C1, C2, C3), "G": (G1, G
 
 
 # Logros del juego (GameState.ACHIEVEMENTS) y color de su cinta.
-ACH = [("first_win", "A"), ("flawless", "A"), ("all_levels", "A"), ("wins", "A"), ("kills", "R"),
-       ("seen", "C"), ("turrets", "C"), ("fusions", "A"), ("powers", "C"), ("perfect_waves", "C"),
-       ("hacker", "G")]
-ICON_DIR = os.path.join(ROOT, "assets", "ui", "achievements")
-PLATE = {OUT[:3], M1[:3], M0[:3]}  # colores de la placa de metal del icono, que se quita
-# Medallas cuyo símbolo no sale bien del icono tal cual: se dibuja aquí, a escala 1 (luego ×3).
-# Las letras son los colores del icono (SYMBOL_COLORS); en el juego se pintan del metal de la fase.
-MEDAL_SYMBOL = {
-    # Logro secreto del panel de acceso: el cursor de un terminal (">_").
-    "hacker": ["ff.....",
-               ".ff....",
-               "..ff...",
-               ".ff....",
-               "ff.gggg"],
-    # Escudo más pequeño que el del icono, para que deje margen con el canto.
-    "flawless": ["ffffff",
-                 "fggfff",
-                 "fgffff",
-                 "ffffff",
-                 "ffffff",
-                 ".ffff.",
-                 "..ff.."],
-    # Bandera con el palo más corto, para que no toque el canto por la izquierda.
-    "all_levels": ["dd.....",
-                   "deeeee.",
-                   "deeeeee",
-                   "deeeee.",
-                   "dd.....",
-                   "d......"],
-    # Copa como la del icono, un poco más pequeña.
-    "wins": ["ddddddd",
-             "d.dde.e",
-             "d.dde.e",
-             ".ddeee.",
-             "..dee..",
-             "...e...",
-             ".ddeee."],
-    # Marca con el palo largo más corto, para que no llegue al canto de la derecha.
-    "perfect_waves": [".....gf",
-                      "....gf.",
-                      "gg.gf..",
-                      "fggf...",
-                      ".ff....",
-                      "..f...."],
-}
-SYMBOL_COLORS = {"d": A3, "e": A2, "f": C2, "g": C3, "h": R2, "i": R3}
-
-
-def mirror(half):
-    """Filas simétricas, de ancho par, a partir de su mitad izquierda."""
-    return [row + row[::-1] for row in half]
-
-
-# Medallas cuyo símbolo se dibuja ya a su tamaño (sin el ×3), para que salga simétrico.
-MEDAL_DRAWN = {
-    # Calavera: cráneo redondo, cuencas grandes, nariz de punta y cinco dientes iguales. De ancho par,
-    # para que quede centrada en el disco.
-    "kills": mirror(["......hhhh",
-                     "....hhhhhh",
-                     "...hhhhhhh",
-                     "..hhhhhhhh",
-                     ".hhhhhhhhh",
-                     ".hhhhhhhhh",
-                     "hhhhhhhhhh",
-                     "hhh.....hh",
-                     "hh......hh",
-                     "hh......hh",
-                     "hhh....hhh",
-                     ".hhhhhhhhh",
-                     "..hhhhhhh.",
-                     "..hhhhhh..",
-                     "...hhhhhhh",
-                     "...hhhhhhh",
-                     "...hh.hh.h",
-                     "...hh.hh.h"]),
-    # Rayo de trazo grueso y más pequeño que el del icono ampliado, con margen en el disco.
-    "powers": ["....ddddddd.",
-               "....deeeeee.",
-               "...deeeeee..",
-               "...deeeeee..",
-               "..deeeeee...",
-               "..deeeeee...",
-               ".deeeeee....",
-               ".deeeeee....",
-               "deeeeeeeeeee",
-               "deeeeeeeeee.",
-               "....eeeeee..",
-               "...eeeee....",
-               "...eeee.....",
-               "..eeee......",
-               "..eee.......",
-               ".eee........",
-               ".ee.........",
-               "ee..........",
-               "e..........."],
-}
-# Desplazamiento (x, y) del símbolo en el disco, para centrarlo a la vista y no solo por su caja.
-MEDAL_NUDGE = {"first_win": (0, -1), "fusions": (0, -2), "perfect_waves": (-1, 0)}
-
-
-def scale3x(img):
-    """Scale3x: amplía ×3 suavizando las diagonales (img: lista de filas de colores o None)."""
-    h, w = len(img), len(img[0])
-    g = lambda x, y: img[y][x] if 0 <= x < w and 0 <= y < h else None
-    out = [[None] * (w * 3) for _ in range(h * 3)]
-    for y in range(h):
-        for x in range(w):
-            A, B, C = g(x - 1, y - 1), g(x, y - 1), g(x + 1, y - 1)
-            D, E, F = g(x - 1, y), g(x, y), g(x + 1, y)
-            G, Hh, I = g(x - 1, y + 1), g(x, y + 1), g(x + 1, y + 1)
-            e = [E] * 9
-            if B != Hh and D != F:
-                e[0] = D if D == B else E
-                e[1] = B if (D == B and E != C) or (B == F and E != A) else E
-                e[2] = F if B == F else E
-                e[3] = D if (D == B and E != G) or (D == Hh and E != A) else E
-                e[5] = F if (B == F and E != I) or (Hh == F and E != C) else E
-                e[6] = D if D == Hh else E
-                e[7] = Hh if (D == Hh and E != I) or (Hh == F and E != G) else E
-                e[8] = F if Hh == F else E
-            for k in range(9):
-                out[y * 3 + k // 3][x * 3 + k % 3] = e[k]
-    return out
-
-
-def symbol(ach_id):
-    """El símbolo del icono del logro (o el de MEDAL_SYMBOL), sin la placa, ampliado ×3 (salvo los de
-    MEDAL_DRAWN, que ya están a su tamaño) y con contorno de 1 px."""
-    if ach_id in MEDAL_DRAWN:
-        big = [[SYMBOL_COLORS[ch] if ch != "." else None for ch in row] for row in MEDAL_DRAWN[ach_id]]
-    elif ach_id in MEDAL_SYMBOL:
-        img = [[SYMBOL_COLORS[ch] if ch != "." else None for ch in row] for row in MEDAL_SYMBOL[ach_id]]
-    else:
-        from PIL import Image
-        im = Image.open(os.path.join(ICON_DIR, ach_id + ".png")).convert("RGBA")
-        px = im.load()
-        pts = [(x, y) for y in range(im.height) for x in range(im.width) if px[x, y][3] >= 128 and px[x, y][:3] not in PLATE]
-        x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
-        y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
-        keep = set(pts)
-        img = [[px[x, y][:3] + (255,) if (x, y) in keep else None for x in range(x0, x1 + 1)] for y in range(y0, y1 + 1)]
-    if ach_id not in MEDAL_DRAWN:
-        big = scale3x(img)
-    h, w = len(big) + 2, len(big[0]) + 2
-    out = [[None] * w for _ in range(h)]
-    for y, row in enumerate(big):
-        for x, col in enumerate(row):
-            out[y + 1][x + 1] = col
-    on = lambda x, y: 0 <= x < w and 0 <= y < h and out[y][x] is not None and out[y][x] != OUT
-    for y in range(h):
-        for x in range(w):
-            if out[y][x] is None and (on(x - 1, y) or on(x + 1, y) or on(x, y - 1) or on(x, y + 1)):
-                out[y][x] = OUT
-    return out
+ACH = [("wins", "A"), ("three_stars", "A"), ("kills", "R"), ("turrets", "C"), ("upgrades", "A"),
+       ("grand_admiral", "R"), ("max_turrets", "A"), ("sold", "A"), ("powers", "C"), ("perfect_waves", "C"), ("hacker", "G")]
 
 
 def build_medal(ach_id, fam):
@@ -386,14 +235,9 @@ def build_medal(ach_id, fam):
     enamel = r <= 15.8
     cv.px[enamel] = D1
     cv.px[enamel & (r > 14.6) & (lit < -0.2)] = D3
-    sym = symbol(ach_id)
-    sh, sw = len(sym), len(sym[0])
-    nx, ny = MEDAL_NUDGE.get(ach_id, (0, 0))
-    sx, sy = cx - sw // 2 + nx, DISC_CY - sh // 2 + ny
-    for y, row in enumerate(sym):
-        for x, col in enumerate(row):
-            if col is not None:
-                cv.put(sx + x, sy + y, col)
+    # Símbolo (medal_symbols.py): lienzo de 32x32 centrado en el disco.
+    for (x, y), col in medal_symbols.SYMBOLS[ach_id]().p.items():
+        cv.put(cx - 16 + x, DISC_CY - 16 + y, col)
     cv.save("medal_%s.png" % ach_id)
 
 
@@ -480,6 +324,7 @@ def main():
     build_glass()
     for ach_id, fam in ACH:
         build_medal(ach_id, fam)
+    medal_symbols.write_icons()
     build_empty()
     meta = {
         "case": list(CASE), "open": list(OPEN), "back": list(back),

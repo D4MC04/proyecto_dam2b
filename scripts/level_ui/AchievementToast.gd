@@ -44,7 +44,7 @@ func setup(id: String, title: String, phase: int, phase_text: String, color: Col
 	_subtitle = "- %s -" % phase_text.to_upper()
 	_color = color
 	_hold_time = hold_time
-	_icon = _make_icon(id, phase)
+	_icon = AchievementTint.tint(load(ICON_PATH % id) as Texture2D, phase)
 	var medal: Image = _read_image(load(MEDAL_PATH % id) as Texture2D)
 	for x: int in RIBBON_SAMPLES:
 		_ribbon.append(medal.get_pixel(x, RIBBON_SAMPLE_Y))
@@ -140,17 +140,6 @@ func _draw_medal(center: Vector2i) -> void:
 				color = _color.darkened(0.65)
 			_body.draw_rect(Rect2(center.x + x, center.y + y, 1, 1), color)
 	_body.draw_texture(_icon, Vector2(center) - _icon.get_size() / 2.0)
-
-# El icono del logro en el metal de la fase y sin su placa gris: solo el símbolo.
-func _make_icon(id: String, phase: int) -> Texture2D:
-	var image: Image = _read_image(AchievementTint.tint(load(ICON_PATH % id) as Texture2D, phase))
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var color: Color = image.get_pixel(x, y)
-			# Grises (poca saturación y no casi blancos): la placa.
-			if color.s < 0.35 and color.v < 0.8:
-				image.set_pixel(x, y, Color.TRANSPARENT)
-	return ImageTexture.create_from_image(image)
 
 func _read_image(texture: Texture2D) -> Image:
 	var image: Image = texture.get_image()

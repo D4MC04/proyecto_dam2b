@@ -179,7 +179,6 @@ func upgrade_selected() -> void:
 	turret.play_upgrade()
 	# Aparte de `built_`, para no cambiar la torreta favorita.
 	GameState.add_stat("upgraded_" + fused.resource_path.get_file().get_basename())
-	GameState.register_fusion(fused)
 	grid.register_turret(cell, turret)
 	turret_upgraded.emit(turret)
 	state.inspect_placed(turret)

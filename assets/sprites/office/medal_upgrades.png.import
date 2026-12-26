@@ -2,21 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvygtjabfl1dm"
-path="res://.godot/imported/medal_flawless.png-9749e3fef7998204370f19bba338641c.ctex"
+uid="uid://3sl50eseypst"
+path="res://.godot/imported/medal_upgrades.png-aa5ff2c2601e9e027d26d3b45a801ce7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/office/medal_flawless.png"
-dest_files=["res://.godot/imported/medal_flawless.png-9749e3fef7998204370f19bba338641c.ctex"]
+source_file="res://assets/sprites/office/medal_upgrades.png"
+dest_files=["res://.godot/imported/medal_upgrades.png-aa5ff2c2601e9e027d26d3b45a801ce7.ctex"]
 
 [params]
 
 compress/mode=0
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -25,6 +26,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

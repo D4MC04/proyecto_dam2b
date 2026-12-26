@@ -100,7 +100,7 @@ func _on_level_won() -> void:
 	if _is_emergency:
 		_emergency_won = true
 	else:
-		GameState.register_win(number, level.base.health == level.base.max_health)
+		GameState.register_win()
 	ui.set_state(LevelUI.UiState.WON)
 
 func _on_action_requested(action: LevelUI.Action) -> void:

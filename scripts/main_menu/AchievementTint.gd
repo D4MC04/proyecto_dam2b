@@ -3,9 +3,8 @@ extends RefCounted
 
 # Pinta una medalla o un icono de logro en el metal de su fase (bronce, plata u oro). Cambia los
 # colores de las familias ámbar, roja y cian de la paleta de la oficina (pixkit.py) por el tono del
-# mismo brillo de la fase; el resto (contorno, esmalte, placa gris) se queda. En las filas de la cinta
-# de una medalla también pasa la familia verde (la cinta del logro Hacker), que fuera de ella se queda
-# (su símbolo verde de terminal). Un mismo PNG sirve para las tres fases. Las texturas se guardan
+# mismo brillo de la fase; el resto (contorno, esmalte) se queda. En las filas de la cinta de una
+# medalla también pasa la familia verde (la cinta del logro Hacker). Un mismo PNG sirve para las tres fases. Las texturas se guardan
 # para no repintarlas.
 
 # Tonos de cada fase (GameState.PHASE_BRONZE, PHASE_SILVER y PHASE_GOLD), de oscuro a claro. El oro
