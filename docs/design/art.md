@@ -54,6 +54,8 @@ Estilo propio (torretas, enemigos nuevos, estación, tileset de espacio). Cada s
 | Orbitador | violeta `#3c2a8a`, `#7a5ae6`, `#c0aaff`, `#f4f0ff`; cristal de la esfera `#1a1430` |
 | Minero | luces de cobre `#783e20`, `#ce743c`; oro de las tolvas y las pepitas `#523710`, `#96641e`, `#ecb23c`, `#ffe082`, `#fff8e6`; esquirlas de roca `#707688`, `#7c5842` |
 
+- **Color de desbloqueo de cada torreta** (etiqueta, marco del icono y rayos de su aviso "TORRETA NUEVA"; `TURRET_COLORS` en `scripts/resources/UnlockInfo.gd`): un solo tono de su paleta, elegido para que se distingan entre sí. Cañón de plasma y Rail `#40e0f0`, Lanzacohetes `#dc461e` (la punta del cohete), Minigun `#ff3c5a`, Orbitador `#7a5ae6`, Minero `#ce743c`, Tesla `#c0aaff`, Cryo `#54a0e2`, Amplificador `#ecb23c` y Disintegrator `#fff0b4`. El Cañón de plasma se tiene desde el principio, así que su aviso no sale nunca. Si se rediseña la torreta con otra paleta, se cambia también.
+
 - **Torretas fusionadas** (`assets/sprites/turrets/<torreta>_fusion/`, mismos tamaños, frames y nombres que la base, p. ej. `turret_fusion/t1_base.png`): misma familia que la base, más detalladas, con acento nuevo.
 
 | Fusionada | Acento nuevo |

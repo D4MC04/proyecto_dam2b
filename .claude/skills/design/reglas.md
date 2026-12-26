@@ -16,6 +16,7 @@ Las cumple todo lo visual del juego (assets y visuales hechos en código). Se va
 - Cuerpos (torretas, naves, estación, iconos): contorno exterior de 1 px cerrado en el color oscuro de su familia (`#0c0e16`, en enemigos `#0a0810`), sombreado plano por bloques con rampas de 3 o 4 tonos, sin degradados, sin tramado y sin píxeles semitransparentes.
 - Efectos (balas de energía, haces, ondas, impactos): sin contorno oscuro; su borde es el tono más saturado del acento y pueden desvanecerse con transparencia.
 - Luz arriba a la izquierda: tono claro arriba y a la izquierda, sombra abajo y a la derecha (biseles, cantos, esferas).
+- Si una torreta cambia de paleta, se revisa también su color del aviso de desbloqueo (`TURRET_COLORS` en `scripts/resources/UnlockInfo.gd`): es un tono de su paleta que no se confunde con el de las demás. Ejemplo: Orbitador y Tesla son violetas y van en violeta intenso y en lila.
 - Lo que emite luz (núcleos, motores, luces de aviso) usa los tonos claros del acento.
 - Una luz pequeña no es un rectángulo de un solo tono (se ve mate y cutre): 1 px de grosor, puntas oscuras y centro claro, encajada en un borde recto y cerrado de 1 px. Ese borde no toca ningún otro contorno, ni en diagonal, y queda centrado con el mismo metal por arriba que por abajo, contando la fila de sombra; si no cabe, se alarga la pieza. Ejemplos: las luces de la placa del Cañón doble y la del tambor de la Minigun.
 - Torretas y naves se dibujan mirando hacia arriba.
