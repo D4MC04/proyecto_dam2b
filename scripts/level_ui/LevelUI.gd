@@ -211,14 +211,16 @@ func _use_power(power: Powers.Power) -> void:
 	if power in _unlocked_powers and is_instance_valid(_powers) and _ui_state == UiState.PLAYING and tutorial_hints.allows(POWER_ACTIONS[power]):
 		_powers.use(power)
 
-# Cualquier clic sobre la interfaz suelta la torreta colocada, menos en el recuadro de Mejorar y Vender:
-# los botones actúan al soltar el clic y necesitan la torreta (Mejorar la suelta después, y al vender
+# Cualquier clic sobre la interfaz suelta la torreta colocada, menos en las flechas de nivel de la ficha (solo
+# cambian lo que se ve) y en el recuadro de Mejorar y Vender: los botones actúan al soltar el clic y necesitan la torreta (Mejorar la suelta después, y al vender
 # desaparece). Los clics sobre el mapa no pasan por aquí (los atiende BuildManager).
 func _input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click == null or not click.pressed or not is_instance_valid(_level_state):
 		return
 	var hovered: Control = get_viewport().gui_get_hovered_control()
+	if info_panel.is_level_arrow(hovered):
+		return
 	if hovered != null and hovered != turret_actions and not turret_actions.is_ancestor_of(hovered):
 		_level_state.set_deferred("sellable_turret", null)
 
@@ -234,8 +236,12 @@ func _on_sellable_turret_changed(turret: Turret) -> void:
 	turret_actions.show_for(turret, _level_state.money)
 
 func _on_inspect_requested(data: Resource) -> void:
-	if is_instance_valid(_level_state):
-		_level_state.inspected = data
+	if not is_instance_valid(_level_state):
+		return
+	if _level_state.inspected == data:
+		# LevelState no avisa si no cambia: la ficha puede estar en otro nivel y vuelve al suyo.
+		info_panel.show_inspected(data)
+	_level_state.inspected = data
 
 # Solo se vende jugando: con pausa, derrota o victoria el botón no hace nada.
 func _on_sell_requested() -> void:

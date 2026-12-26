@@ -17,6 +17,7 @@ class_name DevLaunch
 #                      resources/turret_data/ sin .tres; x,y = casilla del mapa). P. ej. turret@9,8;rail@1,28
 #                      Con «@ángulo» detrás, el cañón empieza girado esos grados (0 = arriba, en el sentido
 #                      del reloj), como se quedó en una partida: turret@9,8@234.5
+#                      Una ya mejorada (p. ej. tesla_fusion) cuenta como vista en la ficha y la Navedex.
 #   --speed=N          con --level: velocidad del juego de partida (1, 2 o 4), también al repetir con --retry.
 #   --retry            con --level: «Rendirse» vuelve a empezar en la misma oleada, con el mismo dinero y torretas.
 #   --victory          con --level: el nivel se gana nada más empezar, con sus avisos de desbloqueo.
@@ -143,6 +144,9 @@ static func _place_turrets(level: Level) -> void:
 		level.game_state.money = data.cost
 		level.game_state.selected_turret = data
 		level.build_manager._try_place(level.grid.center(cell))
+		if data not in GameData.turret_order:
+			# Puesta ya mejorada: cuenta como vista, igual que si se hubiera mejorado jugando.
+			GameState.stats["upgraded_" + data.resource_path.get_file().get_basename()] = 1
 		var angle: String = entry.get_slice("@", 2) if entry.get_slice_count("@") > 2 else ""
 		if angle.is_valid_float():
 			var cannon: AnimatedSprite2D = (level.grid.turrets[cell] as Turret).cannon

@@ -317,13 +317,13 @@ El botón de idioma es del mismo tamaño y estilo pero no es interruptor: cada p
 
 ## Idiomas
 
-Los textos visibles están en `translations/textos.csv` (columnas `keys,es,en`), registrado en `project.godot` (`internationalization/locale/translations`, con los `.translation` que genera Godot al importar el CSV; idioma de reserva `es`). Ni escenas ni scripts llevan textos a mano: usan claves en mayúsculas con prefijo por zona (`BTN_`, `HEADER_`, `OPT_`, `HUD_`, `STAT_`, `TAG_`, `TUTORIAL_`, `ACH_`, `TURRET_`, `ENEMY_`...).
+Los textos visibles están en `translations/textos.csv` (columnas `keys,es,en`), registrado en `project.godot` (`internationalization/locale/translations`, con los `.translation` que genera Godot al importar el CSV; idioma de reserva `es`). Ni escenas ni scripts llevan textos a mano: usan claves en mayúsculas con prefijo por zona (`BTN_`, `HEADER_`, `OPT_`, `HUD_`, `STAT_`, `TUTORIAL_`, `ACH_`, `TURRET_`, `ENEMY_`...).
 
 - Los textos de los diálogos (`INTRO_CALL`, `TUTORIAL_*`, `OFFICE_TUTORIAL_*`) se editan en la pestaña Diálogos del panel de balanceo (`tools/balance/`); tras guardar el CSV hay que reimportarlo para regenerar los `.translation` (ver docs/CLAUDE-CODE.md).
 - En los `.tscn` el `text` de `Label` y `Button` es la clave y Godot lo traduce solo (también al cambiar de idioma). Las cabeceras `ScreenHeader` guardan la clave en `title` y la traducen con `tr()`; se repintan con `NOTIFICATION_TRANSLATION_CHANGED`.
 - Los textos con números o nombres se montan con `tr("CLAVE") % valores` (por ejemplo `HUD_WAVE_N` = "OLEADA %d"). `Sidebar` y `LevelIndicator` guardan lo último que enseñaron y lo repintan al cambiar de idioma, para que la pausa → Opciones → idioma se vea al volver a la partida.
 - `TurretData` y `EnemyData` guardan en `name` y `description` claves (`TURRET_<archivo>_NAME` / `_DESC`, `ENEMY_<archivo>_NAME` / `_DESC`; los tres fragmentos de la Divisora comparten `ENEMY_FRAGMENTO_DIVISORA_*`). Para enseñarlos se usa `get_inspect_name()` / `get_inspect_description()`, que ya traducen; `RunStats.top_turret_name` guarda la clave y la traduce `RunSummary`.
-- `StatEntry` recibe el nombre del stat como clave (`STAT_...`) y lo traduce al crearse; las etiquetas de tipo (`TAG_...`) las traduce `get_inspect_tag()`. Ambos caben en 9 caracteres también en inglés.
+- `StatEntry` recibe el nombre del stat como clave (`STAT_...`) y lo traduce al crearse. Cabe en 9 caracteres también en inglés.
 - Los logros de `GameState.ACHIEVEMENTS` son pares de claves (`ACH_<ID>_NAME`, `ACH_<ID>_DESC`, esta con `%d` para la meta y, si la meta puede ser 1, `ACH_<ID>_DESC_ONE`); las fases, `ACH_PHASE_BRONZE`, `ACH_PHASE_SILVER` y `ACH_PHASE_GOLD`.
 - Se quedan sin traducir el título "ASTRO ARTILLERY", "NOVA", "VSync", "ON" / "OFF", los "×1" / "×2" y los números.
 

@@ -16,8 +16,9 @@ const UNAFFORDABLE_COST_COLOR: Color = Color("#ff3c5a")
 const AFFORDABLE_COST_COLOR: Color = Color("#ecb23c")
 const UNAFFORDABLE_ICON_COLOR: Color = Color(1, 1, 1, 0.35)
 # Torreta aún sin desbloquear: plano oculto, sin icono ni coste. Caja más apagada que la normal,
-# rejilla de puntos, silueta rayada de una torreta (octógono, igual en todas) con contorno
-# punteado, centrada en el botón, y un candado en su centro.
+# rejilla de puntos, silueta de una torreta (octógono, igual en todas) centrada en el botón y un candado
+# en su centro. En la tienda la silueta es el holograma de TurretSilhouette, como en la ficha; en la
+# Navedex, rayada y con contorno punteado.
 const LOCKED_BG_COLOR: Color = Color("#0a1220")
 const LOCKED_BORDER_COLOR: Color = Color("#1c4a60")
 const LOCKED_GRID_COLOR: Color = Color("#16283c")
@@ -74,8 +75,8 @@ var _selection_locked: bool = false
 # Torreta sin desbloquear en este nivel: no se compra, no se selecciona y no enseña ficha.
 var _locked: bool = false
 
-# Plano oculto ya pintado, por tamaño de botón: es el mismo en todas las bloqueadas.
-static var _locked_textures: Dictionary[Vector2i, ImageTexture] = {}
+# Plano oculto ya pintado, por tamaño de botón y si lleva el holograma (z = 1): es el mismo en todas las bloqueadas.
+static var _locked_textures: Dictionary[Vector3i, ImageTexture] = {}
 
 func _ready() -> void:
 	pressed.connect(_on_pressed)
@@ -155,7 +156,7 @@ func _on_pressed() -> void:
 # Corchetes en L en ámbar dentro de las dos esquinas rectas de la torreta seleccionada.
 func _draw() -> void:
 	if _locked:
-		draw_texture(get_locked_texture(Vector2i(size)), Vector2.ZERO)
+		draw_texture(get_locked_texture(Vector2i(size), true), Vector2.ZERO)
 		return
 	if not _selected:
 		return
@@ -169,15 +170,16 @@ func _draw() -> void:
 		draw_rect(Rect2(x_start, corner.y, BRACKET_LENGTH, 1), SELECTED_COLOR)
 		draw_rect(Rect2(corner.x, y_start, 1, BRACKET_LENGTH), SELECTED_COLOR)
 
-## Plano oculto con candado de una torreta bloqueada (también en la Navedex).
-static func get_locked_texture(box_size: Vector2i) -> ImageTexture:
-	if not _locked_textures.has(box_size):
-		_locked_textures[box_size] = ImageTexture.create_from_image(_build_locked_image(box_size))
-	return _locked_textures[box_size]
+## Plano oculto con candado de una torreta bloqueada: con `hologram`, el de la tienda; sin él, el de la Navedex.
+static func get_locked_texture(box_size: Vector2i, hologram: bool = false) -> ImageTexture:
+	var key: Vector3i = Vector3i(box_size.x, box_size.y, int(hologram))
+	if not _locked_textures.has(key):
+		_locked_textures[key] = ImageTexture.create_from_image(_build_locked_image(box_size, hologram))
+	return _locked_textures[key]
 
 # Rejilla, silueta, contorno y candado en una imagen transparente que se pinta sobre la caja;
 # todo dentro de la caja recortada.
-static func _build_locked_image(box_size: Vector2i) -> Image:
+static func _build_locked_image(box_size: Vector2i, hologram: bool) -> Image:
 	var image: Image = Image.create_empty(box_size.x, box_size.y, false, Image.FORMAT_RGBA8)
 	var bounds: Rect2i = Rect2i(Vector2i.ZERO, box_size)
 	var silhouette: Rect2i = Rect2i((box_size - LOCKED_SILHOUETTE_SIZE) / 2, LOCKED_SILHOUETTE_SIZE)
@@ -191,17 +193,20 @@ static func _build_locked_image(box_size: Vector2i) -> Image:
 			if not _inside_box(bounds, x, y):
 				continue
 			var folded: Vector2i = Vector2i(mini(x, box_size.x - 1 - x), mini(y, box_size.y - 1 - y))
-			if _in_silhouette(silhouette, x, y):
+			if not hologram and in_silhouette(silhouette, x, y):
 				image.set_pixel(x, y, LOCKED_SILHOUETTE_COLORS[y % 2])
-			elif _touches_silhouette(silhouette, x, y) and _is_outline_dot(silhouette, folded, x, y):
+			elif not hologram and _touches_silhouette(silhouette, x, y) and _is_outline_dot(silhouette, folded, x, y):
 				image.set_pixel(x, y, LOCKED_OUTLINE_COLOR)
 			elif folded % LOCKED_GRID_STEP == grid_offset:
 				image.set_pixel(x, y, LOCKED_GRID_COLOR)
-	_draw_lock_pixels(image, box_size)
+	if hologram:
+		image.blend_rect(TurretSilhouette.build_image(false), Rect2i(Vector2i.ZERO, silhouette.size), silhouette.position)
+	else:
+		draw_lock_pixels(image, box_size)
 	return image
 
-# Octógono: el rectángulo con las cuatro esquinas recortadas en diagonal.
-static func _in_silhouette(rect: Rect2i, x: int, y: int) -> bool:
+## Octógono: el rectángulo con las cuatro esquinas recortadas en diagonal.
+static func in_silhouette(rect: Rect2i, x: int, y: int) -> bool:
 	if not rect.has_point(Vector2i(x, y)):
 		return false
 	var from_side: int = mini(x - rect.position.x, rect.end.x - 1 - x)
@@ -211,7 +216,7 @@ static func _in_silhouette(rect: Rect2i, x: int, y: int) -> bool:
 # Píxel fuera de la silueta pegado a ella por un lado (no en diagonal): forma el contorno.
 static func _touches_silhouette(rect: Rect2i, x: int, y: int) -> bool:
 	for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		if _in_silhouette(rect, x + step.x, y + step.y):
+		if in_silhouette(rect, x + step.x, y + step.y):
 			return true
 	return false
 
@@ -232,9 +237,9 @@ static func _inside_box(bounds: Rect2i, x: int, y: int) -> bool:
 	var span: Vector2i = ClippedBoxStyle.row_span(bounds, ClippedBoxStyle.BUTTON_CLIP, y)
 	return x > span.x and x < span.y - 1
 
-# Candado en el centro de la caja, con un halo de 1 px del color de fondo para que se lea
-# sobre la silueta.
-static func _draw_lock_pixels(image: Image, box_size: Vector2i) -> void:
+## Candado en el centro de la caja, con un halo de 1 px del color de fondo para que se lea
+## sobre la silueta.
+static func draw_lock_pixels(image: Image, box_size: Vector2i) -> void:
 	var lock_size: Vector2i = Vector2i(LOCK_PIXELS[0].length(), LOCK_PIXELS.size())
 	var origin: Vector2i = (box_size - lock_size) / 2
 	for y: int in lock_size.y:

@@ -135,7 +135,7 @@ ENEMY_DIVISORA_NAME,Divisora,Splitter
 ENEMY_DIVISORA_DESC,Nodriza pequeña de tres módulos. Al caer se parte y cada módulo sigue solo.,Small three-module mothership. When destroyed it breaks apart and each module carries on alone.
 ENEMY_ESPECTRO_NAME,Specter,Specter
 ENEMY_ESPECTRO_DESC,"Caza furtivo que va siempre camuflado: las torretas no lo apuntan hasta que algo le hace daño, y entonces se destapa unos segundos.","Stealth fighter that is always cloaked: turrets can't target it until something damages it, which reveals it for a few seconds."
-ENEMY_FRAGMENTO_DIVISORA_NAME,Fragmento de Divisora,Splitter Fragment
+ENEMY_FRAGMENTO_DIVISORA_NAME,Fragmento Divisora,Splitter Fragment
 ENEMY_FRAGMENTO_DIVISORA_DESC,Módulo suelto de una Divisora. Sigue adelante con su propio motor.,Loose module of a Splitter. Keeps going with its own engine.
 ENEMY_NAVE_AGRESIVA_NAME,Frigate,Frigate
 ENEMY_NAVE_AGRESIVA_DESC,Un Corsair mejorado: más blindaje y más motor.,An upgraded Corsair: more armor and more engine.
@@ -265,14 +265,6 @@ ACH_HACKER_DESC,Descifra un código secreto del panel de acceso,Crack a secret c
 ACCESS_DENIED,DENEGADO,DENIED
 ACCESS_GRANTED,ACCESO CONCEDIDO,ACCESS GRANTED
 ACCESS_RESULT_LIGHTS,MODO FIESTA. MIRA LA OFICINA,PARTY MODE. LOOK AT THE OFFICE
-TAG_ENEMY,ENEMIGO,ENEMY
-TAG_SUPPORT,APOYO,SUPPORT
-TAG_ORBIT,ÓRBITA,ORBIT
-TAG_FOCUS_BEAM,HAZ CONT.,CONT.BEAM
-TAG_BEAM,HAZ,BEAM
-TAG_CHAIN,CADENA,CHAIN
-TAG_PULSE,ONDA,PULSE
-TAG_BULLET,BALA,BULLET
 STAT_RANGE,ALCANCE,RANGE
 STAT_AREA,ÁREA,AREA
 STAT_ACCEL,ACELERA,SPIN-UP
@@ -337,9 +329,9 @@ SECTOR_7_NAME,Deriva Tóxica,Toxic Drift
 SECTOR_8_NAME,Nido Exterior,Outer Nest
 SECTOR_9_NAME,Frontera Muerta,Dead Frontier
 QUIT_CONFIRM_TITLE,¿VOLVER AL INICIO?,BACK TO THE TITLE?
-UNLOCK_TURRET,TORRETA NUEVA,NEW TURRET
-UNLOCK_SECTOR,SECTOR NUEVO,NEW SECTOR
-UNLOCK_POWER,PODER NUEVO,NEW POWER
+UNLOCK_TURRET,TORRETA DESBLOQUEADA,NEW TURRET
+UNLOCK_SECTOR,SECTOR DESBLOQUEADO,NEW SECTOR
+UNLOCK_POWER,PODER DESBLOQUEADO,NEW POWER
 POWER_METEOR_NAME,Meteorito,Meteor
 POWER_METEOR_DESC,Lanza una roca en llamas que arrasa todas las naves de la zona donde cae.,Drops a flaming rock that wrecks every ship where it lands.
 POWER_ORBITAL_NAME,Rayo orbital,Orbital beam
