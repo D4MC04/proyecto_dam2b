@@ -3,7 +3,6 @@ class_name EnemyData
 
 # Rojo de motor de los enemigos (ver docs/design/art.md); acento de su ficha, distinto al de las torretas.
 const ACCENT_COLOR: Color = Color("#f0323c")
-const INSPECT_TAG: String = "TAG_ENEMY"
 
 @export var name: String
 @export var hp: float
@@ -56,9 +55,6 @@ func get_inspect_frames() -> Array[SpriteFrames]:
 
 func get_inspect_name() -> String:
 	return tr(name)
-
-func get_inspect_tag() -> String:
-	return tr(INSPECT_TAG)
 
 func get_inspect_accent() -> Color:
 	return ACCENT_COLOR
