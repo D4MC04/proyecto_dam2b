@@ -8,8 +8,8 @@
 [ext_resource type="Script" path="res://scripts/level_ui/UnlockRays.gd" id="6_rays"]
 [ext_resource type="Shader" path="res://resources/shaders/unlock_rays.gdshader" id="7_rays_shader"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_kind"]
-content_margin_bottom = 3.0
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_name"]
+content_margin_bottom = 1.0
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_text"]
 content_margin_bottom = 9.0
@@ -53,13 +53,13 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 15
 
-[node name="KindLabel" type="Label" parent="Center/Frame/Margin/Box/UnlockPage"]
+[node name="NameLabel" type="Label" parent="Center/Frame/Margin/Box/UnlockPage"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 40
-theme_override_styles/normal = SubResource("StyleBoxEmpty_kind")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_name")
 horizontal_alignment = 1
 
 [node name="IconCenter" type="CenterContainer" parent="Center/Frame/Margin/Box/UnlockPage"]
@@ -106,21 +106,7 @@ visible = false
 unique_name_in_owner = true
 visible = false
 
-[node name="NameBox" type="VBoxContainer" parent="Center/Frame/Margin/Box/UnlockPage"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="NameLabel" type="Label" parent="Center/Frame/Margin/Box/UnlockPage/NameBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.74509805, 0.98039216, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 40
-horizontal_alignment = 1
-
-[node name="TextLabel" type="Label" parent="Center/Frame/Margin/Box/UnlockPage/NameBox"]
+[node name="TextLabel" type="Label" parent="Center/Frame/Margin/Box/UnlockPage"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
@@ -138,3 +124,27 @@ theme_override_font_sizes/font_size = 24
 text = "BTN_BACK"
 script = ExtResource("2_option")
 option = 2
+
+[node name="KindTab" type="PanelContainer" parent="." index="3"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("4_frame")
+corner_clip = 4
+decorated = false
+background_alpha = 1.0
+
+[node name="KindMargin" type="MarginContainer" parent="KindTab"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = -1
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 1
+
+[node name="KindLabel" type="Label" parent="KindTab/KindMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1

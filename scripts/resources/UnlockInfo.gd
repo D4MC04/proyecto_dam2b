@@ -11,6 +11,21 @@ const POWER_COLORS: Dictionary[Powers.Power, Color] = {
 	Powers.Power.ORBITAL: Color("#40e0f0"),
 	Powers.Power.FREEZE: Color("#54a0e2"),
 }
+## Color de cada torreta, sacado de su paleta (docs/design/art.md), por su archivo de resources/turret_data/
+## sin extensión. La que no esté sale en cian (`TurretData.ACCENT_COLOR`). Si una torreta cambia de paleta,
+## se cambia también aquí. Solo es para este aviso: la ficha de la barra sigue en cian.
+const TURRET_COLORS: Dictionary[String, Color] = {
+	"turret": Color("#40e0f0"),
+	"rocket_launcher": Color("#dc461e"),
+	"rail": Color("#40e0f0"),
+	"minigun": Color("#ff3c5a"),
+	"orbiter": Color("#7a5ae6"),
+	"miner": Color("#ce743c"),
+	"tesla": Color("#c0aaff"),
+	"cryo": Color("#54a0e2"),
+	"amplifier": Color("#ecb23c"),
+	"disintegrator": Color("#fff0b4"),
+}
 ## Nombre de cada poder en las claves de texto (POWER_<nombre>_NAME y _DESC) y en su sprite grande.
 const POWER_NAMES: Dictionary[Powers.Power, String] = {
 	Powers.Power.METEOR: "meteor",
@@ -20,7 +35,7 @@ const POWER_NAMES: Dictionary[Powers.Power, String] = {
 ## Sprite grande de los poderes, animado en reposo: resources/sprite_frames/power_<nombre>_unlock.tres.
 const POWER_FRAMES_PATH: String = "res://resources/sprite_frames/power_%s_unlock.tres"
 
-## Clave de traducción del tipo ("TORRETA NUEVA", "SECTOR NUEVO"...).
+## Clave de traducción del tipo ("TORRETA DESBLOQUEADA", "SECTOR DESBLOQUEADO"...).
 var kind_key: String = ""
 ## Nombre ya traducido.
 var title: String = ""
@@ -32,10 +47,10 @@ var sprite_frames: SpriteFrames
 var cannon_frames: SpriteFrames
 ## Tinte del icono (los sprites del radar son monocromos y se tiñen).
 var icon_tint: Color = Color.WHITE
-## Color del marco y de la etiqueta de tipo.
+## Color del nombre, de la etiqueta de tipo, del marco del icono y de los rayos.
 var accent: Color = TurretData.ACCENT_COLOR
 
-## Datos de una torreta nueva: nombre, icono y frase de su ficha.
+## Datos de una torreta nueva: nombre, icono y frase de su ficha, en su color de `TURRET_COLORS`.
 static func from_turret(data: TurretData) -> UnlockInfo:
 	var info: UnlockInfo = UnlockInfo.new()
 	info.kind_key = "UNLOCK_TURRET"
@@ -44,7 +59,7 @@ static func from_turret(data: TurretData) -> UnlockInfo:
 	info.icon = data.get_inspect_icon()
 	info.sprite_frames = data.sprite_frames
 	info.cannon_frames = data.cannon
-	info.accent = data.get_inspect_accent()
+	info.accent = TURRET_COLORS.get(data.resource_path.get_file().get_basename(), TurretData.ACCENT_COLOR)
 	return info
 
 ## Datos de un poder nuevo: nombre, frase y su sprite grande en reposo (o, si no lo hay, el icono del botón).
